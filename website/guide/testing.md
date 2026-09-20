@@ -1,10 +1,10 @@
 # Testing Guide
 
-Comprehensive guide to testing in this Salesforce template.
+Comprehensive guide to testing in Callout Lib.
 
 ## Overview
 
-This template includes:
+This repository includes:
 
 - **LWC Jest** for Lightning Web Component testing
 - **Apex Test Framework** for server-side testing
@@ -452,7 +452,7 @@ Tests run automatically on:
 
 ### Workflow Configuration
 
-See [`.github/workflows/ci.yml`](https://github.com/beyond-the-cloud-dev/template/blob/main/.github/workflows/ci.yml):
+See [`.github/workflows/ci.yml`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/.github/workflows/ci.yml):
 
 - Scratch org creation
 - Source deployment

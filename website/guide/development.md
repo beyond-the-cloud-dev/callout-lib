@@ -1,6 +1,6 @@
 # Development Guide
 
-Learn how to develop efficiently with this template.
+Learn how to develop efficiently in this repository.
 
 ## Project Structure
 
@@ -320,7 +320,7 @@ Main project configuration:
     {
       "path": "force-app",
       "default": true,
-      "package": "Package Name Lib",
+      "package": "Callout Lib",
       "versionName": "ver 1.0.0",
       "versionNumber": "1.0.0.NEXT"
     }

@@ -1,13 +1,19 @@
 import { defineConfig } from "vitepress";
 
 // https://vitepress.dev/reference/site-config
+
+const siteUrl = "https://callout.beyondthecloud.dev";
+const siteTitle = "Callout Lib";
+const siteDescription = "Fluent API for HTTP callouts in Salesforce Apex";
+
 export default defineConfig({
+  lang: "en-US",
+  title: siteTitle,
+  description: siteDescription,
   cleanUrls: true,
-  title: "Salesforce Template",
-  description:
-    "Professional Salesforce development template with CI/CD, testing, and best practices",
   head: [
     ["link", { rel: "icon", href: "/favicon.ico" }],
+    ["meta", { name: "author", content: "Beyond The Cloud" }],
     // TODO: Configure Google Tag Manager
     // [
     //   'script',
@@ -22,13 +28,14 @@ export default defineConfig({
     //   gtag('config', 'YOUR-GTM-ID');`
     // ]
   ],
-  base: "/template/",
-  outDir: "../dist/docs",
   sitemap: {
-    hostname: "https://beyond-the-cloud-dev.github.io/template/",
+    hostname: siteUrl,
   },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
+    search: {
+      provider: "local",
+    },
     nav: [
       { text: "Home", link: "/" },
       { text: "Documentation", link: "/introduction" },
@@ -76,7 +83,7 @@ export default defineConfig({
     socialLinks: [
       {
         icon: "github",
-        link: "https://github.com/beyond-the-cloud-dev/template",
+        link: "https://github.com/beyond-the-cloud-dev/callout-lib",
       },
       {
         icon: "linkedin",

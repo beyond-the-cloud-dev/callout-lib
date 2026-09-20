@@ -4,7 +4,7 @@ Learn how to deploy your Salesforce application using the automated CI/CD pipeli
 
 ## Overview
 
-This template includes a GitHub Actions workflow that:
+This repository includes a GitHub Actions workflow that:
 
 - ✅ Validates code on every pull request
 - ✅ Runs automated tests (LWC Jest + Apex)
@@ -16,7 +16,7 @@ This template includes a GitHub Actions workflow that:
 
 ### Workflow File
 
-The CI/CD pipeline is defined in [`.github/workflows/ci.yml`](https://github.com/beyond-the-cloud-dev/template/blob/main/.github/workflows/ci.yml)
+The CI/CD pipeline is defined in [`.github/workflows/ci.yml`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/.github/workflows/ci.yml)
 
 ### Trigger Events
 

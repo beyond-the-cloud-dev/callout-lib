@@ -1,8 +1,8 @@
 {
-  "name": "salesforce-repo",
+  "name": "callout-lib",
   "private": true,
   "version": "1.0.0",
-  "description": "Salesforce Repo",
+  "description": "Fluent API for HTTP callouts in Salesforce Apex",
   "scripts": {
     "lint": "eslint **/{aura,lwc}/**",
     "test": "npm run test:unit",

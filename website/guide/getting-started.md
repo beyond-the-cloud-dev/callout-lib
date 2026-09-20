@@ -1,6 +1,6 @@
 # Getting Started
 
-Welcome to the Salesforce Template! This guide will help you get up and running quickly.
+Welcome to Callout Lib! This guide will help you get up and running quickly.
 
 ## Prerequisites
 
@@ -13,11 +13,11 @@ Before you begin, ensure you have the following installed:
 
 ## Installation
 
-### 1. Clone the Template
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/beyond-the-cloud-dev/template.git my-salesforce-project
-cd my-salesforce-project
+git clone https://github.com/beyond-the-cloud-dev/callout-lib.git
+cd callout-lib
 ```
 
 ### 2. Install Dependencies
@@ -194,6 +194,6 @@ npm install
 
 ## Need Help?
 
-- **GitHub Issues**: [Report a bug or request a feature](https://github.com/beyond-the-cloud-dev/template/issues)
+- **GitHub Issues**: [Report a bug or request a feature](https://github.com/beyond-the-cloud-dev/callout-lib/issues)
 - **Documentation**: Browse the full documentation
 - **Beyond The Cloud**: Visit [beyondthecloud.dev](https://beyondthecloud.dev)

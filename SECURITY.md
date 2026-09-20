@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-This template is actively maintained and we recommend always using the latest version.
+Callout Lib is actively maintained and we recommend always using the latest version.
 
 | Version  | Supported          |
 | -------- | ------------------ |
@@ -11,7 +11,7 @@ This template is actively maintained and we recommend always using the latest ve
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in this Salesforce template, please report it responsibly.
+If you discover a security vulnerability in Callout Lib, please report it responsibly.
 
 ### How to Report
 
@@ -48,7 +48,7 @@ We appreciate responsible disclosure and will:
 
 ## Security Best Practices
 
-When using this template:
+When using this library:
 
 ### Salesforce Security
 
@@ -89,4 +89,4 @@ For security concerns, contact:
 
 ---
 
-Thank you for helping keep this template and its users safe! 🔒
+Thank you for helping keep this library and its users safe! 🔒

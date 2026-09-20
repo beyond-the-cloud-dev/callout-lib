@@ -1,6 +1,6 @@
 # Best Practices
 
-Essential best practices for Salesforce development with this template.
+Essential best practices for Salesforce development in this repository.
 
 ## Code Quality
 

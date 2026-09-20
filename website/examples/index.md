@@ -55,7 +55,7 @@ Essential best practices for Salesforce development:
 
 ## Getting Started
 
-If you're new to Salesforce development with this template:
+If you're new to Salesforce development in this repository:
 
 1. **Start with [Getting Started Guide](/guide/getting-started)** - Set up your environment
 2. **Review [Best Practices](/examples/best-practices)** - Understand core principles
@@ -73,4 +73,4 @@ If you're new to Salesforce development with this template:
 
 ## Contributing Examples
 
-Have a great code pattern to share? Consider contributing to this template repository on [GitHub](https://github.com/beyond-the-cloud-dev/template).
+Have a great code pattern to share? Consider contributing to this repository on [GitHub](https://github.com/beyond-the-cloud-dev/callout-lib).
