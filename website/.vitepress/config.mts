@@ -14,6 +14,7 @@ export default defineConfig({
   head: [
     ["link", { rel: "icon", href: "/favicon.ico" }],
     ["meta", { name: "author", content: "Beyond The Cloud" }],
+    ["meta", { property: "og:image", content: `${siteUrl}/logo.png` }],
     // TODO: Configure Google Tag Manager
     // [
     //   'script',
@@ -33,6 +34,7 @@ export default defineConfig({
   },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
+    logo: "/logo.png",
     search: {
       provider: "local",
     },
