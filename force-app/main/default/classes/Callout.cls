@@ -1,9 +1,13 @@
 public abstract without sharing class Callout implements Callable {
     public interface Request {
-        Callout request();
+        Callable request();
     }
 
     public interface Callable {
+
+    }
+
+    protected Callout(String externalCredential) {
 
     }
 }
