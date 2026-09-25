@@ -7,6 +7,10 @@
       "default": true,
       "package": "Callout Lib",
       "versionDescription": ""
+    },
+    {
+      "path": "examples",
+      "default": false
     }
   ],
   "name": "BeyondTheCloud",
