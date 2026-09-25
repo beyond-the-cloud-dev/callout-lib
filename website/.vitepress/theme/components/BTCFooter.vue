@@ -13,6 +13,19 @@
             <span>{{ data.openSource.parent.label }}</span>
           </a>
         </div>
+        <div class="btc-footer__tiles">
+          <a
+            v-for="lib in data.openSource.children"
+            :key="lib.id"
+            :href="lib.href"
+            class="btc-footer__tile"
+            :class="{ 'is-current': lib.id === context }"
+            :aria-current="lib.id === context ? 'page' : null"
+          >
+            <img :src="lib.logo" alt="" class="btc-footer__tile-logo" />
+            <span class="btc-footer__tile-name">{{ lib.label }}</span>
+          </a>
+        </div>
       </div>
     </div>
 
