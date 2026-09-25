@@ -1,4 +1,4 @@
-public with sharing class MulesoftCallout {
+public with sharing class MulesoftCallout extends Callout {
     public MulesoftCallout() {
 
     }
