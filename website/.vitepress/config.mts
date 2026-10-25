@@ -1,4 +1,5 @@
 import { defineConfig } from "vitepress";
+import llmstxt from "vitepress-plugin-llms";
 
 // https://vitepress.dev/reference/site-config
 
@@ -65,6 +66,9 @@ export default defineConfig({
   ],
   sitemap: {
     hostname: siteUrl,
+  },
+  vite: {
+    plugins: [llmstxt({ domain: siteUrl })],
   },
   transformPageData(pageData) {
     const canonicalUrl = `${siteUrl}/${pageData.relativePath}`
