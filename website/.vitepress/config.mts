@@ -1,4 +1,5 @@
 import { defineConfig } from "vitepress";
+import llmstxt from "vitepress-plugin-llms";
 
 // https://vitepress.dev/reference/site-config
 
@@ -66,6 +67,9 @@ export default defineConfig({
   sitemap: {
     hostname: siteUrl,
   },
+  vite: {
+    plugins: [llmstxt({ domain: siteUrl })],
+  },
   transformPageData(pageData) {
     const canonicalUrl = `${siteUrl}/${pageData.relativePath}`
       .replace(/index\.md$/, "")
@@ -76,6 +80,20 @@ export default defineConfig({
       ["link", { rel: "canonical", href: canonicalUrl || siteUrl }],
       ["meta", { property: "og:url", content: canonicalUrl || siteUrl }],
     );
+    // Markdown twin built by vitepress-plugin-llms (llms.txt for the home page),
+    // served by middleware.js on Accept: text/markdown
+    const markdownPath =
+      pageData.relativePath === "index.md"
+        ? "llms.txt"
+        : pageData.relativePath.replace(/\/index\.md$/, ".md");
+    pageData.frontmatter.head.push([
+      "link",
+      {
+        rel: "alternate",
+        type: "text/markdown",
+        href: `${siteUrl}/${markdownPath}`,
+      },
+    ]);
     const pageTitle = pageData.frontmatter.title || pageData.title;
     pageData.frontmatter.head.push(
       [
