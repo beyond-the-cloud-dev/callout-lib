@@ -52,19 +52,19 @@ export default defineConfig({
         },
       }),
     ],
-    // TODO: Configure Google Tag Manager
-    // [
-    //   'script',
-    //   { async: '', src: 'https://www.googletagmanager.com/gtag/js?id=YOUR-GTM-ID' }
-    // ],
-    // [
-    //   'script',
-    //   {},
-    //   `window.dataLayer = window.dataLayer || [];
-    //   function gtag(){dataLayer.push(arguments);}
-    //   gtag('js', new Date());
-    //   gtag('config', 'YOUR-GTM-ID');`
-    // ]
+    // Google Analytics (G-T8KYPFFX8B)
+    [
+      'script',
+      { async: '', src: 'https://www.googletagmanager.com/gtag/js?id=G-T8KYPFFX8B' }
+    ],
+    [
+      'script',
+      {},
+      `window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-T8KYPFFX8B');`
+    ]
   ],
   sitemap: {
     hostname: siteUrl,
