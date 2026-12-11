@@ -35,18 +35,46 @@ public class Callout {
         // etc other options
     }
 
-    public interface Orchestrator {
+    public interface Settings {
+        Settings namedCredentials();
+        // etc
+    }
 
+    public interface Orchestrator {
+        // default settings
     }
 
     public interface Item {
         public Orchestrator partOfOrchestrator();
         public Config config();
+        public Object params();
+    }
+
+    private ConfigClass implements Config {
+
     }
 }
 
-public class SapCallout implements Callout.Orchestrator {
+public class SapCallout extends Callout implements Callout.Orchestrator {
+    public Callout.Settings settings() {
+        // default callout settings like named credentials
+    }
     
+    // call
+
+    public Callout action(...) {
+        get(action/orClassType);
+    }
+
+    // or 
+
+    public SapCreateUser.Response createUser(params) {
+        return SapCreateUser.call(params);
+    }
+
+    public static SapDeleteUser.Response deleteUser(Id userId) {
+        return SapDeleteUser.call(userId);
+    }
 }
 
 public class SapCreateUser implements Callout.Item {
@@ -55,14 +83,27 @@ public class SapCreateUser implements Callout.Item {
     }
 
     public Callout.Config config() {
-        Callout.Config
+        return Callout.Config
             .getOn('/user/{userId}')
             .description('Returns one user, or null when SAP does not know it.')
             .responseType(Response.class);
     }
 
+    public Object withParams(Object params) {
+        Map<String, Object> params1 = (Map<String, Object>) params; 
+        
+        Request request = new Request();
+        request.field1 = params.field1;
+        
+        return request;
+    }
+
     public Response send() {
 
+    }
+
+    public class Request {
+        // ..
     }
 
     public class Response {
@@ -71,6 +112,12 @@ public class SapCreateUser implements Callout.Item {
 }
 
 // Usage
-SapCallout.call('createUser').send(params/DTO?)
-
+SapCallout.action('createUser').params(params/DTO?).call(); 
+// this approach has some stracture compare to methods
+// the problem that we always need to cast response (SapCreateUser.Response) 
+SapCreateUser.Response response = (SapCreateUser.Response) SapCallout.action('createUser').params(params/DTO?).call(); 
+// or
+SapCreateUser.Response response = SapCallout.createUser(params);
+SapCreateUser.Response response = SapCallout.deleteUser(userId);
+// the problem is that methods are convention, not forced by framework.
 ```
