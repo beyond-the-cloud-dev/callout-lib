@@ -111,3 +111,16 @@ SapCallout.createUser()
 // Not every request has body, it can be request params
 // Not every request has response, it can be just status 202 that accepted
 // The same path can be called with different methods GET, POST, PUT, DELETE etc.
+// Callout.Item should have a possibility to override some of parents callout properties eg. timeout, etc.
+// I want that all callouts are called via facade eg. SapCallout, callout.item e.g shoudn't be called directly SapCreateUser
+
+
+// What should keep Callout parent?
+// named credentials
+// error handling
+// problems with authorization handling
+// default retry
+
+// What differes from children? 
+
+// path, payload, response, method, timeout, headers, params

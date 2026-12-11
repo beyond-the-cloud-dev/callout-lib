@@ -1,0 +1,76 @@
+Callout Lib Assumptions:
+
+1. I want endpoints to be discoverable, so I can display them in an "Integration" tab. To do this, the facade classes should implement the same interface, e.g. `Callout.Orchestrator`, so I can query them using `ApexTypeImplementor`. Additionally, I want a `Callout.Item` (or `Callout.Endpoint`) interface, so I can query the concrete callouts as well, display their endpoints, and in the future also track how many callouts were made.
+2. I want facades, e.g. `SapCallout`, `MicrosoftCallout`, `GoogleCallout`, and all callouts should be made through them, so that anyone reading the code can easily see that a callout is made in a particular place without checking the implementation.
+3. The parent class (the facade) should hold the base config, such as named credentials, error handling, authorization handling, etc., but child classes (`Callout.Item`) should be able to override some of that config.
+4. I want to be able to mock callout responses in scratch orgs and switch the mocks on or off when needed. Scratch orgs are usually not connected to external services, and mocked callouts help with testing.
+5. I want small, separate classes, e.g. `SapCreateUser`, `MicrosoftCreateUser`, `GoogleCreateUser`. Each small class can have its own implementation details and logic, and its own DTOs or other data structures specific to its callout.
+6. I want to have an "Integration" tab. The tab should show the endpoint like swagger - so we it's also auto-generated documentation of endpoints:
+> NamedCredentials/Main endpoint
+    > [Method][Path]
+        > body
+        > description
+        > response [mocked response?]
+        > parameter content type
+7. The "Integration" tab should also show what endpoints are mocked, which endpoints are not, connection status.
+8. [TO THINK] I would rather not use custom metadata and configure interfaces to cover it.
+9. Maybe it should be integrated with HttpMock Lib, so mocking callouts in unit tests is simple. 
+
+```java
+public class Callout {
+    public Config Config {
+        get {
+            return new ConfigClass();
+        }
+    }
+
+    public interface Config {
+        Config getOn(String path);
+        Config postOn(String path);
+        // etc
+
+        Config description(String endpointDescription);
+        Config timeout(Integer timeout);
+        Config responseType(System.Type responseTypeClass);
+        // etc other options
+    }
+
+    public interface Orchestrator {
+
+    }
+
+    public interface Item {
+        public Orchestrator partOfOrchestrator();
+        public Config config();
+    }
+}
+
+public class SapCallout implements Callout.Orchestrator {
+    
+}
+
+public class SapCreateUser implements Callout.Item {
+    public Orchestrator partOfOrchestrator() {
+        return new SapCallout();
+    }
+
+    public Callout.Config config() {
+        Callout.Config
+            .getOn('/user/{userId}')
+            .description('Returns one user, or null when SAP does not know it.')
+            .responseType(Response.class);
+    }
+
+    public Response send() {
+
+    }
+
+    public class Response {
+        // ..
+    }
+}
+
+// Usage
+SapCallout.call('createUser').send(params/DTO?)
+
+```
