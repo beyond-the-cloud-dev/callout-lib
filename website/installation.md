@@ -3,7 +3,7 @@
 Callout Lib is one Apex class, `Callout`, without a namespace. Deploy it to your org from the repository, or copy it into your own project.
 
 ::: info
-Callout Lib is distributed as source for now. It requires Salesforce API version 67.0.
+Callout Lib is distributed as source for now. It requires Salesforce API version 68.0.
 :::
 
 ## Deploy from the Repository
