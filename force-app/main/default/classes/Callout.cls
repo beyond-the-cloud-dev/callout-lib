@@ -75,6 +75,12 @@ public abstract without sharing class Callout {
         return new OrgMockResponse(name);
     }
 
+    public static Mock Mock {
+        get {
+            return new Mock();
+        }
+    }
+
     public static Object send(Item item) {
         return send(item, null);
     }
@@ -158,6 +164,33 @@ public abstract without sharing class Callout {
             return isScratchOrg;
         }
         set;
+    }
+
+    public class Mock { // unit tests only, HttpMock is a test class
+        public HttpMock.HttpStubbing when(System.Type itemType) {
+            Item item = (Item) itemType.newInstance();
+            PathConfig config = (PathConfig) item.config();
+            String path = config.pathValue.substringBefore('{'); // HttpMock matches by contains, so /posts/{postId} becomes /posts/
+
+            HttpMock mock = new HttpMock();
+            switch on config.method {
+                when 'POST' {
+                    return mock.whenPostOn(path);
+                }
+                when 'PUT' {
+                    return mock.whenPutOn(path);
+                }
+                when 'PATCH' {
+                    return mock.whenPatchOn(path);
+                }
+                when 'DELETE' {
+                    return mock.whenDeleteOn(path);
+                }
+                when else {
+                    return mock.whenGetOn(path);
+                }
+            }
+        }
     }
 
     // implementation
