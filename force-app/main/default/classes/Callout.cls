@@ -57,10 +57,21 @@ public abstract without sharing class Callout {
         Params body(Object body);
     }
 
-    public interface Settings { // system level settings TODO rename it // maybe config and settings should be the same? 
+    public interface Settings { // system level settings TODO rename it // maybe config and settings should be the same?
         Settings description(String text);
         Settings timeout(Integer timeout);
         Settings header(String name, String value);
+    }
+
+    public interface Logger { // optional, found automatically: the first top-level class that implements it gets every failed callout
+        void log(Result result);
+    }
+
+    public interface Result {
+        Item item();
+        HttpRequest request();
+        HttpResponse response(); // null when the callout threw
+        Exception exception(); // null unless the callout threw
     }
 
     public static Config Config {
@@ -141,8 +152,16 @@ public abstract without sharing class Callout {
         if (activeOrgMock != null) {
             response = activeOrgMock.respond();
         } else {
-            Http http = new Http();
-            response = http.send(request);
+            try {
+                Http http = new Http();
+                response = http.send(request);
+            } catch (Exception e) {
+                log(new CalloutResult(item, request, null, e));
+                throw e;
+            }
+            if (response.getStatusCode() >= 400) {
+                log(new CalloutResult(item, request, response, null));
+            }
         }
 
         return JSON.deserialize(response.getBody(), config.responseTypeValue);
@@ -168,6 +187,38 @@ public abstract without sharing class Callout {
                 isScratchOrg = org.IsSandbox && org.TrialExpirationDate != null;
             }
             return isScratchOrg;
+        }
+        set;
+    }
+
+    private static void log(Result result) {
+        calloutLogger?.log(result);
+    }
+
+    private static Boolean isLoggerInitialized = false;
+
+    private static Logger calloutLogger {
+        get {
+            if (!isLoggerInitialized) {
+                String className = Callout.class.getName(); // 'Callout' or 'btcdev.Callout' when namespaced
+                String namespacePrefix = className.contains('.') ? className.substringBefore('.') : null;
+
+                List<ApexTypeImplementor> implementors = [
+                    SELECT ClassName, ClassNamespacePrefix
+                    FROM ApexTypeImplementor
+                    WHERE InterfaceName = 'Callout.Logger' AND InterfaceNamespacePrefix = :namespacePrefix AND IsConcrete = TRUE
+                    WITH SYSTEM_MODE
+                    LIMIT 1
+                ];
+
+                if (!implementors.isEmpty()) {
+                    Object loggerInstance = Type.forName(implementors[0].ClassNamespacePrefix, implementors[0].ClassName)?.newInstance();
+                    calloutLogger = loggerInstance instanceof Logger ? (Logger) loggerInstance : null;
+                }
+
+                isLoggerInitialized = true;
+            }
+            return calloutLogger;
         }
         set;
     }
@@ -394,6 +445,36 @@ public abstract without sharing class Callout {
         public Settings header(String name, String value) {
             this.headers.put(name, value);
             return this;
+        }
+    }
+
+    private class CalloutResult implements Result {
+        private Item itemValue;
+        private HttpRequest requestValue;
+        private HttpResponse responseValue;
+        private Exception error;
+
+        public CalloutResult(Item item, HttpRequest request, HttpResponse response, Exception error) {
+            this.itemValue = item;
+            this.requestValue = request;
+            this.responseValue = response;
+            this.error = error;
+        }
+
+        public Item item() {
+            return this.itemValue;
+        }
+
+        public HttpRequest request() {
+            return this.requestValue;
+        }
+
+        public HttpResponse response() {
+            return this.responseValue;
+        }
+
+        public Exception exception() {
+            return this.error;
         }
     }
 }
