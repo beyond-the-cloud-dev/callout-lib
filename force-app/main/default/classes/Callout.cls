@@ -64,7 +64,7 @@ public abstract without sharing class Callout {
     }
 
     public interface Logger { // optional, found automatically: the first top-level class that implements it gets every failed callout
-        void log(Result result);
+        void log(Result result); // no DML here: the next callout in the same transaction would fail with "You have uncommitted work pending"
     }
 
     public interface Result {
