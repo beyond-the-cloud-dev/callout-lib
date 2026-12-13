@@ -1,0 +1,5 @@
+# Frozen documentation snapshots — keep byte-identical to their release tags
+website/versions
+
+# Copied from HTTP Mock Lib — keep identical to upstream
+force-app/main/default/classes/dependencies

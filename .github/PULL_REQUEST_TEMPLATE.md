@@ -33,10 +33,9 @@ Closes #
 
 <!-- Describe the tests you ran to verify your changes -->
 
-- [ ] All existing tests pass (`npm test`)
+- [ ] All existing Apex tests pass
 - [ ] Added new tests for new functionality
 - [ ] Tested in scratch org
-- [ ] Linting passes (`npm run lint`)
 - [ ] Code formatting is correct (`npm run prettier:verify`)
 
 ## Screenshots

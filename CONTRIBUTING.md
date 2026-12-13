@@ -29,19 +29,17 @@ git checkout -b feature/my-awesome-feature
 Make your changes in the appropriate files. Please follow the current coding style and conventions used in the codebase.
 
 - For Salesforce metadata: follow Salesforce best practices
-- For LWC components: follow the patterns in existing components
-- For Apex classes: follow the service/selector/handler patterns
+- For Apex classes: follow the patterns in `Callout.cls` and the examples
 - For documentation: update relevant markdown files in `website/`
 
 If you're updating logic, add or update unit tests.
 
 ### 5. Run Tests
 
-Before committing, ensure all tests pass:
+Before committing, deploy to a scratch org, run the Apex tests and check the formatting:
 
 ```bash
-npm test                    # Run LWC Jest tests
-npm run lint                # Run ESLint
+sf apex run test --test-level RunLocalTests --wait 10 -o dev
 npm run prettier:verify     # Check code formatting
 ```
 
@@ -87,8 +85,8 @@ Before submitting your PR, make sure you've:
 - [ ] Followed existing code style and naming conventions
 - [ ] Added or updated relevant documentation (if applicable)
 - [ ] Added or updated unit tests (if applicable)
-- [ ] Verified that all existing tests pass (`npm test`)
-- [ ] Run linting and formatting (`npm run lint`, `npm run prettier`)
+- [ ] Verified that all existing Apex tests pass
+- [ ] Run formatting (`npm run prettier`)
 - [ ] Updated the documentation site if needed
 
 ## 📝 Types of Contributions
@@ -97,7 +95,6 @@ We welcome the following types of contributions:
 
 ### Code Contributions
 
-- New Lightning Web Components
 - Apex classes and utilities
 - CI/CD improvements
 - Test coverage improvements
@@ -128,20 +125,43 @@ We welcome the following types of contributions:
 # Install dependencies
 npm install
 
-# Run documentation locally
-npm run docs:dev
+# Authenticate with Dev Hub
+sf org login web -d -a DevHub
 
-# Create scratch org for testing
-sf org create scratch -f config/project-scratch-def.json -a dev
+# Create a scratch org and deploy the library with the examples
+sf org create scratch -f config/project-scratch-def.json -a dev -d 30
 sf project deploy start -o dev
+sf org assign permset --name FakeApi -o dev
 ```
+
+### Scripts
+
+```bash
+npm run prettier               # Format all files
+npm run prettier:verify        # Check formatting
+npm run docs:dev               # Run documentation locally
+npm run docs:build             # Build documentation
+npm run docs:archive -- 1.0.0  # Archive the docs of a released version
+```
+
+### CI
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`: scratch org creation, deployment, Apex tests and coverage upload. Required repository secrets: `SFDX_AUTH_URL_DEVHUB`, optional `CODECOV_TOKEN`.
+
+### Documentation Versions
+
+The root of the docs site documents `LATEST_VERSION` from `website/.vitepress/versions.mjs`. Older versions are frozen in `website/versions/<version>/` and served at `/<version>/`, with a version switcher in the top navigation. When a release starts documenting the next version:
+
+1. Raise `LATEST_VERSION` to the next version.
+2. Archive the previous one: `npm run docs:archive -- <previous version>` (reads the docs at tag `v<previous version>`; pass a git ref as the second argument to use another commit).
+3. Add the release notes to `website/release.md`.
 
 ## 📚 Resources
 
 - [Full Documentation](https://callout.beyondthecloud.dev/)
-- [Development Guide](https://callout.beyondthecloud.dev/guide/development)
-- [Testing Guide](https://callout.beyondthecloud.dev/guide/testing)
-- [Best Practices](https://callout.beyondthecloud.dev/examples/best-practices)
+- [Getting Started](https://callout.beyondthecloud.dev/getting-started)
+- [Examples](https://callout.beyondthecloud.dev/examples)
+- [API Reference](https://callout.beyondthecloud.dev/api/reference)
 
 ## 💬 Questions?
 

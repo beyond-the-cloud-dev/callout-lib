@@ -1,75 +1,122 @@
 <div align="center">
-  <a href="https://callout.beyondthecloud.dev/">
+  <a href="https://callout.beyondthecloud.dev">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./website/public/logo.png">
-      <img alt="Callout Lib logo" src="./website/public/logo.png" height="98">
+      <source media="(prefers-color-scheme: dark)" srcset="https://callout.beyondthecloud.dev/logo.png">
+      <img alt="Callout Lib logo" src="https://callout.beyondthecloud.dev/logo.png" height="98">
     </picture>
   </a>
   <h1><a href="https://callout.beyondthecloud.dev">Callout Lib</a></h1>
 
 <a href="https://beyondthecloud.dev"><img alt="Beyond The Cloud logo" src="https://img.shields.io/badge/MADE_BY_BEYOND_THE_CLOUD-555?style=for-the-badge"></a>
-<a><img alt="API version" src="https://img.shields.io/badge/api-v67.0-blue?style=for-the-badge"></a>
+
+<img alt="API version" src="https://img.shields.io/badge/api-v67.0-blue?style=for-the-badge">
 <a href="https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-mit-green?style=for-the-badge"></a>
-
-[![CI](https://github.com/beyond-the-cloud-dev/callout-lib/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/beyond-the-cloud-dev/callout-lib/actions/workflows/ci.yml)
-
+<img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/beyond-the-cloud-dev/callout-lib?style=for-the-badge&logo=github&color=blue">
+<img alt="GitHub Release" src="https://img.shields.io/github/v/release/beyond-the-cloud-dev/callout-lib?display_name=tag&style=for-the-badge&color=blue">
+<img alt="Codecov" src="https://img.shields.io/codecov/c/github/beyond-the-cloud-dev/callout-lib?style=for-the-badge">
 </div>
 
 # Getting Started
 
-Fluent API for HTTP callouts in Salesforce Apex.
+The Callout Lib provides a fluent API for HTTP callouts in Apex: one facade per external system, one small class per endpoint.
 
-> **Work in progress.** Callout Lib is under development and not ready for use. The API is not final.
+Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of production-ready Salesforce libraries by [Beyond the Cloud](https://blog.beyondthecloud.dev/blog).
 
-Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of production-ready Salesforce libraries by [Beyond the Cloud](https://beyondthecloud.dev).
+> **Work in progress.** Callout Lib is under development and not ready for production use. The API is not final.
 
-## Quick Start
+**Callout**
 
-```bash
-# Clone the repository
-git clone https://github.com/beyond-the-cloud-dev/callout-lib.git
-cd callout-lib
-
-# Install dependencies
-npm install
-
-# Authenticate with Dev Hub
-sf org login web -d -a DevHub
-
-# Create scratch org
-sf org create scratch -f config/project-scratch-def.json -a callout-lib-dev -d 30
-
-# Deploy the library
-sf project deploy start -o callout-lib-dev
+```apex
+// GET callout:FakeApi/posts/1
+FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
 ```
 
-## Available Scripts
+```apex
+// POST callout:FakeApi/posts
+FakeApiCreatePost.Request request = new FakeApiCreatePost.Request();
+request.title = 'Callout Lib';
 
-```bash
-npm test                    # Run LWC Jest tests
-npm run lint                # Lint LWC and Aura components
-npm run prettier            # Format all files
-npm run prettier:verify     # Check formatting
-npm run docs:dev            # Run documentation locally
-npm run docs:build          # Build documentation
-npm run docs:archive -- 1.0.0  # Archive the docs of a released version
+FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
 ```
 
-## Documentation Versions
+## Facade
 
-The root of the docs site documents `LATEST_VERSION` from `website/.vitepress/versions.mjs`. Older versions are frozen in `website/versions/<version>/` and served at `/<version>/`, with a version switcher in the top navigation. When a release starts documenting the next version:
+```apex
+public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+    public Callout.Settings settings() {
+        return Callout.namedCredential('FakeApi');
+    }
 
-1. Raise `LATEST_VERSION` to the next version.
-2. Archive the previous one: `npm run docs:archive -- <previous version>` (reads the docs at tag `v<previous version>`; pass a git ref as the second argument to use another commit).
-3. Add the release notes to `website/release.md`.
+    public static FakeApiGetPost.Response getPost(Integer postId) {
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+    }
 
-## CI/CD
+    public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
+        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request);
+    }
+}
+```
 
-`.github/workflows/ci.yml` runs on every push and pull request to `main`: scratch org creation, deployment, Apex tests and coverage upload. Required repository secrets: `SFDX_AUTH_URL_DEVHUB`, optional `CODECOV_TOKEN`.
+## Endpoint
+
+```apex
+public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
+    public Callout.Config config() {
+        return Callout.Config
+            .getOn('/posts/{postId}')
+            .timeout(20000)
+            .header('Content-Type', 'application/json')
+            .responseType(FakeApiGetPost.Response.class);
+    }
+
+    public Callout.Orchestrator partOfOrchestrator() {
+        return new FakeApiCallout();
+    }
+
+    public Callout.Params adapt(Object postId) {
+        return Callout.params().path('postId', postId);
+    }
+
+    public class Response {
+        public Integer id;
+        public String title;
+        public String body;
+        public String author;
+    }
+}
+```
+
+## Org Mocks
+
+Scratch orgs are rarely connected to external systems. The org mock marked `asDefault()` answers there instead of the real system:
+
+```apex
+public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
+    // config(), partOfOrchestrator() and adapt()
+
+    public List<Callout.OrgMock> orgMocks() {
+        return new List<Callout.OrgMock>{
+            Callout.orgMock('Found').statusCodeOk().body('{"id":1,"title":"Mocked post"}').asDefault(),
+            Callout.orgMock('Not found').statusCodeNotFound().body('{"error":"Not Found"}')
+        };
+    }
+}
+```
+
+## Deploy to Salesforce
+
+<a href="https://githubsfdeploy.herokuapp.com?owner=beyond-the-cloud-dev&repo=callout-lib&ref=main">
+  <img alt="Deploy to Salesforce"
+       src="https://raw.githubusercontent.com/afawcett/githubsfdeploy/master/deploy.png">
+</a>
 
 ## Documentation
 
-Documentation will be published at [callout.beyondthecloud.dev](https://callout.beyondthecloud.dev/) once the library is ready.
+Visit the [documentation](https://callout.beyondthecloud.dev) to view the full documentation.
+
+## Features
+
+Read about the building blocks in the [introduction](https://callout.beyondthecloud.dev/introduction).
 
 ## Contributors
 
@@ -77,18 +124,7 @@ Documentation will be published at [callout.beyondthecloud.dev](https://callout.
   <img src="https://contrib.rocks/image?repo=beyond-the-cloud-dev/callout-lib" />
 </a>
 
-## License
+## License notes
 
-MIT License
-
-Copyright © 2025 Beyond The Cloud Sp. z o.o. (BeyondTheCloud.Dev)
-
-See [LICENSE](LICENSE) file for details.
-
-## About Beyond The Cloud
-
-Callout Lib is maintained by [Beyond The Cloud](https://beyondthecloud.dev) - experts in Salesforce development and DevOps.
-
-- Website: [beyondthecloud.dev](https://beyondthecloud.dev)
-- LinkedIn: [Beyond The Cloud](https://www.linkedin.com/company/beyondtheclouddev)
-- GitHub: [@beyond-the-cloud-dev](https://github.com/beyond-the-cloud-dev)
+- For proper license management each repository should contain LICENSE file similar to this one.
+- Each original class should contain copyright mark: Copyright (c) 2025 Beyond The Cloud Sp. z o.o. (BeyondTheCloud.Dev)

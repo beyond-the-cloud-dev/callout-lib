@@ -60,10 +60,8 @@ When using this library:
 
 ### Code Quality
 
-- Run security checks: `npm run lint`
 - Review dependencies: `npm audit`
 - Keep dependencies updated: `npm update`
-- Use pre-commit hooks (Husky)
 
 ### CI/CD Security
 
