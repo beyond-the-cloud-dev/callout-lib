@@ -54,4 +54,52 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Orch
     public static FakeApiLogin.Response login(FakeApiLogin.Request request) {
         return (FakeApiLogin.Response) Callout.send(new FakeApiLogin(), request);
     }
+
+    public static FakeApiUpdateUser.Response updateUser(FakeApiUpdateUser.Request request) {
+        return (FakeApiUpdateUser.Response) Callout.send(new FakeApiUpdateUser(), request);
+    }
+
+    public static FakeApiDeleteUser.Response deleteUser(Integer userId) {
+        return (FakeApiDeleteUser.Response) Callout.send(new FakeApiDeleteUser(), userId);
+    }
+
+    public static FakeApiGetProducts.Response getProducts(FakeApiGetProducts.Request request) {
+        return (FakeApiGetProducts.Response) Callout.send(new FakeApiGetProducts(), request);
+    }
+
+    public static FakeApiGetProduct.Response getProduct(Integer productId) {
+        return (FakeApiGetProduct.Response) Callout.send(new FakeApiGetProduct(), productId);
+    }
+
+    public static FakeApiCreateProduct.Response createProduct(FakeApiCreateProduct.Request request) {
+        return (FakeApiCreateProduct.Response) Callout.send(new FakeApiCreateProduct(), request);
+    }
+
+    public static FakeApiUpdateProduct.Response updateProduct(FakeApiUpdateProduct.Request request) {
+        return (FakeApiUpdateProduct.Response) Callout.send(new FakeApiUpdateProduct(), request);
+    }
+
+    public static FakeApiGetTodos.Response getTodos(FakeApiGetTodos.Request request) {
+        return (FakeApiGetTodos.Response) Callout.send(new FakeApiGetTodos(), request);
+    }
+
+    public static FakeApiCreateTodo.Response createTodo(FakeApiCreateTodo.Request request) {
+        return (FakeApiCreateTodo.Response) Callout.send(new FakeApiCreateTodo(), request);
+    }
+
+    public static FakeApiDeleteTodo.Response deleteTodo(Integer todoId) {
+        return (FakeApiDeleteTodo.Response) Callout.send(new FakeApiDeleteTodo(), todoId);
+    }
+
+    public static FakeApiCreateComment.Response createComment(FakeApiCreateComment.Request request) {
+        return (FakeApiCreateComment.Response) Callout.send(new FakeApiCreateComment(), request);
+    }
+
+    public static FakeApiRegister.Response register(FakeApiRegister.Request request) {
+        return (FakeApiRegister.Response) Callout.send(new FakeApiRegister(), request);
+    }
+
+    public static FakeApiGetProfile.Response getProfile() {
+        return (FakeApiGetProfile.Response) Callout.send(new FakeApiGetProfile());
+    }
 }

@@ -12,14 +12,16 @@ public abstract without sharing class Callout {
         Params adapt(Object input);
     }
 
-    public interface Config { // TODO rename it
-        Config description(String description);
-        Config timeout(Integer timeout);
+    public interface Config { // TODO rename it        
         Config getOn(String path);
         Config postOn(String path);
         Config putOn(String path);
         Config deleteOn(String path);
+
+        Config description(String description);
+        Config timeout(Integer timeout);
         Config header(String name, String value);
+        
         Config responseType(System.Type type);
         Config requestType(System.Type type);
     }

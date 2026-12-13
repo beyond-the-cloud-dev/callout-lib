@@ -17,7 +17,7 @@ public with sharing class FakeApiUpdatePost implements Callout.Item, Callout.Req
         Request request = (Request) input;
         return Callout.params()
             .path('postId', request.postId)
-            .body(request);
+            .body(JSON.serialize(request, true)); // skip nulls, so only the fields that changed are sent
     }
 
     public class Request {
