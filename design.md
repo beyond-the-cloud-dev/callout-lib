@@ -15,6 +15,7 @@ Callout Lib Assumptions:
 7. The "Integration" tab should also show what endpoints are mocked, which endpoints are not, connection status.
 8. [TO THINK] I would rather not use custom metadata and configure interfaces to cover it.
 9. Maybe it should be integrated with HttpMock Lib, so mocking callouts in unit tests is simple. 
+10. Methods in the fasade can be overloaded with different params - the mapping/adoption should be made in Callout.Item class.
 
 ```java
 public class Callout {
