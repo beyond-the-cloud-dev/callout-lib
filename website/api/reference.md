@@ -1,0 +1,115 @@
+---
+outline: [2, 3]
+---
+
+# API Reference
+
+Every public type and method of the `Callout` class. Methods marked _not used yet_ are stored but have no effect on the request.
+
+## Static Members
+
+| Member                                  | Returns            | Description                                                           |
+| --------------------------------------- | ------------------ | --------------------------------------------------------------------- |
+| `Callout.Config`                        | `Callout.Config`   | A new, empty config for an endpoint. See [Config](/guide/config).     |
+| `Callout.namedCredential(String name)`  | `Callout.Settings` | The settings of a facade. See [Orchestrator](/guide/orchestrator).    |
+| `Callout.params()`                      | `Callout.Params`   | New, empty request params. See [Request Params](/guide/params).       |
+| `Callout.mock(String name)`             | `Callout.Mock`     | A new mock response. See [Mocking](/guide/mocking).                   |
+| `Callout.send(Item item)`               | `Object`           | Sends the endpoint without input. See [Send & Response](/guide/send). |
+| `Callout.send(Item item, Object input)` | `Object`           | Sends the endpoint with input. See [Send & Response](/guide/send).    |
+
+## Interfaces You Implement
+
+### Callout.Orchestrator
+
+The facade of an external system. See [Orchestrator](/guide/orchestrator).
+
+```apex
+public interface Orchestrator {
+    Settings settings();
+}
+```
+
+### Callout.Item
+
+One endpoint. See [Callout Item](/guide/item).
+
+```apex
+public interface Item {
+    Config config();
+    Orchestrator partOfOrchestrator();
+}
+```
+
+### Callout.RequestAdapter
+
+Optional. Maps the input of `Callout.send()` to request params. Without it, the input is the body. See [Request Params](/guide/params).
+
+```apex
+public interface RequestAdapter {
+    Params adapt(Object input);
+}
+```
+
+### Callout.Mockable
+
+Optional. Mock responses for scratch orgs. See [Mocking](/guide/mocking).
+
+```apex
+public interface Mockable {
+    List<Mock> mocks();
+}
+```
+
+## Builders
+
+### Callout.Settings
+
+Returned by `Callout.namedCredential(String name)`.
+
+| Method                              | Description                                     |
+| ----------------------------------- | ----------------------------------------------- |
+| `description(String text)`          | Describes the system. _Not used yet._           |
+| `timeout(Integer timeout)`          | Default timeout for the system. _Not used yet._ |
+| `header(String name, String value)` | Default header for the system. _Not used yet._  |
+
+### Callout.Config
+
+Returned by `Callout.Config`.
+
+| Method                              | Description                                                |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `getOn(String path)`                | `GET` on the path.                                         |
+| `postOn(String path)`               | `POST` on the path.                                        |
+| `putOn(String path)`                | `PUT` on the path.                                         |
+| `deleteOn(String path)`             | `DELETE` on the path.                                      |
+| `header(String name, String value)` | Adds a request header. The same name replaces the value.   |
+| `timeout(Integer timeout)`          | Request timeout in milliseconds.                           |
+| `responseType(System.Type type)`    | The type the response body is deserialized into. Required. |
+| `description(String description)`   | Describes the endpoint. _Not used yet._                    |
+| `requestType(System.Type type)`     | The type of the request body. _Not used yet._              |
+
+### Callout.Params
+
+Returned by `Callout.params()`.
+
+| Method                             | Description                                               |
+| ---------------------------------- | --------------------------------------------------------- |
+| `path(String name, Object value)`  | Fills the `{name}` placeholder of the path, URL-encoded.  |
+| `query(String name, Object value)` | Adds a query parameter, URL-encoded. Skips `null` values. |
+| `body(Object body)`                | Request body: a `String` as it is, anything else as JSON. |
+
+### Callout.Mock
+
+Returned by `Callout.mock(String name)`. Starts with status `200` and no body.
+
+| Method                              | Description                                                |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `statusCode(Integer statusCode)`    | Sets the status code.                                      |
+| `statusCodeOk()`                    | Status `200`.                                              |
+| `statusCodeCreated()`               | Status `201`.                                              |
+| `statusCodeNotFound()`              | Status `404`.                                              |
+| `statusCodeInternalServerError()`   | Status `500`.                                              |
+| `body(Object body)`                 | Response body: a `String` as it is, anything else as JSON. |
+| `header(String name, String value)` | Sets a response header.                                    |
+| `throwsException(Exception error)`  | Throws the exception instead of answering.                 |
+| `asDefault()`                       | Makes this mock answer in scratch orgs.                    |

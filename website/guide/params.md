@@ -1,0 +1,126 @@
+# Request Params
+
+Request params carry the caller's input into the request: values for path placeholders, query parameters and the body.
+
+## Without an Adapter
+
+When the item does not implement `Callout.RequestAdapter`, the input of `Callout.send()` becomes the request body:
+
+```apex
+public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
+    return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request);
+}
+```
+
+`Callout.send(item)` without input sends no body.
+
+## With an Adapter
+
+`Callout.RequestAdapter` maps the input to params. `adapt()` receives the input of `Callout.send()` and returns `Callout.params()`:
+
+```apex
+public interface RequestAdapter {
+    Params adapt(Object input);
+}
+```
+
+```apex
+public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
+    // config() and partOfOrchestrator()
+
+    public Callout.Params adapt(Object postId) {
+        return Callout.params().path('postId', postId);
+    }
+}
+```
+
+The input is an `Object`. Cast it to the type the facade method passes in, such as the endpoint's `Request` class.
+
+## Path
+
+`path(String name, Object value)` fills the `{name}` placeholder of the [config](/guide/config#method-and-path) path:
+
+```apex
+// Config: deleteOn('/posts/{postId}')
+public Callout.Params adapt(Object postId) {
+    return Callout.params().path('postId', postId);
+}
+```
+
+`FakeApiCallout.deletePost(42)` sends `DELETE callout:FakeApi/posts/42`.
+
+- The value is converted with `String.valueOf()` and URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`.
+- A placeholder without a value stays in the path as it is, braces included.
+- A path param without a placeholder is ignored.
+
+## Query
+
+`query(String name, Object value)` adds a query parameter:
+
+```apex
+public Callout.Params adapt(Object input) {
+    Request request = (Request) input;
+    return Callout.params()
+        .query('search', request.keyword) // search and limit are reserved words in Apex
+        .query('author', request.author)
+        .query('page', request.page)
+        .query('limit', request.pageSize);
+}
+```
+
+```apex
+FakeApiSearchPosts.Request request = new FakeApiSearchPosts.Request();
+request.keyword = 'apex';
+request.page = 1;
+
+FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
+// GET callout:FakeApi/posts?search=apex&page=1
+```
+
+- A `null` value is skipped, so optional filters need no `if`.
+- Values are URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`; names are not encoded.
+- The parameters are joined with `&` and appended to the path after `?`.
+
+::: info Spaces
+`EncodingUtil.urlEncode()` encodes a space as `+`. In a query string, servers read `+` as a space. In a path, most servers read it as a plus sign, so path values with spaces may not arrive as sent.
+:::
+
+## Body
+
+`body(Object body)` sets the request body:
+
+```apex
+public Callout.Params adapt(Object request) {
+    return Callout.params().body(request);
+}
+```
+
+- A `String` is sent as it is.
+- Any other value is serialized with `JSON.serialize()`, `null` fields included.
+
+To control the JSON, serialize it yourself and pass the string. `FakeApiUpdateUser` takes the user Id for the path and the other fields for the body from one `Request`:
+
+```apex
+public Callout.Params adapt(Object input) {
+    Request request = (Request) input;
+    return Callout.params()
+        .path('userId', request.userId)
+        .body(JSON.serialize(request, true)); // true: leave out null fields
+}
+
+public class Request {
+    public transient Integer userId; // transient: kept out of the JSON body
+    public String name;
+    public String email;
+    public String role;
+}
+```
+
+## Methods
+
+| Method                             | What it does                                               |
+| ---------------------------------- | ---------------------------------------------------------- |
+| `Callout.params()`                 | Creates empty params.                                      |
+| `path(String name, Object value)`  | Fills the `{name}` placeholder of the path, URL-encoded.   |
+| `query(String name, Object value)` | Adds a URL-encoded query parameter. Skips `null` values.   |
+| `body(Object body)`                | Sets the body: a `String` as it is, anything else as JSON. |

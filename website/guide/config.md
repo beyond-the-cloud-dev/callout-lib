@@ -1,0 +1,89 @@
+# Config
+
+The config describes the request of one endpoint. `config()` of a [callout item](/guide/item) builds it with `Callout.Config`:
+
+```apex
+public Callout.Config config() {
+    return Callout.Config
+        .postOn('/posts')
+        .description('Creates a post.')
+        .timeout(20000)
+        .header('Content-Type', 'application/json')
+        .responseType(FakeApiCreatePost.Response.class)
+        .requestType(FakeApiCreatePost.Request.class);
+}
+```
+
+`Callout.Config` returns a new config on every access. The methods can be chained in any order.
+
+## Method and Path
+
+| Method                  | HTTP method |
+| ----------------------- | ----------- |
+| `getOn(String path)`    | `GET`       |
+| `postOn(String path)`   | `POST`      |
+| `putOn(String path)`    | `PUT`       |
+| `deleteOn(String path)` | `DELETE`    |
+
+Every config needs one of them. When more than one is called, the last one wins.
+
+The path is relative to the URL of the Named Credential and starts with `/`. Placeholders in braces, such as `{postId}`, take their values from the [request params](/guide/params#path):
+
+```apex
+Callout.Config.getOn('/posts/{postId}');
+Callout.Config.putOn('/users/{userId}');
+```
+
+Keep query strings out of the path. Callout Lib appends query parameters with `?`, so add them with [`query()`](/guide/params#query).
+
+## Headers
+
+```apex
+Callout.Config
+    .getOn('/posts')
+    .header('Content-Type', 'application/json')
+    .header('Accept', 'application/json');
+```
+
+Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()` once per header; a second call with the same name replaces the value.
+
+## Timeout
+
+```apex
+Callout.Config.getOn('/posts').timeout(20000);
+```
+
+The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Without it, the Salesforce default of 10 seconds applies. Salesforce allows at most 120,000 milliseconds.
+
+## Response Type
+
+```apex
+Callout.Config.getOn('/posts/{postId}').responseType(FakeApiGetPost.Response.class);
+```
+
+The response body is deserialized into this type with `JSON.deserialize()`. Every config needs it. See [Send & Response](/guide/send).
+
+## Description and Request Type
+
+```apex
+Callout.Config
+    .postOn('/posts')
+    .description('Creates a post.')
+    .requestType(FakeApiCreatePost.Request.class);
+```
+
+Both describe the endpoint and are stored with the config. `Callout.send()` does not use them yet.
+
+## Methods
+
+| Method                              | Used when sending                                    |
+| ----------------------------------- | ---------------------------------------------------- |
+| `getOn(String path)`                | Yes: `GET` and the path                              |
+| `postOn(String path)`               | Yes: `POST` and the path                             |
+| `putOn(String path)`                | Yes: `PUT` and the path                              |
+| `deleteOn(String path)`             | Yes: `DELETE` and the path                           |
+| `header(String name, String value)` | Yes: set on the request                              |
+| `timeout(Integer timeout)`          | Yes: set on the request, in milliseconds             |
+| `responseType(System.Type type)`    | Yes: the type the response body is deserialized into |
+| `description(String description)`   | Not yet                                              |
+| `requestType(System.Type type)`     | Not yet                                              |

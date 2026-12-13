@@ -1,0 +1,64 @@
+# Send & Response
+
+`Callout.send()` builds the request of an endpoint, sends it and returns the deserialized response body.
+
+```apex
+public static Object send(Item item);
+public static Object send(Item item, Object input);
+```
+
+| Parameter | Description                                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `item`    | The endpoint, a [callout item](/guide/item).                                                                                      |
+| `input`   | Passed to `adapt()` when the item is a `Callout.RequestAdapter`; otherwise sent as the body. See [Request Params](/guide/params). |
+
+Call it from a [facade method](/guide/orchestrator#facade-methods) and cast the result there:
+
+```apex
+public static FakeApiGetPost.Response getPost(Integer postId) {
+    return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+}
+```
+
+## The Request
+
+| Part     | Source                                                                                                                        |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint | `callout:` + the Named Credential of the [facade](/guide/orchestrator) + the path with placeholders filled + the query string |
+| Method   | `getOn()`, `postOn()`, `putOn()` or `deleteOn()` of the [config](/guide/config)                                               |
+| Body     | The body param: a `String` as it is, anything else as JSON. No body when it is `null`.                                        |
+| Headers  | The headers of the config                                                                                                     |
+| Timeout  | The timeout of the config, when set                                                                                           |
+
+The request goes out with `new Http().send(request)`. In a scratch org, when the item has a default [mock](/guide/mocking), the mock answers instead and nothing is sent.
+
+## The Response
+
+The response body is deserialized with `JSON.deserialize(body, responseType)` into the type set by [`responseType()`](/guide/config#response-type), and returned as `Object`.
+
+`JSON.deserialize()` ignores JSON fields that the response type does not declare, and leaves fields that the JSON does not contain `null`.
+
+::: warning Work in progress
+Response handling is basic for now:
+
+- **The status code is not checked.** A `404` or `500` body is deserialized into the response type like a `200` body, usually leaving every field `null`.
+- **Only the body is returned.** The status code and the response headers are not available to the caller.
+- **An empty body throws.** A response without a JSON body, such as `204 No Content`, cannot be deserialized.
+- **Exceptions are not handled.** A `CalloutException` from `Http.send()`, such as a read timeout, reaches the caller unchanged. So does an exception from a mock's `throwsException()`.
+
+:::
+
+Until status handling arrives, give the response type the fields of the error body too, when the system returns errors in JSON:
+
+```apex
+public class Response {
+    public Boolean success;
+    public String message; // set on success and on error
+    public Post data;      // null on error
+}
+```
+
+## Limits
+
+- **One SOQL query per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and caches the answer. The query runs in every org and in Apex tests, also for items without mocks.
+- **Salesforce callout limits apply.** At most 100 callouts per transaction and 120 seconds of total callout time, and no callout after uncommitted DML in the same transaction.

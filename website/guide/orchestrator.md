@@ -1,0 +1,89 @@
+# Orchestrator
+
+The orchestrator is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the settings that all endpoints of the system share, and its static methods are the only way the rest of the code calls the system.
+
+```apex
+public interface Orchestrator {
+    Settings settings();
+}
+```
+
+## Create a Facade
+
+```apex
+public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+    public Callout.Settings settings() {
+        return Callout.namedCredential('FakeApi');
+    }
+}
+```
+
+`Callout.send()` needs only the `Callout.Orchestrator` interface. The examples also extend the abstract `Callout` class, which marks the class as a facade.
+
+## Named Credential
+
+`Callout.namedCredential(String name)` returns the settings of the facade. Every endpoint of the facade sends its request to:
+
+```text
+callout:<name><path of the endpoint>
+```
+
+With `Callout.namedCredential('FakeApi')` and an endpoint on `/posts/{postId}`, the request goes to `callout:FakeApi/posts/1`. See [Installation](/installation#named-credentials) for the Named Credential setup.
+
+## Facade Methods
+
+Give the facade one static method per endpoint. The method sends the endpoint and casts the result, so callers get a typed response and never see `Callout.send()`:
+
+```apex
+public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+    public Callout.Settings settings() {
+        return Callout.namedCredential('FakeApi');
+    }
+
+    public static FakeApiGetPosts.Response getPosts() {
+        return (FakeApiGetPosts.Response) Callout.send(new FakeApiGetPosts());
+    }
+
+    public static FakeApiGetPost.Response getPost(Integer postId) {
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+    }
+
+    public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
+        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request);
+    }
+}
+```
+
+```apex
+FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+```
+
+The facade then lists every endpoint of the system in one place.
+
+::: tip
+Facade methods are a convention. `Callout.send()` is public, so nothing stops code from calling it directly. Keep every call in the facade so that a search for `FakeApiCallout.` finds every callout to the system.
+:::
+
+## Settings Methods
+
+`Callout.Settings` also accepts a description, a timeout and headers:
+
+```apex
+public Callout.Settings settings() {
+    return Callout.namedCredential('FakeApi')
+        .description('Public test API')
+        .timeout(20000)
+        .header('Accept', 'application/json');
+}
+```
+
+::: warning Not applied yet
+`Callout.send()` uses only the Named Credential name. The description, timeout and headers of the settings are stored but not applied to requests yet. Set the timeout and headers on each endpoint's [Config](/guide/config).
+:::
+
+| Method                                 | What it does                                   |
+| -------------------------------------- | ---------------------------------------------- |
+| `Callout.namedCredential(String name)` | Creates the settings for the Named Credential. |
+| `description(String text)`             | Stored, not used yet.                          |
+| `timeout(Integer timeout)`             | Stored, not applied yet.                       |
+| `header(String name, String value)`    | Stored, not applied yet.                       |

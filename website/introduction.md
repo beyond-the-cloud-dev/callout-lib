@@ -1,19 +1,67 @@
 # Introduction
 
-Callout Lib is a fluent API for HTTP callouts in Salesforce Apex.
+Callout Lib is an Apex library for HTTP callouts in Salesforce. Each external system gets a facade class, and each endpoint of that system gets a small class of its own.
 
 Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of production-ready Salesforce libraries by [Beyond the Cloud](https://beyondthecloud.dev).
 
-## Status
+::: warning Work in progress
+Callout Lib is under development and not ready for production use. The API is not final and can change before the first release. Follow the [GitHub repository](https://github.com/beyond-the-cloud-dev/callout-lib) for progress.
+:::
 
-The library is under development and not ready for use. The API is not final and this documentation is a placeholder. Follow the [GitHub repository](https://github.com/beyond-the-cloud-dev/callout-lib) for progress.
+## Why Callout Lib
 
-## Getting Started
+- **See where callouts happen.** All callouts to one system go through its facade, such as `SapCallout` or `GoogleCallout`. `SapCallout.createUser(request)` tells a reader that the line calls SAP, without opening the implementation.
+- **Small classes.** Each endpoint is its own class, such as `SapCreateUser` or `SapDeleteUser`. It holds the path, headers, timeout, its request and response types, and the mapping from the caller's input to the request.
+- **Shared settings in one place.** The facade names the Named Credential, and every endpoint of the system sends through it.
+- **Mocks in scratch orgs.** Scratch orgs are usually not connected to external systems. An endpoint can declare mock responses, and the default one answers in scratch orgs instead of the real system.
 
-The [Quick Start Guide](/guide/getting-started) covers the repository setup: scratch org, deployment, tests and tooling.
+## The Building Blocks
+
+| Interface                | Role                                                                         | Required | Example                  |
+| ------------------------ | ---------------------------------------------------------------------------- | -------- | ------------------------ |
+| `Callout.Orchestrator`   | The facade of one external system. Returns the settings its endpoints share. | Yes      | `FakeApiCallout`         |
+| `Callout.Item`           | One endpoint: method, path, headers, timeout and response type.              | Yes      | `FakeApiGetPost`         |
+| `Callout.RequestAdapter` | Maps the caller's input to path placeholders, query parameters and the body. | No       | `FakeApiGetPost.adapt()` |
+| `Callout.Mockable`       | Mock responses that answer in scratch orgs.                                  | No       | `FakeApiGetPost.mocks()` |
+
+A call passes through all of them:
+
+```apex
+// 1. The caller asks the facade
+FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+
+// 2. The facade hands the endpoint and the input to Callout.send()
+public static FakeApiGetPost.Response getPost(Integer postId) {
+    return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+}
+
+// 3. The endpoint describes the request
+public Callout.Config config() {
+    return Callout.Config
+        .getOn('/posts/{postId}')
+        .header('Content-Type', 'application/json')
+        .responseType(FakeApiGetPost.Response.class);
+}
+
+public Callout.Params adapt(Object postId) {
+    return Callout.params().path('postId', postId);
+}
+```
+
+## What `Callout.send()` Does
+
+1. Reads the endpoint's [Config](/guide/config) and the [Orchestrator](/guide/orchestrator) settings.
+2. Turns the input into [request params](/guide/params): through `adapt()` when the endpoint is a `Callout.RequestAdapter`, otherwise the input becomes the body.
+3. Builds the request: `callout:<Named Credential><path>?<query>`, the HTTP method, the body, the headers and the timeout.
+4. Sends it, or lets the default [mock](/guide/mocking) answer when the org is a scratch org.
+5. Deserializes the response body into the endpoint's response type and returns it. See [Send & Response](/guide/send).
+
+## Next Steps
+
+- [Installation](/installation): deploy the `Callout` class and set up a Named Credential.
+- [Getting Started](/getting-started): build a facade and a first endpoint.
+- [Examples](/examples): 25 endpoints of a public test API, ready to deploy.
 
 ## License
 
 Callout Lib is open-source and available under the MIT License.
-
-**Copyright © 2025 Beyond The Cloud Sp. z o.o.**

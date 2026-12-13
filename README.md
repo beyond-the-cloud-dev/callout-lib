@@ -52,7 +52,16 @@ npm run prettier            # Format all files
 npm run prettier:verify     # Check formatting
 npm run docs:dev            # Run documentation locally
 npm run docs:build          # Build documentation
+npm run docs:archive -- 1.0.0  # Archive the docs of a released version
 ```
+
+## Documentation Versions
+
+The root of the docs site documents `LATEST_VERSION` from `website/.vitepress/versions.mjs`. Older versions are frozen in `website/versions/<version>/` and served at `/<version>/`, with a version switcher in the top navigation. When a release starts documenting the next version:
+
+1. Raise `LATEST_VERSION` to the next version.
+2. Archive the previous one: `npm run docs:archive -- <previous version>` (reads the docs at tag `v<previous version>`; pass a git ref as the second argument to use another commit).
+3. Add the release notes to `website/release.md`.
 
 ## CI/CD
 
