@@ -1,4 +1,4 @@
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.Mockable {
     public Callout.Config config() {
         return Callout.Config
             .description('Fake API Get Post')
@@ -14,6 +14,15 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
 
     public Callout.Params adapt(Object postId) {
         return Callout.params().path('postId', postId);
+    }
+
+    public List<Callout.Mock> mocks() {
+        return new List<Callout.Mock>{
+            Callout.mock('Found').statusCodeOk().body('{"id":1,"title":"Mocked post","author":"Callout Lib","created_at":"2026-12-13T10:00:00Z"}').asDefault(),
+            Callout.mock('Not found').statusCodeNotFound().body('{"error":"Not Found","message":"Post not found."}'),
+            Callout.mock('Server error').statusCodeInternalServerError().body('{"error":"Server Error"}'),
+            Callout.mock('Timeout').throwsException(new CalloutException('Read timed out'))
+        };
     }
 
     public class Response {

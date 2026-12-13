@@ -1,4 +1,4 @@
-public with sharing class FakeApiCreatePost implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiCreatePost implements Callout.Item, Callout.RequestAdapter, Callout.Mockable {
     public Callout.Config config() {
         return Callout.Config
             .description('Fake API Create Post')
@@ -15,6 +15,17 @@ public with sharing class FakeApiCreatePost implements Callout.Item, Callout.Req
 
     public Callout.Params adapt(Object request) {
         return Callout.params().body(request);
+    }
+
+    public List<Callout.Mock> mocks() {
+        return new List<Callout.Mock>{
+            Callout.mock('Created').statusCodeCreated().body(new Map<String, Object>{
+                'success' => true,
+                'message' => 'Mocked post created',
+                'data' => new Map<String, Object>{ 'id' => 1001, 'title' => 'Mocked post' }
+            }).asDefault(),
+            Callout.mock('Server error').statusCodeInternalServerError().body('{"success":false,"message":"Server Error"}')
+        };
     }
 
     public class Request {

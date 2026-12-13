@@ -12,6 +12,22 @@ public abstract without sharing class Callout {
         Params adapt(Object input);
     }
 
+    public interface Mockable { // optional, the scenario marked asDefault() answers in scratch orgs
+        List<Mock> mocks();
+    }
+
+    public interface Mock {
+        Mock statusCode(Integer statusCode);
+        Mock statusCodeOk();
+        Mock statusCodeCreated();
+        Mock statusCodeNotFound();
+        Mock statusCodeInternalServerError();
+        Mock body(Object body);
+        Mock header(String name, String value);
+        Mock throwsException(Exception error);
+        Mock asDefault();
+    }
+
     public interface Config { // TODO rename it        
         Config getOn(String path);
         Config postOn(String path);
@@ -50,6 +66,10 @@ public abstract without sharing class Callout {
 
     public static Params params() {
         return new RequestParams();
+    }
+
+    public static Mock mock(String name) {
+        return new MockResponse(name);
     }
 
     public static Object send(Item item) {
@@ -97,10 +117,40 @@ public abstract without sharing class Callout {
             // handle response type if needed
         }
 
-        Http http = new Http();
-        HttpResponse response = http.send(request);
+        MockResponse activeMock = activeMock(item);
+        HttpResponse response;
+        if (activeMock != null) {
+            response = activeMock.respond();
+        } else {
+            Http http = new Http();
+            response = http.send(request);
+        }
 
         return JSON.deserialize(response.getBody(), config.responseTypeValue);
+    }
+
+    private static MockResponse activeMock(Item item) {
+        if (!isScratchOrg || Test.isRunningTest() || !(item instanceof Mockable)) {
+            return null;
+        }
+        for (Mock mock : ((Mockable) item).mocks()) {
+            MockResponse mockResponse = (MockResponse) mock;
+            if (mockResponse.isDefault) {
+                return mockResponse;
+            }
+        }
+        return null;
+    }
+
+    private static Boolean isScratchOrg {
+        get {
+            if (isScratchOrg == null) {
+                Organization org = [SELECT IsSandbox, TrialExpirationDate FROM Organization LIMIT 1];
+                isScratchOrg = org.IsSandbox && org.TrialExpirationDate != null;
+            }
+            return isScratchOrg;
+        }
+        set;
     }
 
     // implementation
@@ -184,6 +234,76 @@ public abstract without sharing class Callout {
         public Params body(Object body) {
             this.bodyValue = body;
             return this;
+        }
+    }
+
+    private class MockResponse implements Mock {
+        private String name;
+        private Integer statusCodeValue = 200;
+        private Object bodyValue;
+        private Map<String, String> headers = new Map<String, String>();
+        private Exception error;
+        private Boolean isDefault = false;
+
+        public MockResponse(String name) {
+            this.name = name;
+        }
+
+        public Mock statusCode(Integer statusCode) {
+            this.statusCodeValue = statusCode;
+            return this;
+        }
+
+        public Mock statusCodeOk() {
+            return this.statusCode(200);
+        }
+
+        public Mock statusCodeCreated() {
+            return this.statusCode(201);
+        }
+
+        public Mock statusCodeNotFound() {
+            return this.statusCode(404);
+        }
+
+        public Mock statusCodeInternalServerError() {
+            return this.statusCode(500);
+        }
+
+        public Mock body(Object body) {
+            this.bodyValue = body;
+            return this;
+        }
+
+        public Mock header(String name, String value) {
+            this.headers.put(name, value);
+            return this;
+        }
+
+        public Mock throwsException(Exception error) {
+            this.error = error;
+            return this;
+        }
+
+        public Mock asDefault() {
+            this.isDefault = true;
+            return this;
+        }
+
+        public HttpResponse respond() {
+            if (this.error != null) {
+                throw this.error;
+            }
+
+            HttpResponse response = new HttpResponse();
+            response.setStatusCode(this.statusCodeValue);
+            if (this.bodyValue != null) {
+                response.setBody(this.bodyValue instanceof String ? (String) this.bodyValue : JSON.serialize(this.bodyValue));
+            }
+            for (String headerName : this.headers.keySet()) {
+                response.setHeader(headerName, this.headers.get(headerName));
+            }
+            return response;
         }
     }
 
