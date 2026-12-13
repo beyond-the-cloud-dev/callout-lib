@@ -76,17 +76,20 @@ Returned by `Callout.namedCredential(String name)`.
 
 Returned by `Callout.Config`.
 
-| Method                              | Description                                                |
-| ----------------------------------- | ---------------------------------------------------------- |
-| `getOn(String path)`                | `GET` on the path.                                         |
-| `postOn(String path)`               | `POST` on the path.                                        |
-| `putOn(String path)`                | `PUT` on the path.                                         |
-| `deleteOn(String path)`             | `DELETE` on the path.                                      |
-| `header(String name, String value)` | Adds a request header. The same name replaces the value.   |
-| `timeout(Integer timeout)`          | Request timeout in milliseconds.                           |
-| `responseType(System.Type type)`    | The type the response body is deserialized into. Required. |
-| `description(String description)`   | Describes the endpoint. _Not used yet._                    |
-| `requestType(System.Type type)`     | The type of the request body. _Not used yet._              |
+| Method                                          | Description                                                    |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| `getOn(String path)`                            | `GET` on the path.                                             |
+| `postOn(String path)`                           | `POST` on the path.                                            |
+| `putOn(String path)`                            | `PUT` on the path.                                             |
+| `patchOn(String path)`                          | `PATCH` on the path.                                           |
+| `deleteOn(String path)`                         | `DELETE` on the path.                                          |
+| `header(String name, String value)`             | Adds a request header. The same name replaces the value.       |
+| `timeout(Integer timeout)`                      | Request timeout in milliseconds.                               |
+| `compressed()`                                  | Sends the request body in gzip format.                         |
+| `clientCertificateName(String certificateName)` | Unique name of the client certificate sent for authentication. |
+| `responseType(System.Type type)`                | The type the response body is deserialized into. Required.     |
+| `description(String description)`               | Describes the endpoint. _Not used yet._                        |
+| `requestType(System.Type type)`                 | The type of the request body. _Not used yet._                  |
 
 ### Callout.Params
 

@@ -23,15 +23,19 @@ public Callout.Config config() {
 | `getOn(String path)`    | `GET`       |
 | `postOn(String path)`   | `POST`      |
 | `putOn(String path)`    | `PUT`       |
+| `patchOn(String path)`  | `PATCH`     |
 | `deleteOn(String path)` | `DELETE`    |
 
 Every config needs one of them. When more than one is called, the last one wins.
+
+`HEAD` and `TRACE` are not available: their responses carry no JSON body, and `Callout.send()` deserializes every response body. See [Send & Response](/guide/send#the-response).
 
 The path is relative to the URL of the Named Credential and starts with `/`. Placeholders in braces, such as `{postId}`, take their values from the [request params](/guide/params#path):
 
 ```apex
 Callout.Config.getOn('/posts/{postId}');
 Callout.Config.putOn('/users/{userId}');
+Callout.Config.patchOn('/users/{userId}');
 ```
 
 Keep query strings out of the path. Callout Lib appends query parameters with `?`, so add them with [`query()`](/guide/params#query).
@@ -53,7 +57,27 @@ Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()`
 Callout.Config.getOn('/posts').timeout(20000);
 ```
 
-The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Without it, the Salesforce default of 10 seconds applies. Salesforce allows at most 120,000 milliseconds.
+The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Salesforce accepts 1 to 120,000 milliseconds. Without it, the Salesforce default of 10 seconds applies.
+
+## Compression
+
+```apex
+Callout.Config.postOn('/documents').compressed();
+```
+
+`compressed()` sends the request body in gzip format, through `HttpRequest.setCompressed(true)`. Without it, the body is not compressed. Use it only when the system accepts gzip request bodies.
+
+Compressed responses need no option: Salesforce recognizes the format and uncompresses the body before Callout Lib deserializes it.
+
+## Client Certificate
+
+```apex
+Callout.Config.postOn('/users').clientCertificateName('SAP_Client');
+```
+
+When the system requires a client certificate for authentication, pass the unique name of a certificate from **Certificate and Key Management** in Setup. Callout Lib passes it to `HttpRequest.setClientCertificateName()`.
+
+A Named Credential can hold a client certificate too, for every endpoint of the system. Use this option when only some endpoints need one.
 
 ## Response Type
 
@@ -76,14 +100,17 @@ Both describe the endpoint and are stored with the config. `Callout.send()` does
 
 ## Methods
 
-| Method                              | Used when sending                                    |
-| ----------------------------------- | ---------------------------------------------------- |
-| `getOn(String path)`                | Yes: `GET` and the path                              |
-| `postOn(String path)`               | Yes: `POST` and the path                             |
-| `putOn(String path)`                | Yes: `PUT` and the path                              |
-| `deleteOn(String path)`             | Yes: `DELETE` and the path                           |
-| `header(String name, String value)` | Yes: set on the request                              |
-| `timeout(Integer timeout)`          | Yes: set on the request, in milliseconds             |
-| `responseType(System.Type type)`    | Yes: the type the response body is deserialized into |
-| `description(String description)`   | Not yet                                              |
-| `requestType(System.Type type)`     | Not yet                                              |
+| Method                                          | Used when sending                                    |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| `getOn(String path)`                            | Yes: `GET` and the path                              |
+| `postOn(String path)`                           | Yes: `POST` and the path                             |
+| `putOn(String path)`                            | Yes: `PUT` and the path                              |
+| `patchOn(String path)`                          | Yes: `PATCH` and the path                            |
+| `deleteOn(String path)`                         | Yes: `DELETE` and the path                           |
+| `header(String name, String value)`             | Yes: set on the request                              |
+| `timeout(Integer timeout)`                      | Yes: set on the request, in milliseconds             |
+| `compressed()`                                  | Yes: the request body is sent in gzip format         |
+| `clientCertificateName(String certificateName)` | Yes: set on the request                              |
+| `responseType(System.Type type)`                | Yes: the type the response body is deserialized into |
+| `description(String description)`               | Not yet                                              |
+| `requestType(System.Type type)`                 | Not yet                                              |

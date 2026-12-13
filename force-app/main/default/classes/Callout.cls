@@ -32,12 +32,15 @@ public abstract without sharing class Callout {
         Config getOn(String path);
         Config postOn(String path);
         Config putOn(String path);
+        Config patchOn(String path);
         Config deleteOn(String path);
 
         Config description(String description);
         Config timeout(Integer timeout);
         Config header(String name, String value);
-        
+        Config compressed();
+        Config clientCertificateName(String certificateName);
+
         Config responseType(System.Type type);
         Config requestType(System.Type type);
     }
@@ -112,6 +115,10 @@ public abstract without sharing class Callout {
         if(config.timeoutValue != null) {
             request.setTimeout(config.timeoutValue);
         }
+        request.setCompressed(config.isCompressed);
+        if (config.clientCertificateNameValue != null) {
+            request.setClientCertificateName(config.clientCertificateNameValue);
+        }
 
         if(config.responseTypeValue != null) {
             // handle response type if needed
@@ -161,6 +168,8 @@ public abstract without sharing class Callout {
         private String pathValue;
         private String method;
         private Map<String, String> headers = new Map<String, String>();
+        private Boolean isCompressed = false;
+        private String clientCertificateNameValue;
         private System.Type responseTypeValue;
         private System.Type requestTypeValue;
 
@@ -192,6 +201,12 @@ public abstract without sharing class Callout {
             return this;
         }
 
+        public Config patchOn(String path) {
+            this.pathValue = path;
+            this.method = 'PATCH';
+            return this;
+        }
+
         public Config deleteOn(String path) {
             this.pathValue = path;
             this.method = 'DELETE';
@@ -200,6 +215,16 @@ public abstract without sharing class Callout {
         
         public Config header(String name, String value) {
             this.headers.put(name, value);
+            return this;
+        }
+
+        public Config compressed() {
+            this.isCompressed = true;
+            return this;
+        }
+
+        public Config clientCertificateName(String certificateName) {
+            this.clientCertificateNameValue = certificateName;
             return this;
         }
 

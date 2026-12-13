@@ -52,7 +52,7 @@ public Callout.Params adapt(Object postId) {
 
 1. Reads the endpoint's [Config](/guide/config) and the [Orchestrator](/guide/orchestrator) settings.
 2. Turns the input into [request params](/guide/params): through `adapt()` when the endpoint is a `Callout.RequestAdapter`, otherwise the input becomes the body.
-3. Builds the request: `callout:<Named Credential><path>?<query>`, the HTTP method, the body, the headers and the timeout.
+3. Builds the request: `callout:<Named Credential><path>?<query>`, the HTTP method, the body, the headers, the timeout, compression and the client certificate.
 4. Sends it, or lets the default [mock](/guide/mocking) answer when the org is a scratch org.
 5. Deserializes the response body into the endpoint's response type and returns it. See [Send & Response](/guide/send).
 

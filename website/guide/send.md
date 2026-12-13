@@ -22,13 +22,15 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 
 ## The Request
 
-| Part     | Source                                                                                                                        |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Endpoint | `callout:` + the Named Credential of the [facade](/guide/orchestrator) + the path with placeholders filled + the query string |
-| Method   | `getOn()`, `postOn()`, `putOn()` or `deleteOn()` of the [config](/guide/config)                                               |
-| Body     | The body param: a `String` as it is, anything else as JSON. No body when it is `null`.                                        |
-| Headers  | The headers of the config                                                                                                     |
-| Timeout  | The timeout of the config, when set                                                                                           |
+| Part               | Source                                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint           | `callout:` + the Named Credential of the [facade](/guide/orchestrator) + the path with placeholders filled + the query string |
+| Method             | `getOn()`, `postOn()`, `putOn()`, `patchOn()` or `deleteOn()` of the [config](/guide/config)                                  |
+| Body               | The body param: a `String` as it is, anything else as JSON. No body when it is `null`.                                        |
+| Headers            | The headers of the config                                                                                                     |
+| Timeout            | The timeout of the config, when set                                                                                           |
+| Compression        | gzip, when the config is `compressed()`                                                                                       |
+| Client certificate | The certificate named by `clientCertificateName()`, when set                                                                  |
 
 The request goes out with `new Http().send(request)`. In a scratch org, when the item has a default [mock](/guide/mocking), the mock answers instead and nothing is sent.
 
