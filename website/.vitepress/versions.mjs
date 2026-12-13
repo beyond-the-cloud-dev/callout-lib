@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 // The version the root of the site documents. When a release starts documenting the next version,
 // raise this and archive the previous one: npm run docs:archive -- <previous version>
-export const LATEST_VERSION = "1.0.0";
+export const LATEST_VERSION = "0.1.0";
 
 export const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 export const WEBSITE_DIR = fileURLToPath(new URL("../", import.meta.url));

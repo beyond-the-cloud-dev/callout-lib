@@ -4,7 +4,7 @@ outline: deep
 
 # Changelog
 
-## v1.0.0 (unreleased)
+## v0.1.0 (unreleased)
 
 The first version is under development. The API can still change before it is released.
 

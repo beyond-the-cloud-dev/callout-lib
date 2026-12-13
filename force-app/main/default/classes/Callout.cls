@@ -1,3 +1,9 @@
+/**
+ * Copyright (c) 2027 Beyond The Cloud Sp. z o.o. (BeyondTheCloud.Dev)
+ * Licensed under the MIT License (https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/LICENSE)
+ *
+ * v0.1.0
+ **/
 public abstract without sharing class Callout {
     public interface Item {
         Config config(); // maybe optional? maybe another interface?

@@ -141,7 +141,7 @@ npm run prettier               # Format all files
 npm run prettier:verify        # Check formatting
 npm run docs:dev               # Run documentation locally
 npm run docs:build             # Build documentation
-npm run docs:archive -- 1.0.0  # Archive the docs of a released version
+npm run docs:archive -- 0.1.0  # Archive the docs of a released version
 ```
 
 ### CI
