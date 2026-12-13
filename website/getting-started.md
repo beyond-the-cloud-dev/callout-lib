@@ -82,21 +82,21 @@ Content-Type: application/json
 
 with a 20-second timeout, and deserializes the response body into `FakeApiGetPost.Response`. See [Send & Response](/guide/send).
 
-## 5. Mock It in Scratch Orgs (Optional)
+## 5. Add Org Mocks for Scratch Orgs (Optional)
 
-When the scratch org cannot reach the API, implement `Callout.Mockable` and mark one mock response as the default:
+When the scratch org cannot reach the API, implement `Callout.OrgMockable` and mark one org mock as the default:
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.Mockable {
+public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
     // config(), partOfOrchestrator() and adapt() as above
 
-    public List<Callout.Mock> mocks() {
-        return new List<Callout.Mock>{
-            Callout.mock('Found')
+    public List<Callout.OrgMock> orgMocks() {
+        return new List<Callout.OrgMock>{
+            Callout.orgMock('Found')
                 .statusCodeOk()
                 .body('{"id":1,"title":"Mocked post","author":"Callout Lib"}')
                 .asDefault(),
-            Callout.mock('Not found')
+            Callout.orgMock('Not found')
                 .statusCodeNotFound()
                 .body('{"error":"Not Found"}')
         };
@@ -104,7 +104,7 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
 }
 ```
 
-In a scratch org, `FakeApiCallout.getPost(1)` now returns the `Found` mock. In sandboxes, production and Apex tests the real callout is made. See [Mocking](/guide/mocking).
+In a scratch org, `FakeApiCallout.getPost(1)` now returns the `Found` org mock. In sandboxes, production and Apex tests the real callout is made. See [Org Mocks](/guide/org-mocks).
 
 ## Next Steps
 

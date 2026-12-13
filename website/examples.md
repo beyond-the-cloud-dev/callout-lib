@@ -220,10 +220,10 @@ FakeApiCallout.updateUser(request);
 // {"role":"admin"}
 ```
 
-## DELETE with Mocks
+## DELETE with Org Mocks
 
 ```apex
-public with sharing class FakeApiDeletePost implements Callout.Item, Callout.RequestAdapter, Callout.Mockable {
+public with sharing class FakeApiDeletePost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
     public Callout.Config config() {
         return Callout.Config
             .deleteOn('/posts/{postId}')
@@ -239,10 +239,10 @@ public with sharing class FakeApiDeletePost implements Callout.Item, Callout.Req
         return Callout.params().path('postId', postId);
     }
 
-    public List<Callout.Mock> mocks() {
-        return new List<Callout.Mock>{
-            Callout.mock('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
-            Callout.mock('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
+    public List<Callout.OrgMock> orgMocks() {
+        return new List<Callout.OrgMock>{
+            Callout.orgMock('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
+            Callout.orgMock('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
         };
     }
 
@@ -254,34 +254,34 @@ public with sharing class FakeApiDeletePost implements Callout.Item, Callout.Req
 }
 ```
 
-In a scratch org, `FakeApiCallout.deletePost(1)` returns the `Deleted` mock. See [Mocking](/guide/mocking).
+In a scratch org, `FakeApiCallout.deletePost(1)` returns the `Deleted` org mock. See [Org Mocks](/guide/org-mocks).
 
 ## All Endpoints
 
-| Facade method     | Endpoint                       | Input      | Mocks |
-| ----------------- | ------------------------------ | ---------- | ----- |
-| `getPosts()`      | `GET /posts`                   | none       |       |
-| `getPost()`       | `GET /posts/{postId}`          | path       | Yes   |
-| `searchPosts()`   | `GET /posts`                   | query      |       |
-| `createPost()`    | `POST /posts`                  | body       | Yes   |
-| `updatePost()`    | `PUT /posts/{postId}`          | path, body |       |
-| `deletePost()`    | `DELETE /posts/{postId}`       | path       | Yes   |
-| `getComments()`   | `GET /comments`                | query      |       |
-| `createComment()` | `POST /comments`               | body       |       |
-| `getUsers()`      | `GET /users`                   | query      |       |
-| `getUser()`       | `GET /users/{userId}`          | path       |       |
-| `createUser()`    | `POST /users`                  | body       |       |
-| `updateUser()`    | `PUT /users/{userId}`          | path, body |       |
-| `deleteUser()`    | `DELETE /users/{userId}`       | path       |       |
-| `getProducts()`   | `GET /products`                | query      |       |
-| `getProduct()`    | `GET /products/{productId}`    | path       |       |
-| `createProduct()` | `POST /products`               | body       |       |
-| `updateProduct()` | `PUT /products/{productId}`    | path, body |       |
-| `deleteProduct()` | `DELETE /products/{productId}` | path       |       |
-| `getTodos()`      | `GET /todos`                   | query      |       |
-| `createTodo()`    | `POST /todos`                  | body       |       |
-| `updateTodo()`    | `PUT /todos/{todoId}`          | path, body |       |
-| `deleteTodo()`    | `DELETE /todos/{todoId}`       | path       |       |
-| `login()`         | `POST /auth/login`             | body       |       |
-| `register()`      | `POST /auth/register`          | body       |       |
-| `getProfile()`    | `GET /auth/profile`            | none       |       |
+| Facade method     | Endpoint                       | Input      | Org mocks |
+| ----------------- | ------------------------------ | ---------- | --------- |
+| `getPosts()`      | `GET /posts`                   | none       |           |
+| `getPost()`       | `GET /posts/{postId}`          | path       | Yes       |
+| `searchPosts()`   | `GET /posts`                   | query      |           |
+| `createPost()`    | `POST /posts`                  | body       | Yes       |
+| `updatePost()`    | `PUT /posts/{postId}`          | path, body |           |
+| `deletePost()`    | `DELETE /posts/{postId}`       | path       | Yes       |
+| `getComments()`   | `GET /comments`                | query      |           |
+| `createComment()` | `POST /comments`               | body       |           |
+| `getUsers()`      | `GET /users`                   | query      |           |
+| `getUser()`       | `GET /users/{userId}`          | path       |           |
+| `createUser()`    | `POST /users`                  | body       |           |
+| `updateUser()`    | `PUT /users/{userId}`          | path, body |           |
+| `deleteUser()`    | `DELETE /users/{userId}`       | path       |           |
+| `getProducts()`   | `GET /products`                | query      |           |
+| `getProduct()`    | `GET /products/{productId}`    | path       |           |
+| `createProduct()` | `POST /products`               | body       |           |
+| `updateProduct()` | `PUT /products/{productId}`    | path, body |           |
+| `deleteProduct()` | `DELETE /products/{productId}` | path       |           |
+| `getTodos()`      | `GET /todos`                   | query      |           |
+| `createTodo()`    | `POST /todos`                  | body       |           |
+| `updateTodo()`    | `PUT /todos/{todoId}`          | path, body |           |
+| `deleteTodo()`    | `DELETE /todos/{todoId}`       | path       |           |
+| `login()`         | `POST /auth/login`             | body       |           |
+| `register()`      | `POST /auth/register`          | body       |           |
+| `getProfile()`    | `GET /auth/profile`            | none       |           |

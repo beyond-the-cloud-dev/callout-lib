@@ -26,7 +26,7 @@ export const sidebar = [
       { text: "Config", link: "/guide/config" },
       { text: "Request Params", link: "/guide/params" },
       { text: "Send & Response", link: "/guide/send" },
-      { text: "Mocking", link: "/guide/mocking" },
+      { text: "Org Mocks", link: "/guide/org-mocks" },
     ],
   },
   {

@@ -32,7 +32,7 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 | Compression        | gzip, when the config is `compressed()`                                                                                       |
 | Client certificate | The certificate named by `clientCertificateName()`, when set                                                                  |
 
-The request goes out with `new Http().send(request)`. In a scratch org, when the item has a default [mock](/guide/mocking), the mock answers instead and nothing is sent.
+The request goes out with `new Http().send(request)`. In a scratch org, when the item has a default [org mock](/guide/org-mocks), the org mock answers instead and nothing is sent.
 
 ## The Response
 
@@ -46,7 +46,7 @@ Response handling is basic for now:
 - **The status code is not checked.** A `404` or `500` body is deserialized into the response type like a `200` body, usually leaving every field `null`.
 - **Only the body is returned.** The status code and the response headers are not available to the caller.
 - **An empty body throws.** A response without a JSON body, such as `204 No Content`, cannot be deserialized.
-- **Exceptions are not handled.** A `CalloutException` from `Http.send()`, such as a read timeout, reaches the caller unchanged. So does an exception from a mock's `throwsException()`.
+- **Exceptions are not handled.** A `CalloutException` from `Http.send()`, such as a read timeout, reaches the caller unchanged. So does an exception from an org mock's `throwsException()`.
 
 :::
 
@@ -62,5 +62,5 @@ public class Response {
 
 ## Limits
 
-- **One SOQL query per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and caches the answer. The query runs in every org and in Apex tests, also for items without mocks.
+- **One SOQL query per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and caches the answer. The query runs in every org and in Apex tests, also for items without org mocks.
 - **Salesforce callout limits apply.** At most 100 callouts per transaction and 120 seconds of total callout time, and no callout after uncommitted DML in the same transaction.

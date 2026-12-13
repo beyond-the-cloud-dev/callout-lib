@@ -55,4 +55,4 @@ FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
 System.debug(post.title);
 ```
 
-In a scratch org, `FakeApiGetPost` answers with its default [mock](/guide/mocking) instead of calling the API. See [Examples](/examples) for all endpoints.
+In a scratch org, `FakeApiGetPost` answers with its default [org mock](/guide/org-mocks) instead of calling the API. See [Examples](/examples) for all endpoints.

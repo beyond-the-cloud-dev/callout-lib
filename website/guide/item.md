@@ -56,10 +56,10 @@ An item can implement two more interfaces:
 | Interface                | Method                       | Purpose                                                                               |
 | ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------- |
 | `Callout.RequestAdapter` | `Params adapt(Object input)` | Maps the caller's input to path, query and body. See [Request Params](/guide/params). |
-| `Callout.Mockable`       | `List<Mock> mocks()`         | Mock responses for scratch orgs. See [Mocking](/guide/mocking).                       |
+| `Callout.OrgMockable`    | `List<OrgMock> orgMocks()`   | Org mocks for scratch orgs. See [Org Mocks](/guide/org-mocks).                        |
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.Mockable {
+public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
     // ...
 }
 ```

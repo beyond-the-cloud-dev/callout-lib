@@ -12,20 +12,20 @@ public abstract without sharing class Callout {
         Params adapt(Object input);
     }
 
-    public interface Mockable { // optional, the scenario marked asDefault() answers in scratch orgs
-        List<Mock> mocks();
+    public interface OrgMockable { // optional, the scenario marked asDefault() answers in scratch orgs
+        List<OrgMock> orgMocks();
     }
 
-    public interface Mock {
-        Mock statusCode(Integer statusCode);
-        Mock statusCodeOk();
-        Mock statusCodeCreated();
-        Mock statusCodeNotFound();
-        Mock statusCodeInternalServerError();
-        Mock body(Object body);
-        Mock header(String name, String value);
-        Mock throwsException(Exception error);
-        Mock asDefault();
+    public interface OrgMock {
+        OrgMock statusCode(Integer statusCode);
+        OrgMock statusCodeOk();
+        OrgMock statusCodeCreated();
+        OrgMock statusCodeNotFound();
+        OrgMock statusCodeInternalServerError();
+        OrgMock body(Object body);
+        OrgMock header(String name, String value);
+        OrgMock throwsException(Exception error);
+        OrgMock asDefault();
     }
 
     public interface Config { // TODO rename it        
@@ -71,8 +71,8 @@ public abstract without sharing class Callout {
         return new RequestParams();
     }
 
-    public static Mock mock(String name) {
-        return new MockResponse(name);
+    public static OrgMock orgMock(String name) {
+        return new OrgMockResponse(name);
     }
 
     public static Object send(Item item) {
@@ -124,10 +124,10 @@ public abstract without sharing class Callout {
             // handle response type if needed
         }
 
-        MockResponse activeMock = activeMock(item);
+        OrgMockResponse activeOrgMock = activeOrgMock(item);
         HttpResponse response;
-        if (activeMock != null) {
-            response = activeMock.respond();
+        if (activeOrgMock != null) {
+            response = activeOrgMock.respond();
         } else {
             Http http = new Http();
             response = http.send(request);
@@ -136,14 +136,14 @@ public abstract without sharing class Callout {
         return JSON.deserialize(response.getBody(), config.responseTypeValue);
     }
 
-    private static MockResponse activeMock(Item item) {
-        if (!isScratchOrg || Test.isRunningTest() || !(item instanceof Mockable)) {
+    private static OrgMockResponse activeOrgMock(Item item) {
+        if (!isScratchOrg || Test.isRunningTest() || !(item instanceof OrgMockable)) {
             return null;
         }
-        for (Mock mock : ((Mockable) item).mocks()) {
-            MockResponse mockResponse = (MockResponse) mock;
-            if (mockResponse.isDefault) {
-                return mockResponse;
+        for (OrgMock orgMock : ((OrgMockable) item).orgMocks()) {
+            OrgMockResponse orgMockResponse = (OrgMockResponse) orgMock;
+            if (orgMockResponse.isDefault) {
+                return orgMockResponse;
             }
         }
         return null;
@@ -262,7 +262,7 @@ public abstract without sharing class Callout {
         }
     }
 
-    private class MockResponse implements Mock {
+    private class OrgMockResponse implements OrgMock {
         private String name;
         private Integer statusCodeValue = 200;
         private Object bodyValue;
@@ -270,47 +270,47 @@ public abstract without sharing class Callout {
         private Exception error;
         private Boolean isDefault = false;
 
-        public MockResponse(String name) {
+        public OrgMockResponse(String name) {
             this.name = name;
         }
 
-        public Mock statusCode(Integer statusCode) {
+        public OrgMock statusCode(Integer statusCode) {
             this.statusCodeValue = statusCode;
             return this;
         }
 
-        public Mock statusCodeOk() {
+        public OrgMock statusCodeOk() {
             return this.statusCode(200);
         }
 
-        public Mock statusCodeCreated() {
+        public OrgMock statusCodeCreated() {
             return this.statusCode(201);
         }
 
-        public Mock statusCodeNotFound() {
+        public OrgMock statusCodeNotFound() {
             return this.statusCode(404);
         }
 
-        public Mock statusCodeInternalServerError() {
+        public OrgMock statusCodeInternalServerError() {
             return this.statusCode(500);
         }
 
-        public Mock body(Object body) {
+        public OrgMock body(Object body) {
             this.bodyValue = body;
             return this;
         }
 
-        public Mock header(String name, String value) {
+        public OrgMock header(String name, String value) {
             this.headers.put(name, value);
             return this;
         }
 
-        public Mock throwsException(Exception error) {
+        public OrgMock throwsException(Exception error) {
             this.error = error;
             return this;
         }
 
-        public Mock asDefault() {
+        public OrgMock asDefault() {
             this.isDefault = true;
             return this;
         }

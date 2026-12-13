@@ -27,8 +27,8 @@ features:
     details: The response body is deserialized into the response type the endpoint declares, so callers work with Apex classes, not maps.
   - title: Named Credentials
     details: The facade names the Named Credential once. Every endpoint of the system sends through it.
-  - title: Scratch Org Mocks
-    details: Scratch orgs rarely reach external systems. Declare mock responses next to the endpoint and the default one answers in scratch orgs.
+  - title: Org Mocks
+    details: Scratch orgs rarely reach external systems. Declare org mocks next to the endpoint and the default one answers in scratch orgs.
 ---
 
 ## Status

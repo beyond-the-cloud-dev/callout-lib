@@ -1,71 +1,75 @@
-# Mocking
+# Org Mocks
 
-Scratch orgs are usually not connected to external systems. An endpoint can declare mock responses, and the one marked as default answers in scratch orgs instead of the real system. Apex tests mock callouts the usual way, see [Unit Tests](#unit-tests).
+Scratch orgs are usually not connected to external systems. An endpoint can declare org mocks, responses that stand in for the external system, and the one marked as default answers in scratch orgs instead of the real system.
 
-## Declare Mocks
+::: tip Org mocks are not test mocks
+Org mocks answer in scratch orgs, for people clicking through the app. They never answer in Apex tests. Tests mock callouts the usual way, see [Unit Tests](#unit-tests).
+:::
 
-Implement `Callout.Mockable` on the [callout item](/guide/item) and return the mock responses from `mocks()`:
+## Declare Org Mocks
+
+Implement `Callout.OrgMockable` on the [callout item](/guide/item) and return the org mocks from `orgMocks()`:
 
 ```apex
-public interface Mockable {
-    List<Mock> mocks();
+public interface OrgMockable {
+    List<OrgMock> orgMocks();
 }
 ```
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.Mockable {
+public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
     // config(), partOfOrchestrator() and adapt()
 
-    public List<Callout.Mock> mocks() {
-        return new List<Callout.Mock>{
-            Callout.mock('Found')
+    public List<Callout.OrgMock> orgMocks() {
+        return new List<Callout.OrgMock>{
+            Callout.orgMock('Found')
                 .statusCodeOk()
                 .body('{"id":1,"title":"Mocked post","author":"Callout Lib","created_at":"2026-12-13T10:00:00Z"}')
                 .asDefault(),
-            Callout.mock('Not found')
+            Callout.orgMock('Not found')
                 .statusCodeNotFound()
                 .body('{"error":"Not Found","message":"Post not found."}'),
-            Callout.mock('Server error')
+            Callout.orgMock('Server error')
                 .statusCodeInternalServerError()
                 .body('{"error":"Server Error"}'),
-            Callout.mock('Timeout')
+            Callout.orgMock('Timeout')
                 .throwsException(new CalloutException('Read timed out'))
         };
     }
 }
 ```
 
-Each mock is one scenario of the endpoint. `Callout.mock(String name)` creates it; the name says what the scenario is.
+Each org mock is one scenario of the endpoint. `Callout.orgMock(String name)` creates it; the name says what the scenario is.
 
-## When a Mock Answers
+## When an Org Mock Answers
 
-The default mock answers instead of the real callout when all of these are true:
+The default org mock answers instead of the real callout when all of these are true:
 
 1. The org is a scratch org: `Organization.IsSandbox` is `true` and `Organization.TrialExpirationDate` is set.
 2. The code does not run in an Apex test.
-3. The item implements `Callout.Mockable`, and one of its mocks is marked with `asDefault()`.
+3. The item implements `Callout.OrgMockable`, and one of its org mocks is marked with `asDefault()`.
 
-Otherwise the real callout is made. When several mocks are marked as default, the first one in the list answers.
+Otherwise the real callout is made. When several org mocks are marked as default, the first one in the list answers.
 
-The request is built as usual, but not sent. The mock's body then goes through the same [response handling](/guide/send#the-response) as a real body, so it must be JSON that fits the response type.
+The request is built as usual, but not sent. The org mock's body then goes through the same [response handling](/guide/send#the-response) as a real body, so it must be JSON that fits the response type.
 
 ## Switch Scenarios
 
-Move `asDefault()` to another mock and deploy:
+Move `asDefault()` to another org mock and deploy:
 
 ```apex
-Callout.mock('Found').statusCodeOk().body('{"id":1,"title":"Mocked post"}'),
-Callout.mock('Not found').statusCodeNotFound().body('{"error":"Not Found"}').asDefault(),
+Callout.orgMock('Found').statusCodeOk().body('{"id":1,"title":"Mocked post"}'),
+Callout.orgMock('Not found').statusCodeNotFound().body('{"error":"Not Found"}').asDefault(),
 ```
 
-To call the real system from a scratch org, remove `asDefault()` from every mock of the endpoint.
+To call the real system from a scratch org, remove `asDefault()` from every org mock of the endpoint.
 
 ## Body
 
 `body(Object body)` takes a `String`, sent as it is, or any other value, serialized with `JSON.serialize()`:
 
 ```apex
-Callout.mock('Created')
+Callout.orgMock('Created')
     .statusCodeCreated()
     .body(new Map<String, Object>{
         'success' => true,
@@ -77,10 +81,10 @@ Callout.mock('Created')
 
 ## Exceptions
 
-`throwsException(Exception error)` makes the mock throw instead of answering, the way a real callout fails when the connection drops or the read times out:
+`throwsException(Exception error)` makes the org mock throw instead of answering, the way a real callout fails when the connection drops or the read times out:
 
 ```apex
-Callout.mock('Timeout').throwsException(new CalloutException('Read timed out')).asDefault();
+Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out')).asDefault();
 ```
 
 `Callout.send()` throws the exception to the caller.
@@ -89,7 +93,7 @@ Callout.mock('Timeout').throwsException(new CalloutException('Read timed out')).
 
 | Method                              | What it does                                               |
 | ----------------------------------- | ---------------------------------------------------------- |
-| `Callout.mock(String name)`         | Creates a mock with status `200` and no body.              |
+| `Callout.orgMock(String name)`      | Creates an org mock with status `200` and no body.         |
 | `statusCode(Integer statusCode)`    | Sets the status code.                                      |
 | `statusCodeOk()`                    | Status `200`.                                              |
 | `statusCodeCreated()`               | Status `201`.                                              |
@@ -98,15 +102,15 @@ Callout.mock('Timeout').throwsException(new CalloutException('Read timed out')).
 | `body(Object body)`                 | Sets the body: a `String` as it is, anything else as JSON. |
 | `header(String name, String value)` | Sets a header on the mocked response.                      |
 | `throwsException(Exception error)`  | Throws the exception instead of answering.                 |
-| `asDefault()`                       | Makes this mock answer in scratch orgs.                    |
+| `asDefault()`                       | Makes this org mock answer in scratch orgs.                |
 
 ::: info
-`Callout.send()` returns only the response body, so the status code and headers of a mock are not visible to the caller yet. See [Send & Response](/guide/send#the-response).
+`Callout.send()` returns only the response body, so the status code and headers of an org mock are not visible to the caller yet. See [Send & Response](/guide/send#the-response).
 :::
 
 ## Unit Tests
 
-Mocks never answer in Apex tests, in any org. Tests mock the HTTP callout itself, with `Test.setMock()` and an `HttpCalloutMock`, or with [HTTP Mock Lib](https://httpmock.beyondthecloud.dev):
+Org mocks never answer in Apex tests, in any org. Tests mock the HTTP callout itself, with `Test.setMock()` and an `HttpCalloutMock`, or with [HTTP Mock Lib](https://httpmock.beyondthecloud.dev):
 
 ```apex
 @IsTest

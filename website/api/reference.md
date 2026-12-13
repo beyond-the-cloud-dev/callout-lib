@@ -13,7 +13,7 @@ Every public type and method of the `Callout` class. Methods marked _not used ye
 | `Callout.Config`                        | `Callout.Config`   | A new, empty config for an endpoint. See [Config](/guide/config).     |
 | `Callout.namedCredential(String name)`  | `Callout.Settings` | The settings of a facade. See [Orchestrator](/guide/orchestrator).    |
 | `Callout.params()`                      | `Callout.Params`   | New, empty request params. See [Request Params](/guide/params).       |
-| `Callout.mock(String name)`             | `Callout.Mock`     | A new mock response. See [Mocking](/guide/mocking).                   |
+| `Callout.orgMock(String name)`          | `Callout.OrgMock`  | A new org mock. See [Org Mocks](/guide/org-mocks).                    |
 | `Callout.send(Item item)`               | `Object`           | Sends the endpoint without input. See [Send & Response](/guide/send). |
 | `Callout.send(Item item, Object input)` | `Object`           | Sends the endpoint with input. See [Send & Response](/guide/send).    |
 
@@ -50,13 +50,13 @@ public interface RequestAdapter {
 }
 ```
 
-### Callout.Mockable
+### Callout.OrgMockable
 
-Optional. Mock responses for scratch orgs. See [Mocking](/guide/mocking).
+Optional. Org mocks for scratch orgs. See [Org Mocks](/guide/org-mocks).
 
 ```apex
-public interface Mockable {
-    List<Mock> mocks();
+public interface OrgMockable {
+    List<OrgMock> orgMocks();
 }
 ```
 
@@ -101,9 +101,9 @@ Returned by `Callout.params()`.
 | `query(String name, Object value)` | Adds a query parameter, URL-encoded. Skips `null` values. |
 | `body(Object body)`                | Request body: a `String` as it is, anything else as JSON. |
 
-### Callout.Mock
+### Callout.OrgMock
 
-Returned by `Callout.mock(String name)`. Starts with status `200` and no body.
+Returned by `Callout.orgMock(String name)`. Starts with status `200` and no body.
 
 | Method                              | Description                                                |
 | ----------------------------------- | ---------------------------------------------------------- |
@@ -115,4 +115,4 @@ Returned by `Callout.mock(String name)`. Starts with status `200` and no body.
 | `body(Object body)`                 | Response body: a `String` as it is, anything else as JSON. |
 | `header(String name, String value)` | Sets a response header.                                    |
 | `throwsException(Exception error)`  | Throws the exception instead of answering.                 |
-| `asDefault()`                       | Makes this mock answer in scratch orgs.                    |
+| `asDefault()`                       | Makes this org mock answer in scratch orgs.                |
