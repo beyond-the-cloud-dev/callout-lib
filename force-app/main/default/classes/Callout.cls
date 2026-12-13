@@ -1,126 +1,123 @@
-public abstract without sharing class Callout implements Callable {
-    public interface Request {
-        Callable request();
+public abstract without sharing class Callout {
+    public interface Item {
+        Config config(); // maybe optional? maybe another interface?
+        Orchestrator partOfOrchestrator(); // required
     }
 
-    public interface Callable {
-
+    public interface Orchestrator {
+        Settings settings(); // required
     }
 
-    protected Callout(String externalCredential) {
-
+    public interface Config { // TODO rename it
+        Config description(String description);
+        Config timeout(Integer timeout);
+        Config getOn(String path);
+        Config header(String name, String value);
+        Config responseType(System.Type type);
     }
 
-    protected void call() {
+    public interface Settings { // system level settings TODO rename it // maybe config and settings should be the same? 
+        Settings description(String text);
+        Settings timeout(Integer timeout);
+        Settings header(String name, String value);
+    }
+
+    public static Config Config {
+        get {
+            return new PathConfig();
+        }
+    }
+
+    public static Settings namedCredential(String name) { 
+        return new OrchestratorSettings(name);
+    }
+
+    public static Object send(Item item) { //TODO Add posibility to pass inputs // it shoudn't be public
         HttpRequest request = new HttpRequest();
 
-        request.setEndpoint('https://example.com');
-        request.setMethod('GET');
-        request.setHeader('Content-Type', 'application/json');
-        request.setBody('{}');
+        PathConfig config = (PathConfig)item.config();
+        OrchestratorSettings settings = (OrchestratorSettings) item.partOfOrchestrator().settings();
+
+        request.setEndpoint('callout:' + settings.name + config.pathValue);
+        request.setMethod(config.method);
+
+        for(String headerName : config.headers.keySet()) {
+            request.setHeader(headerName, config.headers.get(headerName));
+        }
+        if(config.timeoutValue != null) {
+            request.setTimeout(config.timeoutValue);
+        }
+
+        if(config.responseTypeValue != null) {
+            // handle response type if needed
+        }
+
+        Http http = new Http();
+        HttpResponse response = http.send(request);
+
+        return JSON.deserialize(response.getBody(), config.responseTypeValue);
+    }
+
+    // implementation
+
+    private class PathConfig implements Config {
+        private String descriptionValue;
+        private Integer timeoutValue;
+        private String pathValue;
+        private String method;
+        private Map<String, String> headers = new Map<String, String>();
+        private System.Type responseTypeValue;
+
+        public Config description(String description) {
+            this.descriptionValue = description;
+            return this;
+        }
+
+        public Config timeout(Integer timeout) {
+            this.timeoutValue = timeout;
+            return this;
+        }
+
+        public Config getOn(String path) {
+            this.pathValue = path;
+            this.method = 'GET';
+            return this;
+        }
         
-
-        HttpResponse response = new Http().send(request);
-
-        System.debug(response.getBody());
-    }
-}
-
-
-
-
-
-public class SapCallout implements Callout {
-    public CalloutItem CreateUser = new CreateUser();
-    // other possible callouts here
-
-    // SapCallout class should have some default and errors handling etc.
-
-    public class CreateUser implements CalloutItem {
-        public Callout callout() {
-            return new SapCallout();
+        public Config header(String name, String value) {
+            this.headers.put(name, value);
+            return this;
         }
 
-        public Object call(Object data) {
-            return null;
-        }
-    }
-}
-
-public abstract class Callout {
-    public interface Orchestrator {}
-    public interface Item {}
-}
-
-public class SapCallout extends Callout implements Callout.Orchestrator {}
-
-public class SapCreateUser implements Callout.Item {
-    public System.Type getRequestDTO() {
-        return CreateUserRequest.class;
-    }
-
-    public System.Type getResponseDTO() {
-        return CreatedUserResponse.class;
-    }
-
-    public System.Type requestAdapter() {
-        return CreateUserRequestAdapter.class;
-    }
-
-    public System.Type responseAdapter() {
-        return CreatedUserResponseAdapter.class;
-    }
-
-    public class CreateUserRequest {
-        public String username;
-        public String email;
-    }
-
-    public class CreatedUserResponse {
-        public String userId;
-        public String username;
-        public String email;
-    }
-
-    public class CreateUserRequestAdapter {
-        public static CreateUserRequest adapt(Object data) {
-            // Implement the adaptation logic here
-            return (CreateUserRequest) data;
+        public Config responseType(System.Type type) {
+            this.responseTypeValue = type;
+            return this;
         }
     }
 
-    public class CreatedUserResponseAdapter {
-        public static CreatedUserResponse adapt(Object data) {
-            // Implement the adaptation logic here
-            return (CreatedUserResponse) data;
+    private class OrchestratorSettings implements Settings {
+        private String name;
+        private String descriptionValue;
+        private Integer timeoutValue;
+        private Map<String, String> headers = new Map<String, String>();
+
+        public OrchestratorSettings(String name) {
+            this.name = name;
+        }
+
+        public Settings description(String text) {
+            this.descriptionValue = text;
+            return this;
+        }
+
+        public Settings timeout(Integer timeout) {
+            this.timeoutValue = timeout;
+            return this;
+        }
+
+        public Settings header(String name, String value) {
+            this.headers.put(name, value);
+            return this;
         }
     }
 }
-
-
-SapCallout.createUser()
-
-// I want to have Facade e.g. SapCallout, MicrosoftCallout, GoogleCallout etc.
-// All facades should have the same interface so I can query it using ApexImplementorType
-// I want small, separated classes eg. SapCreateUser, MicrosoftCreateUser, GoogleCreateUser etc.
-// Each small class can have its own specific implementation details and logic.
-// Each small class can have DTOs or other data structures specific to its implementation.
-// I would like to have methods that returns DTOs and take DTOs as input so developers know exactly what to send
-// but for that we would need another interface - adapter that would convert input to DTO
-// DTOs should be put as inner class of Callout.Item
-// Not every request has body, it can be request params
-// Not every request has response, it can be just status 202 that accepted
-// The same path can be called with different methods GET, POST, PUT, DELETE etc.
-// Callout.Item should have a possibility to override some of parents callout properties eg. timeout, etc.
-// I want that all callouts are called via facade eg. SapCallout, callout.item e.g shoudn't be called directly SapCreateUser
-
-
-// What should keep Callout parent?
-// named credentials
-// error handling
-// problems with authorization handling
-// default retry
-
-// What differes from children? 
-
-// path, payload, response, method, timeout, headers, params
