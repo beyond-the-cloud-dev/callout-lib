@@ -56,7 +56,7 @@ public Callout.EndpointConfig config() {
         .responseType(FakeApiGetPost.Response.class);
 }
 
-public Callout.Params adapt(Object postId) {
+public Callout.Params params(Object postId) {
     return Callout.params().path('postId', postId);
 }
 ```
@@ -67,10 +67,10 @@ FakeApiGetPost.Response post = FakeApiCallout.getPost(1); // GET callout:FakeApi
 
 ## GET with Query Parameters
 
-The `Request` class collects the filters, and `adapt()` maps them to query parameters. `null` filters are skipped:
+The `Request` class collects the filters, and `params()` maps them to query parameters. `null` filters are skipped:
 
 ```apex
-public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .getOn('/posts')
@@ -82,7 +82,7 @@ public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callou
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object input) {
+    public Callout.Params params(Object input) {
         Request request = (Request) input;
         return Callout.params()
             .query('search', request.keyword) // search and limit are reserved words in Apex
@@ -119,7 +119,7 @@ FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 A single value works too. `FakeApiGetComments` takes the post Id as its input:
 
 ```apex
-public Callout.Params adapt(Object postId) {
+public Callout.Params params(Object postId) {
     return Callout.params().query('post_id', postId);
 }
 ```
@@ -129,7 +129,7 @@ public Callout.Params adapt(Object postId) {
 The `Request` class is the body. It is serialized with `JSON.serialize()`:
 
 ```apex
-public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .postOn('/posts')
@@ -142,7 +142,7 @@ public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object request) {
+    public Callout.Params params(Object request) {
         return Callout.params().body(request);
     }
 
@@ -172,14 +172,14 @@ request.author = 'Beyond The Cloud';
 FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
 ```
 
-This `adapt()` does what `Callout.send()` does without an adapter: the input becomes the body.
+This `params()` does what `Callout.send()` does without an adapter: the input becomes the body.
 
 ## PUT with a Path Parameter and a Body
 
 One `Request` carries the Id for the path and the fields for the body. `transient` keeps the Id out of the JSON, and `JSON.serialize(request, true)` leaves out the fields the caller did not set:
 
 ```apex
-public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .putOn('/users/{userId}')
@@ -192,7 +192,7 @@ public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object input) {
+    public Callout.Params params(Object input) {
         Request request = (Request) input;
         return Callout.params()
             .path('userId', request.userId)
@@ -223,7 +223,7 @@ FakeApiCallout.updateUser(request);
 ## DELETE with Org Mocks
 
 ```apex
-public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
+public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .deleteOn('/posts/{postId}')
@@ -235,7 +235,7 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object postId) {
+    public Callout.Params params(Object postId) {
         return Callout.params().path('postId', postId);
     }
 

@@ -55,11 +55,11 @@ An endpoint can implement two more interfaces:
 
 | Interface                | Method                       | Purpose                                                                               |
 | ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------- |
-| `Callout.RequestAdapter` | `Params adapt(Object input)` | Maps the caller's input to path, query and body. See [Request Params](/guide/params). |
+| `Callout.Parameterized` | `Params params(Object input)` | Maps the caller's input to path, query and body. See [Request Params](/guide/params). |
 | `Callout.OrgMockable`    | `List<OrgMock> orgMocks()`   | Org mocks for scratch orgs. See [Org Mocks](/guide/org-mocks).                        |
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
     // ...
 }
 ```

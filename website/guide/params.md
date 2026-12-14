@@ -4,7 +4,7 @@ Request params carry the caller's input into the request: values for path placeh
 
 ## Without an Adapter
 
-When the endpoint does not implement `Callout.RequestAdapter`, the input of `Callout.send()` becomes the request body:
+When the endpoint does not implement `Callout.Parameterized`, the input of `Callout.send()` becomes the request body:
 
 ```apex
 public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
@@ -16,19 +16,19 @@ public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request re
 
 ## With an Adapter
 
-`Callout.RequestAdapter` maps the input to params. `adapt()` receives the input of `Callout.send()` and returns `Callout.params()`:
+`Callout.Parameterized` maps the input to params. `params()` receives the input of `Callout.send()` and returns `Callout.params()`:
 
 ```apex
-public interface RequestAdapter {
-    Params adapt(Object input);
+public interface Parameterized {
+    Params params(Object input);
 }
 ```
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
     // config() and api()
 
-    public Callout.Params adapt(Object postId) {
+    public Callout.Params params(Object postId) {
         return Callout.params().path('postId', postId);
     }
 }
@@ -42,7 +42,7 @@ The input is an `Object`. Cast it to the type the facade method passes in, such 
 
 ```apex
 // Endpoint config: deleteOn('/posts/{postId}')
-public Callout.Params adapt(Object postId) {
+public Callout.Params params(Object postId) {
     return Callout.params().path('postId', postId);
 }
 ```
@@ -58,7 +58,7 @@ public Callout.Params adapt(Object postId) {
 `query(String name, Object value)` adds a query parameter:
 
 ```apex
-public Callout.Params adapt(Object input) {
+public Callout.Params params(Object input) {
     Request request = (Request) input;
     return Callout.params()
         .query('search', request.keyword) // search and limit are reserved words in Apex
@@ -90,7 +90,7 @@ FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 `body(Object body)` sets the request body:
 
 ```apex
-public Callout.Params adapt(Object request) {
+public Callout.Params params(Object request) {
     return Callout.params().body(request);
 }
 ```
@@ -101,7 +101,7 @@ public Callout.Params adapt(Object request) {
 To control the JSON, serialize it yourself and pass the string. `FakeApiUpdateUser` takes the user Id for the path and the other fields for the body from one `Request`:
 
 ```apex
-public Callout.Params adapt(Object input) {
+public Callout.Params params(Object input) {
     Request request = (Request) input;
     return Callout.params()
         .path('userId', request.userId)

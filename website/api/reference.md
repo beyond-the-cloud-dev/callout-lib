@@ -40,13 +40,13 @@ public interface Endpoint {
 }
 ```
 
-### Callout.RequestAdapter
+### Callout.Parameterized
 
 Optional. Maps the input of `Callout.send()` to request params. Without it, the input is the body. See [Request Params](/guide/params).
 
 ```apex
-public interface RequestAdapter {
-    Params adapt(Object input);
+public interface Parameterized {
+    Params params(Object input);
 }
 ```
 

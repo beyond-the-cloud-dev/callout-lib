@@ -21,7 +21,7 @@ Callout Lib is under development and not ready for production use. The API is no
 | ------------------------ | ------------------------------------------------------------------------------ | -------- | --------------------------- |
 | `Callout.Api`            | The facade of one external system. Returns the API config its endpoints share. | Yes      | `FakeApiCallout`            |
 | `Callout.Endpoint`       | One endpoint: method, path, headers, timeout and response type.                | Yes      | `FakeApiGetPost`            |
-| `Callout.RequestAdapter` | Maps the caller's input to path placeholders, query parameters and the body.   | No       | `FakeApiGetPost.adapt()`    |
+| `Callout.Parameterized` | Maps the caller's input to path placeholders, query parameters and the body.   | No       | `FakeApiGetPost.params()`    |
 | `Callout.OrgMockable`    | Org mocks that answer in scratch orgs.                                         | No       | `FakeApiGetPost.orgMocks()` |
 
 A call passes through all of them:
@@ -43,7 +43,7 @@ public Callout.EndpointConfig config() {
         .responseType(FakeApiGetPost.Response.class);
 }
 
-public Callout.Params adapt(Object postId) {
+public Callout.Params params(Object postId) {
     return Callout.params().path('postId', postId);
 }
 ```
@@ -51,7 +51,7 @@ public Callout.Params adapt(Object postId) {
 ## What `Callout.send()` Does
 
 1. Reads the [endpoint config](/guide/endpoint-config) of the endpoint and the [API config](/guide/api#api-config) of its facade.
-2. Turns the input into [request params](/guide/params): through `adapt()` when the endpoint is a `Callout.RequestAdapter`, otherwise the input becomes the body.
+2. Turns the input into [request params](/guide/params): through `params()` when the endpoint implements `Callout.Parameterized`, otherwise the input becomes the body.
 3. Builds the request: `callout:<Named Credential><path>?<query>`, the HTTP method, the body, the headers, the timeout, compression and the client certificate.
 4. Sends it, or lets the default [org mock](/guide/org-mocks) answer when the org is a scratch org.
 5. Deserializes the response body into the endpoint's response type and returns it. See [Send & Response](/guide/send).

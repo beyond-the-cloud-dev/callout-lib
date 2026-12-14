@@ -17,8 +17,8 @@ public interface OrgMockable {
 ```
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
-    // config(), api() and adapt()
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
+    // config(), api() and params()
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{

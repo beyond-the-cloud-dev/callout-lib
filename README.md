@@ -60,7 +60,7 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Api 
 ## Endpoint
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .getOn('/posts/{postId}')
@@ -73,7 +73,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Re
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object postId) {
+    public Callout.Params params(Object postId) {
         return Callout.params().path('postId', postId);
     }
 
@@ -91,8 +91,8 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Re
 Scratch orgs are rarely connected to external systems. The org mock marked `asDefault()` answers there instead of the real system:
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
-    // config(), api() and adapt()
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
+    // config(), api() and params()
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{

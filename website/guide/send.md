@@ -10,7 +10,7 @@ public static Object send(Endpoint endpoint, Object input);
 | Parameter  | Description                                                                                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `endpoint` | The [endpoint](/guide/endpoint) to send.                                                                                              |
-| `input`    | Passed to `adapt()` when the endpoint is a `Callout.RequestAdapter`; otherwise sent as the body. See [Request Params](/guide/params). |
+| `input`    | Passed to `params()` when the endpoint implements `Callout.Parameterized`; otherwise sent as the body. See [Request Params](/guide/params). |
 
 Call it from a [facade method](/guide/api#facade-methods) and cast the result there:
 
