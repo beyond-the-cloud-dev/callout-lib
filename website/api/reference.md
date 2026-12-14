@@ -8,14 +8,14 @@ Every public type and method of the `Callout` class. Methods marked _not used ye
 
 ## Static Members
 
-| Member                                  | Returns            | Description                                                           |
-| --------------------------------------- | ------------------ | --------------------------------------------------------------------- |
-| `Callout.Config`                        | `Callout.Config`   | A new, empty config for an endpoint. See [Config](/guide/config).     |
-| `Callout.namedCredential(String name)`  | `Callout.Settings` | The settings of a facade. See [Orchestrator](/guide/orchestrator).    |
-| `Callout.params()`                      | `Callout.Params`   | New, empty request params. See [Request Params](/guide/params).       |
-| `Callout.orgMock(String name)`          | `Callout.OrgMock`  | A new org mock. See [Org Mocks](/guide/org-mocks).                    |
-| `Callout.send(Item item)`               | `Object`           | Sends the endpoint without input. See [Send & Response](/guide/send). |
-| `Callout.send(Item item, Object input)` | `Object`           | Sends the endpoint with input. See [Send & Response](/guide/send).    |
+| Member                                  | Returns                  | Description                                                                     |
+| --------------------------------------- | ------------------------ | ------------------------------------------------------------------------------- |
+| `Callout.EndpointConfig`                | `Callout.EndpointConfig` | A new, empty endpoint config. See [Endpoint Config](/guide/endpoint-config).    |
+| `Callout.namedCredential(String name)`  | `Callout.ApiConfig`      | The API config of a facade. See [Orchestrator](/guide/orchestrator#api-config). |
+| `Callout.params()`                      | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).                 |
+| `Callout.orgMock(String name)`          | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                              |
+| `Callout.send(Item item)`               | `Object`                 | Sends the endpoint without input. See [Send & Response](/guide/send).           |
+| `Callout.send(Item item, Object input)` | `Object`                 | Sends the endpoint with input. See [Send & Response](/guide/send).              |
 
 ## Interfaces You Implement
 
@@ -25,7 +25,7 @@ The facade of an external system. See [Orchestrator](/guide/orchestrator).
 
 ```apex
 public interface Orchestrator {
-    Settings settings();
+    ApiConfig config();
 }
 ```
 
@@ -35,7 +35,7 @@ One endpoint. See [Callout Item](/guide/item).
 
 ```apex
 public interface Item {
-    Config config();
+    EndpointConfig config();
     Orchestrator partOfOrchestrator();
 }
 ```
@@ -62,7 +62,7 @@ public interface OrgMockable {
 
 ## Builders
 
-### Callout.Settings
+### Callout.ApiConfig
 
 Returned by `Callout.namedCredential(String name)`.
 
@@ -72,9 +72,9 @@ Returned by `Callout.namedCredential(String name)`.
 | `timeout(Integer timeout)`          | Default timeout for the system. _Not used yet._ |
 | `header(String name, String value)` | Default header for the system. _Not used yet._  |
 
-### Callout.Config
+### Callout.EndpointConfig
 
-Returned by `Callout.Config`.
+Returned by `Callout.EndpointConfig`.
 
 | Method                                          | Description                                                    |
 | ----------------------------------------------- | -------------------------------------------------------------- |

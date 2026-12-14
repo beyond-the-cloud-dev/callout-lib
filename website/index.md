@@ -40,7 +40,7 @@ Callout Lib is under development and not ready for production use. The API is no
 ```apex
 // The facade: one per external system
 public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
-    public Callout.Settings settings() {
+    public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 

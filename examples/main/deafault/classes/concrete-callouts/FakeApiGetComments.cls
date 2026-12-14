@@ -1,6 +1,6 @@
 public with sharing class FakeApiGetComments implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Get Comments of a Post')
             .timeout(20000)
             .getOn('/comments')

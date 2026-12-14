@@ -25,18 +25,18 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 | Part               | Source                                                                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | Endpoint           | `callout:` + the Named Credential of the [facade](/guide/orchestrator) + the path with placeholders filled + the query string |
-| Method             | `getOn()`, `postOn()`, `putOn()`, `patchOn()` or `deleteOn()` of the [config](/guide/config)                                  |
+| Method             | `getOn()`, `postOn()`, `putOn()`, `patchOn()` or `deleteOn()` of the [endpoint config](/guide/endpoint-config)                |
 | Body               | The body param: a `String` as it is, anything else as JSON. No body when it is `null`.                                        |
-| Headers            | The headers of the config                                                                                                     |
-| Timeout            | The timeout of the config, when set                                                                                           |
-| Compression        | gzip, when the config is `compressed()`                                                                                       |
+| Headers            | The headers of the endpoint config                                                                                            |
+| Timeout            | The timeout of the endpoint config, when set                                                                                  |
+| Compression        | gzip, when the endpoint config is `compressed()`                                                                              |
 | Client certificate | The certificate named by `clientCertificateName()`, when set                                                                  |
 
 The request goes out with `new Http().send(request)`. In a scratch org, when the item has a default [org mock](/guide/org-mocks), the org mock answers instead and nothing is sent.
 
 ## The Response
 
-The response body is deserialized with `JSON.deserialize(body, responseType)` into the type set by [`responseType()`](/guide/config#response-type), and returned as `Object`.
+The response body is deserialized with `JSON.deserialize(body, responseType)` into the type set by [`responseType()`](/guide/endpoint-config#response-type), and returned as `Object`.
 
 `JSON.deserialize()` ignores JSON fields that the response type does not declare, and leaves fields that the JSON does not contain `null`.
 

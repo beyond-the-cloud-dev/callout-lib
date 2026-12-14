@@ -23,7 +23,7 @@ export const sidebar = [
     items: [
       { text: "Orchestrator", link: "/guide/orchestrator" },
       { text: "Callout Item", link: "/guide/item" },
-      { text: "Config", link: "/guide/config" },
+      { text: "Endpoint Config", link: "/guide/endpoint-config" },
       { text: "Request Params", link: "/guide/params" },
       { text: "Send & Response", link: "/guide/send" },
       { text: "Org Mocks", link: "/guide/org-mocks" },

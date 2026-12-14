@@ -12,17 +12,17 @@ Callout Lib is under development and not ready for production use. The API is no
 
 - **See where callouts happen.** All callouts to one system go through its facade, such as `SapCallout` or `GoogleCallout`. `SapCallout.createUser(request)` tells a reader that the line calls SAP, without opening the implementation.
 - **Small classes.** Each endpoint is its own class, such as `SapCreateUser` or `SapDeleteUser`. It holds the path, headers, timeout, its request and response types, and the mapping from the caller's input to the request.
-- **Shared settings in one place.** The facade names the Named Credential, and every endpoint of the system sends through it.
+- **Shared config in one place.** The facade's API config names the Named Credential, and every endpoint of the system sends through it.
 - **Org mocks in scratch orgs.** Scratch orgs are usually not connected to external systems. An endpoint can declare org mocks, and the default one answers in scratch orgs instead of the real system.
 
 ## The Building Blocks
 
-| Interface                | Role                                                                         | Required | Example                     |
-| ------------------------ | ---------------------------------------------------------------------------- | -------- | --------------------------- |
-| `Callout.Orchestrator`   | The facade of one external system. Returns the settings its endpoints share. | Yes      | `FakeApiCallout`            |
-| `Callout.Item`           | One endpoint: method, path, headers, timeout and response type.              | Yes      | `FakeApiGetPost`            |
-| `Callout.RequestAdapter` | Maps the caller's input to path placeholders, query parameters and the body. | No       | `FakeApiGetPost.adapt()`    |
-| `Callout.OrgMockable`    | Org mocks that answer in scratch orgs.                                       | No       | `FakeApiGetPost.orgMocks()` |
+| Interface                | Role                                                                           | Required | Example                     |
+| ------------------------ | ------------------------------------------------------------------------------ | -------- | --------------------------- |
+| `Callout.Orchestrator`   | The facade of one external system. Returns the API config its endpoints share. | Yes      | `FakeApiCallout`            |
+| `Callout.Item`           | One endpoint: method, path, headers, timeout and response type.                | Yes      | `FakeApiGetPost`            |
+| `Callout.RequestAdapter` | Maps the caller's input to path placeholders, query parameters and the body.   | No       | `FakeApiGetPost.adapt()`    |
+| `Callout.OrgMockable`    | Org mocks that answer in scratch orgs.                                         | No       | `FakeApiGetPost.orgMocks()` |
 
 A call passes through all of them:
 
@@ -36,8 +36,8 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 }
 
 // 3. The endpoint describes the request
-public Callout.Config config() {
-    return Callout.Config
+public Callout.EndpointConfig config() {
+    return Callout.EndpointConfig
         .getOn('/posts/{postId}')
         .header('Content-Type', 'application/json')
         .responseType(FakeApiGetPost.Response.class);
@@ -50,7 +50,7 @@ public Callout.Params adapt(Object postId) {
 
 ## What `Callout.send()` Does
 
-1. Reads the endpoint's [Config](/guide/config) and the [Orchestrator](/guide/orchestrator) settings.
+1. Reads the [endpoint config](/guide/endpoint-config) of the item and the [API config](/guide/orchestrator#api-config) of its facade.
 2. Turns the input into [request params](/guide/params): through `adapt()` when the endpoint is a `Callout.RequestAdapter`, otherwise the input becomes the body.
 3. Builds the request: `callout:<Named Credential><path>?<query>`, the HTTP method, the body, the headers, the timeout, compression and the client certificate.
 4. Sends it, or lets the default [org mock](/guide/org-mocks) answer when the org is a scratch org.

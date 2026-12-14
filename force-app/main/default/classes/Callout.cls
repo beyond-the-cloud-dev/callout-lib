@@ -6,12 +6,12 @@
  **/
 public abstract without sharing class Callout {
     public interface Item {
-        Config config(); // maybe optional? maybe another interface?
+        EndpointConfig config(); // maybe optional? maybe another interface?
         Orchestrator partOfOrchestrator(); // required
     }
 
     public interface Orchestrator {
-        Settings settings(); // required
+        ApiConfig config(); // required
     }
 
     public interface RequestAdapter { // optional, without it the input is the body
@@ -34,21 +34,21 @@ public abstract without sharing class Callout {
         OrgMock asDefault();
     }
 
-    public interface Config { // TODO rename it        
-        Config getOn(String path);
-        Config postOn(String path);
-        Config putOn(String path);
-        Config patchOn(String path);
-        Config deleteOn(String path);
+    public interface EndpointConfig {
+        EndpointConfig getOn(String path);
+        EndpointConfig postOn(String path);
+        EndpointConfig putOn(String path);
+        EndpointConfig patchOn(String path);
+        EndpointConfig deleteOn(String path);
 
-        Config description(String description);
-        Config timeout(Integer timeout);
-        Config header(String name, String value);
-        Config compressed();
-        Config clientCertificateName(String certificateName);
+        EndpointConfig description(String description);
+        EndpointConfig timeout(Integer timeout);
+        EndpointConfig header(String name, String value);
+        EndpointConfig compressed();
+        EndpointConfig clientCertificateName(String certificateName);
 
-        Config responseType(System.Type type);
-        Config requestType(System.Type type);
+        EndpointConfig responseType(System.Type type);
+        EndpointConfig requestType(System.Type type);
     }
     
     public interface Params {
@@ -57,10 +57,10 @@ public abstract without sharing class Callout {
         Params body(Object body);
     }
 
-    public interface Settings { // system level settings TODO rename it // maybe config and settings should be the same?
-        Settings description(String text);
-        Settings timeout(Integer timeout);
-        Settings header(String name, String value);
+    public interface ApiConfig {
+        ApiConfig description(String text);
+        ApiConfig timeout(Integer timeout);
+        ApiConfig header(String name, String value);
     }
 
     public interface Logger { // optional, found automatically: the first top-level class that implements it gets every failed callout
@@ -74,14 +74,14 @@ public abstract without sharing class Callout {
         Exception exception(); // null unless the callout threw
     }
 
-    public static Config Config {
+    public static EndpointConfig EndpointConfig {
         get {
-            return new PathConfig();
+            return new CalloutEndpointConfig();
         }
     }
 
-    public static Settings namedCredential(String name) { 
-        return new OrchestratorSettings(name);
+    public static ApiConfig namedCredential(String name) {
+        return new CalloutApiConfig(name);
     }
 
     public static Params params() {
@@ -105,14 +105,14 @@ public abstract without sharing class Callout {
     public static Object send(Item item, Object input) { // it shoudn't be public
         HttpRequest request = new HttpRequest();
 
-        PathConfig config = (PathConfig)item.config();
-        OrchestratorSettings settings = (OrchestratorSettings) item.partOfOrchestrator().settings();
+        CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) item.config();
+        CalloutApiConfig apiConfig = (CalloutApiConfig) item.partOfOrchestrator().config();
 
         RequestParams params = (RequestParams) (item instanceof RequestAdapter
             ? ((RequestAdapter) item).adapt(input)
             : params().body(input));
 
-        String path = config.pathValue;
+        String path = endpointConfig.pathValue;
         for (String name : params.pathParams.keySet()) {
             path = path.replace('{' + name + '}', EncodingUtil.urlEncode(String.valueOf(params.pathParams.get(name)), 'UTF-8'));
         }
@@ -125,25 +125,25 @@ public abstract without sharing class Callout {
             path += '?' + String.join(queryParts, '&');
         }
 
-        request.setEndpoint('callout:' + settings.name + path);
-        request.setMethod(config.method);
+        request.setEndpoint('callout:' + apiConfig.namedCredential + path);
+        request.setMethod(endpointConfig.method);
 
         if (params.bodyValue != null) {
             request.setBody(params.bodyValue instanceof String ? (String) params.bodyValue : JSON.serialize(params.bodyValue));
         }
 
-        for(String headerName : config.headers.keySet()) {
-            request.setHeader(headerName, config.headers.get(headerName));
+        for(String headerName : endpointConfig.headers.keySet()) {
+            request.setHeader(headerName, endpointConfig.headers.get(headerName));
         }
-        if(config.timeoutValue != null) {
-            request.setTimeout(config.timeoutValue);
+        if(endpointConfig.timeoutValue != null) {
+            request.setTimeout(endpointConfig.timeoutValue);
         }
-        request.setCompressed(config.isCompressed);
-        if (config.clientCertificateNameValue != null) {
-            request.setClientCertificateName(config.clientCertificateNameValue);
+        request.setCompressed(endpointConfig.isCompressed);
+        if (endpointConfig.clientCertificateNameValue != null) {
+            request.setClientCertificateName(endpointConfig.clientCertificateNameValue);
         }
 
-        if(config.responseTypeValue != null) {
+        if(endpointConfig.responseTypeValue != null) {
             // handle response type if needed
         }
 
@@ -164,7 +164,7 @@ public abstract without sharing class Callout {
             }
         }
 
-        return JSON.deserialize(response.getBody(), config.responseTypeValue);
+        return JSON.deserialize(response.getBody(), endpointConfig.responseTypeValue);
     }
 
     private static OrgMockResponse activeOrgMock(Item item) {
@@ -226,11 +226,11 @@ public abstract without sharing class Callout {
     public class Mock { // unit tests only, HttpMock is a test class
         public HttpMock.HttpStubbing when(System.Type itemType) {
             Item item = (Item) itemType.newInstance();
-            PathConfig config = (PathConfig) item.config();
-            String path = config.pathValue.substringBefore('{'); // HttpMock matches by contains, so /posts/{postId} becomes /posts/
+            CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) item.config();
+            String path = endpointConfig.pathValue.substringBefore('{'); // HttpMock matches by contains, so /posts/{postId} becomes /posts/
 
             HttpMock mock = new HttpMock();
-            switch on config.method {
+            switch on endpointConfig.method {
                 when 'POST' {
                     return mock.whenPostOn(path);
                 }
@@ -252,7 +252,7 @@ public abstract without sharing class Callout {
 
     // implementation
 
-    private class PathConfig implements Config {
+    private class CalloutEndpointConfig implements EndpointConfig {
         private String descriptionValue;
         private Integer timeoutValue;
         private String pathValue;
@@ -263,67 +263,67 @@ public abstract without sharing class Callout {
         private System.Type responseTypeValue;
         private System.Type requestTypeValue;
 
-        public Config description(String description) {
+        public EndpointConfig description(String description) {
             this.descriptionValue = description;
             return this;
         }
 
-        public Config timeout(Integer timeout) {
+        public EndpointConfig timeout(Integer timeout) {
             this.timeoutValue = timeout;
             return this;
         }
 
-        public Config getOn(String path) {
+        public EndpointConfig getOn(String path) {
             this.pathValue = path;
             this.method = 'GET';
             return this;
         }
 
-        public Config postOn(String path) {
+        public EndpointConfig postOn(String path) {
             this.pathValue = path;
             this.method = 'POST';
             return this;
         }
 
-        public Config putOn(String path) {
+        public EndpointConfig putOn(String path) {
             this.pathValue = path;
             this.method = 'PUT';
             return this;
         }
 
-        public Config patchOn(String path) {
+        public EndpointConfig patchOn(String path) {
             this.pathValue = path;
             this.method = 'PATCH';
             return this;
         }
 
-        public Config deleteOn(String path) {
+        public EndpointConfig deleteOn(String path) {
             this.pathValue = path;
             this.method = 'DELETE';
             return this;
         }
         
-        public Config header(String name, String value) {
+        public EndpointConfig header(String name, String value) {
             this.headers.put(name, value);
             return this;
         }
 
-        public Config compressed() {
+        public EndpointConfig compressed() {
             this.isCompressed = true;
             return this;
         }
 
-        public Config clientCertificateName(String certificateName) {
+        public EndpointConfig clientCertificateName(String certificateName) {
             this.clientCertificateNameValue = certificateName;
             return this;
         }
 
-        public Config responseType(System.Type type) {
+        public EndpointConfig responseType(System.Type type) {
             this.responseTypeValue = type;
             return this;
         }
 
-        public Config requestType(System.Type type) {
+        public EndpointConfig requestType(System.Type type) {
             this.requestTypeValue = type;
             return this;
         }
@@ -422,27 +422,27 @@ public abstract without sharing class Callout {
         }
     }
 
-    private class OrchestratorSettings implements Settings {
-        private String name;
+    private class CalloutApiConfig implements ApiConfig {
+        private String namedCredential;
         private String descriptionValue;
         private Integer timeoutValue;
         private Map<String, String> headers = new Map<String, String>();
 
-        public OrchestratorSettings(String name) {
-            this.name = name;
+        public CalloutApiConfig(String namedCredential) {
+            this.namedCredential = namedCredential;
         }
 
-        public Settings description(String text) {
+        public ApiConfig description(String text) {
             this.descriptionValue = text;
             return this;
         }
 
-        public Settings timeout(Integer timeout) {
+        public ApiConfig timeout(Integer timeout) {
             this.timeoutValue = timeout;
             return this;
         }
 
-        public Settings header(String name, String value) {
+        public ApiConfig header(String name, String value) {
             this.headers.put(name, value);
             return this;
         }

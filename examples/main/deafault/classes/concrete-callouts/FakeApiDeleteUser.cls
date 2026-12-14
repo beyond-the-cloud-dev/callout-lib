@@ -1,6 +1,6 @@
 public with sharing class FakeApiDeleteUser implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Delete User')
             .timeout(20000)
             .deleteOn('/users/{userId}')

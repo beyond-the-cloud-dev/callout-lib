@@ -8,8 +8,8 @@ The item has no adapter, and the facade sends it without input:
 
 ```apex
 public with sharing class FakeApiGetPosts implements Callout.Item {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Get Posts')
             .timeout(20000)
             .getOn('/posts')
@@ -49,8 +49,8 @@ for (FakeApiGetPosts.Post post : FakeApiCallout.getPosts().data) {
 ## GET with a Path Parameter
 
 ```apex
-public Callout.Config config() {
-    return Callout.Config
+public Callout.EndpointConfig config() {
+    return Callout.EndpointConfig
         .getOn('/posts/{postId}')
         .header('Content-Type', 'application/json')
         .responseType(FakeApiGetPost.Response.class);
@@ -71,8 +71,8 @@ The `Request` class collects the filters, and `adapt()` maps them to query param
 
 ```apex
 public with sharing class FakeApiSearchPosts implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .getOn('/posts')
             .header('Content-Type', 'application/json')
             .responseType(FakeApiSearchPosts.Response.class);
@@ -130,8 +130,8 @@ The `Request` class is the body. It is serialized with `JSON.serialize()`:
 
 ```apex
 public with sharing class FakeApiCreatePost implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .postOn('/posts')
             .header('Content-Type', 'application/json')
             .responseType(FakeApiCreatePost.Response.class)
@@ -180,8 +180,8 @@ One `Request` carries the Id for the path and the fields for the body. `transien
 
 ```apex
 public with sharing class FakeApiUpdateUser implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .putOn('/users/{userId}')
             .header('Content-Type', 'application/json')
             .responseType(FakeApiUpdateUser.Response.class)
@@ -224,8 +224,8 @@ FakeApiCallout.updateUser(request);
 
 ```apex
 public with sharing class FakeApiDeletePost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .deleteOn('/posts/{postId}')
             .header('Content-Type', 'application/json')
             .responseType(FakeApiDeletePost.Response.class);

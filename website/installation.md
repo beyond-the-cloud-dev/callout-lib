@@ -33,7 +33,7 @@ Callout Lib sends every request to `callout:<Named Credential><path>`, so each e
 The facade then names the Named Credential:
 
 ```apex
-public Callout.Settings settings() {
+public Callout.ApiConfig config() {
     return Callout.namedCredential('FakeApi');
 }
 ```

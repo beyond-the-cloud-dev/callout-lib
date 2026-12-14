@@ -38,10 +38,10 @@ The input is an `Object`. Cast it to the type the facade method passes in, such 
 
 ## Path
 
-`path(String name, Object value)` fills the `{name}` placeholder of the [config](/guide/config#method-and-path) path:
+`path(String name, Object value)` fills the `{name}` placeholder of the [endpoint config](/guide/endpoint-config#method-and-path) path:
 
 ```apex
-// Config: deleteOn('/posts/{postId}')
+// Endpoint config: deleteOn('/posts/{postId}')
 public Callout.Params adapt(Object postId) {
     return Callout.params().path('postId', postId);
 }

@@ -1,6 +1,6 @@
 public with sharing class FakeApiCreateProduct implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Create Product')
             .timeout(20000)
             .postOn('/products')

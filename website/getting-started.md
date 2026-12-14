@@ -8,7 +8,7 @@ The facade is the single entry point to the external system. It implements `Call
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
-    public Callout.Settings settings() {
+    public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 }
@@ -22,8 +22,8 @@ The endpoint is a small class that implements `Callout.Item`. It describes the r
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .getOn('/posts/{postId}')
             .description('Returns one post.')
             .timeout(20000)
@@ -48,7 +48,7 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
 }
 ```
 
-`adapt()` comes from `Callout.RequestAdapter`. It puts the caller's input, the post Id, into the `{postId}` placeholder. See [Callout Item](/guide/item), [Config](/guide/config) and [Request Params](/guide/params).
+`adapt()` comes from `Callout.RequestAdapter`. It puts the caller's input, the post Id, into the `{postId}` placeholder. See [Callout Item](/guide/item), [Endpoint Config](/guide/endpoint-config) and [Request Params](/guide/params).
 
 ## 3. Add a Facade Method
 
@@ -56,7 +56,7 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
-    public Callout.Settings settings() {
+    public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 

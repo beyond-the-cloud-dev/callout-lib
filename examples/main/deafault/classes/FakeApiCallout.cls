@@ -1,5 +1,5 @@
 public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
-    public Callout.Settings settings() {
+    public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 

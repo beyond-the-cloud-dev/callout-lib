@@ -1,6 +1,6 @@
 public with sharing class FakeApiDeleteProduct implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Delete Product')
             .timeout(20000)
             .deleteOn('/products/{productId}')

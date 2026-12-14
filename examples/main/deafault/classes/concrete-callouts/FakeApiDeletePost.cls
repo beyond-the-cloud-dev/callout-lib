@@ -1,6 +1,6 @@
 public with sharing class FakeApiDeletePost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Delete Post')
             .timeout(20000)
             .deleteOn('/posts/{postId}')

@@ -43,7 +43,7 @@ FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
-    public Callout.Settings settings() {
+    public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 
@@ -61,8 +61,8 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Orch
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .getOn('/posts/{postId}')
             .timeout(20000)
             .header('Content-Type', 'application/json')

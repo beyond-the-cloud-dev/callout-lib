@@ -1,6 +1,6 @@
 public with sharing class FakeApiUpdateTodo implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Update Todo')
             .timeout(20000)
             .putOn('/todos/{todoId}')

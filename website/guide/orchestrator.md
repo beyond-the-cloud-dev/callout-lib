@@ -1,10 +1,10 @@
 # Orchestrator
 
-The orchestrator is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the settings that all endpoints of the system share, and its static methods are the only way the rest of the code calls the system.
+The orchestrator is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the API config that all endpoints of the system share, and its static methods are the only way the rest of the code calls the system.
 
 ```apex
 public interface Orchestrator {
-    Settings settings();
+    ApiConfig config();
 }
 ```
 
@@ -12,7 +12,7 @@ public interface Orchestrator {
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
-    public Callout.Settings settings() {
+    public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 }
@@ -22,7 +22,7 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Orch
 
 ## Named Credential
 
-`Callout.namedCredential(String name)` returns the settings of the facade. Every endpoint of the facade sends its request to:
+`Callout.namedCredential(String name)` returns the API config of the facade. Every endpoint of the facade sends its request to:
 
 ```text
 callout:<name><path of the endpoint>
@@ -36,7 +36,7 @@ Give the facade one static method per endpoint. The method sends the endpoint an
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
-    public Callout.Settings settings() {
+    public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 
@@ -64,12 +64,12 @@ The facade then lists every endpoint of the system in one place.
 Facade methods are a convention. `Callout.send()` is public, so nothing stops code from calling it directly. Keep every call in the facade so that a search for `FakeApiCallout.` finds every callout to the system.
 :::
 
-## Settings Methods
+## API Config
 
-`Callout.Settings` also accepts a description, a timeout and headers:
+The API config is shared by every endpoint of the facade. Besides the Named Credential, `Callout.ApiConfig` accepts a description, a timeout and headers:
 
 ```apex
-public Callout.Settings settings() {
+public Callout.ApiConfig config() {
     return Callout.namedCredential('FakeApi')
         .description('Public test API')
         .timeout(20000)
@@ -78,12 +78,12 @@ public Callout.Settings settings() {
 ```
 
 ::: warning Not applied yet
-`Callout.send()` uses only the Named Credential name. The description, timeout and headers of the settings are stored but not applied to requests yet. Set the timeout and headers on each endpoint's [Config](/guide/config).
+`Callout.send()` uses only the Named Credential name. The description, timeout and headers of the API config are stored but not applied to requests yet. Set the timeout and headers in each [endpoint config](/guide/endpoint-config).
 :::
 
-| Method                                 | What it does                                   |
-| -------------------------------------- | ---------------------------------------------- |
-| `Callout.namedCredential(String name)` | Creates the settings for the Named Credential. |
-| `description(String text)`             | Stored, not used yet.                          |
-| `timeout(Integer timeout)`             | Stored, not applied yet.                       |
-| `header(String name, String value)`    | Stored, not applied yet.                       |
+| Method                                 | What it does                                     |
+| -------------------------------------- | ------------------------------------------------ |
+| `Callout.namedCredential(String name)` | Creates the API config for the Named Credential. |
+| `description(String text)`             | Stored, not used yet.                            |
+| `timeout(Integer timeout)`             | Stored, not applied yet.                         |
+| `header(String name, String value)`    | Stored, not applied yet.                         |

@@ -1,6 +1,6 @@
 public with sharing class FakeApiUpdateProduct implements Callout.Item, Callout.RequestAdapter {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Update Product')
             .timeout(20000)
             .putOn('/products/{productId}')

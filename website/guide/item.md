@@ -4,22 +4,22 @@ A callout item is one endpoint of an external system, in a class of its own: `Fa
 
 ```apex
 public interface Item {
-    Config config();
+    EndpointConfig config();
     Orchestrator partOfOrchestrator();
 }
 ```
 
-| Method                 | Returns                                                                                            |
-| ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `config()`             | The [Config](/guide/config) of the endpoint: method, path, headers, timeout, response type.        |
-| `partOfOrchestrator()` | The [facade](/guide/orchestrator) the endpoint belongs to. Its settings name the Named Credential. |
+| Method                 | Returns                                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `config()`             | The [endpoint config](/guide/endpoint-config): method, path, headers, timeout, response type.         |
+| `partOfOrchestrator()` | The [facade](/guide/orchestrator) the endpoint belongs to. Its API config names the Named Credential. |
 
 ## Example
 
 ```apex
 public with sharing class FakeApiGetPosts implements Callout.Item {
-    public Callout.Config config() {
-        return Callout.Config
+    public Callout.EndpointConfig config() {
+        return Callout.EndpointConfig
             .description('Fake API Get Posts')
             .timeout(20000)
             .getOn('/posts')
@@ -47,7 +47,7 @@ public with sharing class FakeApiGetPosts implements Callout.Item {
 }
 ```
 
-`Callout.send()` calls `config()` and `partOfOrchestrator().settings()` on every send.
+`Callout.send()` calls `config()` and `partOfOrchestrator().config()` on every send.
 
 ## Optional Interfaces
 
