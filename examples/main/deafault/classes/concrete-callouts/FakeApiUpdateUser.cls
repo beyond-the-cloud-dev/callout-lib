@@ -15,7 +15,7 @@ public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout
 
     public Callout.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.params()
+        return Callout.Params
             .path('userId', request.userId)
             .body(JSON.serialize(request, true));
     }

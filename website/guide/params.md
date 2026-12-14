@@ -16,7 +16,7 @@ public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request re
 
 ## Parameterized Endpoints
 
-An endpoint that implements `Callout.Parameterized` builds the params itself. Its `params(Object input)` method receives the input of `Callout.send()` and returns the params built with `Callout.params()`:
+An endpoint that implements `Callout.Parameterized` builds the params itself. Its `params(Object input)` method receives the input of `Callout.send()` and returns the params built with `Callout.Params`:
 
 ```apex
 public interface Parameterized {
@@ -29,7 +29,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
     // config() and api()
 
     public Callout.Params params(Object postId) {
-        return Callout.params().path('postId', postId);
+        return Callout.Params.path('postId', postId);
     }
 }
 ```
@@ -43,7 +43,7 @@ The input is an `Object`. Cast it to the type the facade method passes in, such 
 ```apex
 // Endpoint config: deleteOn('/posts/{postId}')
 public Callout.Params params(Object postId) {
-    return Callout.params().path('postId', postId);
+    return Callout.Params.path('postId', postId);
 }
 ```
 
@@ -60,7 +60,7 @@ public Callout.Params params(Object postId) {
 ```apex
 public Callout.Params params(Object input) {
     Request request = (Request) input;
-    return Callout.params()
+    return Callout.Params
         .query('search', request.keyword) // search and limit are reserved words in Apex
         .query('author', request.author)
         .query('page', request.page)
@@ -93,7 +93,7 @@ FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 // Endpoint config: deleteOn('/posts/{postId}')
 public Callout.Params params(Object input) {
     Request request = (Request) input;
-    return Callout.params()
+    return Callout.Params
         .path('postId', request.postId)
         .header('If-Match', request.etag); // delete only if the post has not changed since it was read
 }
@@ -117,7 +117,7 @@ To control the JSON, serialize it yourself and pass the string. `FakeApiUpdateUs
 ```apex
 public Callout.Params params(Object input) {
     Request request = (Request) input;
-    return Callout.params()
+    return Callout.Params
         .path('userId', request.userId)
         .body(JSON.serialize(request, true)); // true: leave out null fields
 }
@@ -137,14 +137,14 @@ public class Request {
 ```apex
 // Endpoint config: postOn('/files').header('Content-Type', 'application/pdf')
 public Callout.Params params(Object file) {
-    return Callout.params().bodyAsBlob((Blob) file);
+    return Callout.Params.bodyAsBlob((Blob) file);
 }
 ```
 
 ```apex
 // Endpoint config: postOn('/orders').header('Content-Type', 'application/xml')
 public Callout.Params params(Object order) {
-    return Callout.params().bodyDocument((Dom.Document) order);
+    return Callout.Params.bodyDocument((Dom.Document) order);
 }
 ```
 
@@ -156,7 +156,7 @@ public Callout.Params params(Object order) {
 
 | Method                              | What it does                                               |
 | ----------------------------------- | ---------------------------------------------------------- |
-| `Callout.params()`                  | Creates empty params.                                      |
+| `Callout.Params`                    | Creates empty params.                                      |
 | `path(String name, Object value)`   | Fills the `{name}` placeholder of the path, URL-encoded.   |
 | `query(String name, Object value)`  | Adds a URL-encoded query parameter. Skips `null` values.   |
 | `header(String name, String value)` | Sets a request header for this call. Skips `null` values.  |

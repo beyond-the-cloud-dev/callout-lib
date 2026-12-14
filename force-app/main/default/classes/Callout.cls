@@ -5,6 +5,24 @@
  * v0.1.0
  **/
 public abstract without sharing class Callout {
+    public static ApiConfig ApiConfig {
+        get {
+            return new CalloutApiConfig();
+        }
+    }
+
+    public static EndpointConfig EndpointConfig {
+        get {
+            return new CalloutEndpointConfig();
+        }
+    }
+
+    public static Params Params {
+        get {
+            return new RequestParams();
+        }
+    }
+
     public interface Api {
         ApiConfig config();
     }
@@ -19,6 +37,7 @@ public abstract without sharing class Callout {
     }
 
     public interface ApiConfig {
+        ApiConfig namedCredential(String name);
         ApiConfig description(String text);
         ApiConfig timeout(Integer timeout);
         ApiConfig header(String name, String value);
@@ -75,20 +94,6 @@ public abstract without sharing class Callout {
         OrgMock asDefault();
     }
 
-    public static ApiConfig namedCredential(String name) {
-        return new CalloutApiConfig(name);
-    }
-
-    public static EndpointConfig EndpointConfig {
-        get {
-            return new CalloutEndpointConfig();
-        }
-    }
-
-    public static Params params() {
-        return new RequestParams();
-    }
-
     public static OrgMock orgMock(String name) {
         return new OrgMockResponse(name);
     }
@@ -133,11 +138,11 @@ public abstract without sharing class Callout {
                 return (RequestParams) ((Parameterized) endpoint).params(input);
             }
 
-            return (RequestParams) Callout.params().body(input);
+            return (RequestParams) Callout.Params.body(input);
         }
 
         private void setEndpoint(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, RequestParams params) {
-            this.request.setEndpoint('callout:' + apiConfig.namedCredential + path(endpointConfig, params) + queryString(params));
+            this.request.setEndpoint('callout:' + apiConfig.namedCredentialValue + path(endpointConfig, params) + queryString(params));
         }
 
         private String path(CalloutEndpointConfig endpointConfig, RequestParams params) {
@@ -499,13 +504,14 @@ public abstract without sharing class Callout {
     }
 
     private class CalloutApiConfig implements ApiConfig {
-        private String namedCredential;
+        private String namedCredentialValue;
         private String descriptionValue;
         private Integer timeoutValue;
         private Map<String, String> headers = new Map<String, String>();
 
-        public CalloutApiConfig(String namedCredential) {
-            this.namedCredential = namedCredential;
+        public ApiConfig namedCredential(String name) {
+            this.namedCredentialValue = name;
+            return this;
         }
 
         public ApiConfig description(String text) {

@@ -41,7 +41,7 @@ Callout Lib is under development and not ready for production use. The API is no
 // The facade: one per external system
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
-        return Callout.namedCredential('FakeApi');
+        return Callout.ApiConfig.namedCredential('FakeApi');
     }
 
     public static FakeApiGetPost.Response getPost(Integer postId) {

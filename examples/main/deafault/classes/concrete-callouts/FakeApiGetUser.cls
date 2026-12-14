@@ -13,7 +13,7 @@ public with sharing class FakeApiGetUser implements Callout.Endpoint, Callout.Pa
     }
 
     public Callout.Params params(Object userId) {
-        return Callout.params().path('userId', userId);
+        return Callout.Params.path('userId', userId);
     }
 
     public class Response {

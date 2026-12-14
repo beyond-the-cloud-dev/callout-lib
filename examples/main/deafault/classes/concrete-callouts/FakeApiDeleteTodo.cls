@@ -13,7 +13,7 @@ public with sharing class FakeApiDeleteTodo implements Callout.Endpoint, Callout
     }
 
     public Callout.Params params(Object todoId) {
-        return Callout.params().path('todoId', todoId);
+        return Callout.Params.path('todoId', todoId);
     }
 
     public class Response {

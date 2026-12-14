@@ -14,7 +14,7 @@ public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callou
 
     public Callout.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.params()
+        return Callout.Params
             .query('search', request.keyword) // search and limit are reserved words in Apex
             .query('author', request.author)
             .query('page', request.page)

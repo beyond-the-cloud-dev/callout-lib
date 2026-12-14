@@ -13,7 +13,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
     }
 
     public Callout.Params params(Object postId) {
-        return Callout.params().path('postId', postId);
+        return Callout.Params.path('postId', postId);
     }
 
     public List<Callout.OrgMock> orgMocks() {

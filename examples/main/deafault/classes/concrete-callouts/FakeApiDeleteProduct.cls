@@ -13,7 +13,7 @@ public with sharing class FakeApiDeleteProduct implements Callout.Endpoint, Call
     }
 
     public Callout.Params params(Object productId) {
-        return Callout.params().path('productId', productId);
+        return Callout.Params.path('productId', productId);
     }
 
     public class Response {

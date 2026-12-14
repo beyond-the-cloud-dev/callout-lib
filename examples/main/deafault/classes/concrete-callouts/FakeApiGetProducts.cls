@@ -14,7 +14,7 @@ public with sharing class FakeApiGetProducts implements Callout.Endpoint, Callou
 
     public Callout.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.params()
+        return Callout.Params
             .query('category', request.category)
             .query('search', request.keyword)
             .query('limit', request.pageSize);

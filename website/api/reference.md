@@ -10,9 +10,9 @@ Every public type and method of the `Callout` class. Methods marked _not used ye
 
 | Member                                          | Returns                  | Description                                                                  |
 | ----------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------- |
+| `Callout.ApiConfig`                             | `Callout.ApiConfig`      | A new, empty API config. See [API](/guide/api#api-config).                   |
 | `Callout.EndpointConfig`                        | `Callout.EndpointConfig` | A new, empty endpoint config. See [Endpoint Config](/guide/endpoint-config). |
-| `Callout.namedCredential(String name)`          | `Callout.ApiConfig`      | The API config of a facade. See [API](/guide/api#api-config).                |
-| `Callout.params()`                              | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).              |
+| `Callout.Params`                                | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).              |
 | `Callout.orgMock(String name)`                  | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                           |
 | `Callout.send(Endpoint endpoint)`               | `Object`                 | Sends the endpoint without input. See [Send & Response](/guide/send).        |
 | `Callout.send(Endpoint endpoint, Object input)` | `Object`                 | Sends the endpoint with input. See [Send & Response](/guide/send).           |
@@ -64,13 +64,14 @@ public interface OrgMockable {
 
 ### Callout.ApiConfig
 
-Returned by `Callout.namedCredential(String name)`.
+Returned by `Callout.ApiConfig`.
 
-| Method                              | Description                                     |
-| ----------------------------------- | ----------------------------------------------- |
-| `description(String text)`          | Describes the system. _Not used yet._           |
-| `timeout(Integer timeout)`          | Default timeout for the system. _Not used yet._ |
-| `header(String name, String value)` | Default header for the system. _Not used yet._  |
+| Method                              | Description                                                                |
+| ----------------------------------- | -------------------------------------------------------------------------- |
+| `namedCredential(String name)`      | The Named Credential every endpoint of the system sends through. Required. |
+| `description(String text)`          | Describes the system. _Not used yet._                                      |
+| `timeout(Integer timeout)`          | Default timeout for the system. _Not used yet._                            |
+| `header(String name, String value)` | Default header for the system. _Not used yet._                             |
 
 ### Callout.EndpointConfig
 
@@ -93,7 +94,7 @@ Returned by `Callout.EndpointConfig`.
 
 ### Callout.Params
 
-Returned by `Callout.params()`.
+Returned by `Callout.Params`.
 
 | Method                              | Description                                                                                              |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |

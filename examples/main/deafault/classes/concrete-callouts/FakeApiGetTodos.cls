@@ -14,7 +14,7 @@ public with sharing class FakeApiGetTodos implements Callout.Endpoint, Callout.P
 
     public Callout.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.params()
+        return Callout.Params
             .query('completed', request.completed)
             .query('limit', request.pageSize);
     }

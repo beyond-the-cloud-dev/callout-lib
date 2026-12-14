@@ -13,7 +13,7 @@ public interface Api {
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
-        return Callout.namedCredential('FakeApi');
+        return Callout.ApiConfig.namedCredential('FakeApi');
     }
 }
 ```
@@ -22,13 +22,13 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Api 
 
 ## Named Credential
 
-`Callout.namedCredential(String name)` returns the API config of the facade. Every endpoint of the facade sends its request to:
+`Callout.ApiConfig` creates the API config of the facade, and `namedCredential(String name)` names the Named Credential. Every endpoint of the facade sends its request to:
 
 ```text
 callout:<name><path of the endpoint>
 ```
 
-With `Callout.namedCredential('FakeApi')` and an endpoint on `/posts/{postId}`, the request goes to `callout:FakeApi/posts/1`. See [Installation](/installation#named-credentials) for the Named Credential setup.
+With `Callout.ApiConfig.namedCredential('FakeApi')` and an endpoint on `/posts/{postId}`, the request goes to `callout:FakeApi/posts/1`. See [Installation](/installation#named-credentials) for the Named Credential setup.
 
 ## Facade Methods
 
@@ -37,7 +37,7 @@ Give the facade one static method per endpoint. The method sends the endpoint an
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
-        return Callout.namedCredential('FakeApi');
+        return Callout.ApiConfig.namedCredential('FakeApi');
     }
 
     public static FakeApiGetPosts.Response getPosts() {
@@ -70,7 +70,7 @@ The API config is shared by every endpoint of the facade. Besides the Named Cred
 
 ```apex
 public Callout.ApiConfig config() {
-    return Callout.namedCredential('FakeApi')
+    return Callout.ApiConfig.namedCredential('FakeApi')
         .description('Public test API')
         .timeout(20000)
         .header('Accept', 'application/json');
@@ -81,9 +81,9 @@ public Callout.ApiConfig config() {
 `Callout.send()` uses only the Named Credential name. The description, timeout and headers of the API config are stored but not applied to requests yet. Set the timeout and headers in each [endpoint config](/guide/endpoint-config).
 :::
 
-| Method                                 | What it does                                     |
-| -------------------------------------- | ------------------------------------------------ |
-| `Callout.namedCredential(String name)` | Creates the API config for the Named Credential. |
-| `description(String text)`             | Stored, not used yet.                            |
-| `timeout(Integer timeout)`             | Stored, not applied yet.                         |
-| `header(String name, String value)`    | Stored, not applied yet.                         |
+| Method                              | What it does                                               |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `namedCredential(String name)`      | The Named Credential the endpoints send through. Required. |
+| `description(String text)`          | Stored, not used yet.                                      |
+| `timeout(Integer timeout)`          | Stored, not applied yet.                                   |
+| `header(String name, String value)` | Stored, not applied yet.                                   |

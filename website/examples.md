@@ -57,7 +57,7 @@ public Callout.EndpointConfig config() {
 }
 
 public Callout.Params params(Object postId) {
-    return Callout.params().path('postId', postId);
+    return Callout.Params.path('postId', postId);
 }
 ```
 
@@ -84,7 +84,7 @@ public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callou
 
     public Callout.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.params()
+        return Callout.Params
             .query('search', request.keyword) // search and limit are reserved words in Apex
             .query('author', request.author)
             .query('page', request.page)
@@ -120,7 +120,7 @@ A single value works too. `FakeApiGetComments` takes the post Id as its input:
 
 ```apex
 public Callout.Params params(Object postId) {
-    return Callout.params().query('post_id', postId);
+    return Callout.Params.query('post_id', postId);
 }
 ```
 
@@ -188,7 +188,7 @@ public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout
 
     public Callout.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.params()
+        return Callout.Params
             .path('userId', request.userId)
             .body(JSON.serialize(request, true));
     }
@@ -230,7 +230,7 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
     }
 
     public Callout.Params params(Object postId) {
-        return Callout.params().path('postId', postId);
+        return Callout.Params.path('postId', postId);
     }
 
     public List<Callout.OrgMock> orgMocks() {

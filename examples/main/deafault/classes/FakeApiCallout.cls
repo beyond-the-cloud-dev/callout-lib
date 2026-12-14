@@ -1,6 +1,6 @@
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
-        return Callout.namedCredential('FakeApi');
+        return Callout.ApiConfig.namedCredential('FakeApi');
     }
 
     public static FakeApiGetPosts.Response getPosts() {

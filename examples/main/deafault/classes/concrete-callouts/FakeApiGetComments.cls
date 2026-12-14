@@ -13,7 +13,7 @@ public with sharing class FakeApiGetComments implements Callout.Endpoint, Callou
     }
 
     public Callout.Params params(Object postId) {
-        return Callout.params().query('post_id', postId);
+        return Callout.Params.query('post_id', postId);
     }
 
     public class Response {

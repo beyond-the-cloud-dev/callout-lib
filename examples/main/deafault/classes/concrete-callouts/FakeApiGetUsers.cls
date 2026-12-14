@@ -14,7 +14,7 @@ public with sharing class FakeApiGetUsers implements Callout.Endpoint, Callout.P
 
     public Callout.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.params()
+        return Callout.Params
             .query('role', request.role)
             .query('search', request.keyword);
     }

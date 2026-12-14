@@ -44,7 +44,7 @@ FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
-        return Callout.namedCredential('FakeApi');
+        return Callout.ApiConfig.namedCredential('FakeApi');
     }
 
     public static FakeApiGetPost.Response getPost(Integer postId) {
@@ -74,7 +74,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
     }
 
     public Callout.Params params(Object postId) {
-        return Callout.params().path('postId', postId);
+        return Callout.Params.path('postId', postId);
     }
 
     public class Response {

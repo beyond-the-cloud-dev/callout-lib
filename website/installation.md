@@ -34,7 +34,7 @@ The facade then names the Named Credential:
 
 ```apex
 public Callout.ApiConfig config() {
-    return Callout.namedCredential('FakeApi');
+    return Callout.ApiConfig.namedCredential('FakeApi');
 }
 ```
 
