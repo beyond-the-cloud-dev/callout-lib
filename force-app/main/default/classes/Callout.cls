@@ -135,7 +135,7 @@ public abstract without sharing class Callout {
 
             HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
 
-            return JSON.deserialize(response.getBody(), endpointConfig.responseTypeValue);
+            return JSON.deserialize(response.getBody(), endpointConfig.responseType);
         }
 
         private RequestParams toParams(Callout.Endpoint endpoint, Object input) {
@@ -147,11 +147,11 @@ public abstract without sharing class Callout {
         }
 
         private void setEndpoint(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, RequestParams params) {
-            this.request.setEndpoint('callout:' + apiConfig.namedCredentialValue + path(endpointConfig, params) + queryString(params));
+            this.request.setEndpoint('callout:' + apiConfig.namedCredential + path(endpointConfig, params) + queryString(params));
         }
 
         private String path(CalloutEndpointConfig endpointConfig, RequestParams params) {
-            String path = endpointConfig.pathValue;
+            String path = endpointConfig.path;
 
             for (String name : params.pathParams.keySet()) {
                 path = path.replace('{' + name + '}', urlEncode(params.pathParams.get(name)));
@@ -179,7 +179,7 @@ public abstract without sharing class Callout {
         }
 
         private void setBody(RequestParams params) {
-            Object body = params.bodyValue;
+            Object body = params.body;
 
             if (body instanceof Blob) {
                 this.request.setBodyAsBlob((Blob) body);
@@ -202,8 +202,8 @@ public abstract without sharing class Callout {
         }
 
         private void setTimeout(CalloutEndpointConfig endpointConfig) {
-            if (endpointConfig.timeoutValue != null) {
-                this.request.setTimeout(endpointConfig.timeoutValue);
+            if (endpointConfig.timeout != null) {
+                this.request.setTimeout(endpointConfig.timeout);
             }
         }
 
@@ -212,8 +212,8 @@ public abstract without sharing class Callout {
         }
 
         private void setClientCertificateName(CalloutEndpointConfig endpointConfig) {
-            if (endpointConfig.clientCertificateNameValue != null) {
-                this.request.setClientCertificateName(endpointConfig.clientCertificateNameValue);
+            if (endpointConfig.clientCertificateName != null) {
+                this.request.setClientCertificateName(endpointConfig.clientCertificateName);
             }
         }
 
@@ -295,7 +295,7 @@ public abstract without sharing class Callout {
         public HttpMock.HttpStubbing when(System.Type endpointType) {
             Endpoint endpoint = (Endpoint) endpointType.newInstance();
             CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
-            String path = endpointConfig.pathValue.substringBefore('{'); // HttpMock matches by contains, so /posts/{postId} becomes /posts/
+            String path = endpointConfig.path.substringBefore('{'); // HttpMock matches by contains, so /posts/{postId} becomes /posts/
 
             HttpMock mock = new HttpMock();
             switch on endpointConfig.method {
@@ -321,53 +321,49 @@ public abstract without sharing class Callout {
     // implementation
 
     private class CalloutEndpointConfig implements EndpointConfig {
-        private String descriptionValue;
-        private Integer timeoutValue;
-        private String pathValue;
+        private String description;
+        private Integer timeout;
+        private String path;
         private String method;
         private Map<String, String> headers = new Map<String, String>();
         private Boolean isCompressed = false;
-        private String clientCertificateNameValue;
-        private System.Type responseTypeValue;
-        private System.Type requestTypeValue;
+        private String clientCertificateName;
+        private System.Type responseType;
+        private System.Type requestType;
 
         public EndpointConfig description(String description) {
-            this.descriptionValue = description;
+            this.description = description;
             return this;
         }
 
         public EndpointConfig timeout(Integer timeout) {
-            this.timeoutValue = timeout;
+            this.timeout = timeout;
             return this;
         }
 
         public EndpointConfig getOn(String path) {
-            this.pathValue = path;
-            this.method = 'GET';
-            return this;
+            return methodOn('GET', path);
         }
 
         public EndpointConfig postOn(String path) {
-            this.pathValue = path;
-            this.method = 'POST';
-            return this;
+            return methodOn('POST', path);
         }
 
         public EndpointConfig putOn(String path) {
-            this.pathValue = path;
-            this.method = 'PUT';
-            return this;
+            return methodOn('PUT', path);
         }
 
         public EndpointConfig patchOn(String path) {
-            this.pathValue = path;
-            this.method = 'PATCH';
-            return this;
+            return methodOn('PATCH', path);
         }
 
         public EndpointConfig deleteOn(String path) {
-            this.pathValue = path;
-            this.method = 'DELETE';
+            return methodOn('DELETE', path);
+        }
+
+        private EndpointConfig methodOn(String method, String path) {
+            this.method = method;
+            this.path = path;
             return this;
         }
 
@@ -382,17 +378,17 @@ public abstract without sharing class Callout {
         }
 
         public EndpointConfig clientCertificateName(String certificateName) {
-            this.clientCertificateNameValue = certificateName;
+            this.clientCertificateName = certificateName;
             return this;
         }
 
         public EndpointConfig responseType(System.Type type) {
-            this.responseTypeValue = type;
+            this.responseType = type;
             return this;
         }
 
         public EndpointConfig requestType(System.Type type) {
-            this.requestTypeValue = type;
+            this.requestType = type;
             return this;
         }
     }
@@ -401,7 +397,7 @@ public abstract without sharing class Callout {
         private Map<String, Object> pathParams = new Map<String, Object>();
         private Map<String, Object> queryParams = new Map<String, Object>();
         private Map<String, String> headers = new Map<String, String>();
-        private Object bodyValue;
+        private Object body;
 
         public Params path(String name, Object value) {
             this.pathParams.put(name, value);
@@ -423,25 +419,25 @@ public abstract without sharing class Callout {
         }
 
         public Params body(Object body) {
-            this.bodyValue = body == null || body instanceof String ? body : JSON.serialize(body);
+            this.body = body == null || body instanceof String ? body : JSON.serialize(body);
             return this;
         }
 
         public Params bodyAsBlob(Blob body) {
-            this.bodyValue = body;
+            this.body = body;
             return this;
         }
 
         public Params bodyDocument(Dom.Document body) {
-            this.bodyValue = body;
+            this.body = body;
             return this;
         }
     }
 
     private class OrgMockResponse implements OrgMock {
         private String name;
-        private Integer statusCodeValue = 200;
-        private Object bodyValue;
+        private Integer statusCode = 200;
+        private Object body;
         private Map<String, String> headers = new Map<String, String>();
         private Exception error;
         private Boolean isDefault = false;
@@ -452,7 +448,7 @@ public abstract without sharing class Callout {
         }
 
         public OrgMock statusCode(Integer statusCode) {
-            this.statusCodeValue = statusCode;
+            this.statusCode = statusCode;
             return this;
         }
 
@@ -473,7 +469,7 @@ public abstract without sharing class Callout {
         }
 
         public OrgMock body(Object body) {
-            this.bodyValue = body;
+            this.body = body;
             return this;
         }
 
@@ -498,9 +494,9 @@ public abstract without sharing class Callout {
             }
 
             HttpResponse response = new HttpResponse();
-            response.setStatusCode(this.statusCodeValue);
-            if (this.bodyValue != null) {
-                response.setBody(this.bodyValue instanceof String ? (String) this.bodyValue : JSON.serialize(this.bodyValue));
+            response.setStatusCode(this.statusCode);
+            if (this.body != null) {
+                response.setBody(this.body instanceof String ? (String) this.body : JSON.serialize(this.body));
             }
             for (String headerName : this.headers.keySet()) {
                 response.setHeader(headerName, this.headers.get(headerName));
@@ -510,23 +506,23 @@ public abstract without sharing class Callout {
     }
 
     private class CalloutApiConfig implements ApiConfig {
-        private String namedCredentialValue;
-        private String descriptionValue;
-        private Integer timeoutValue;
+        private String namedCredential;
+        private String description;
+        private Integer timeout;
         private Map<String, String> headers = new Map<String, String>();
 
         public ApiConfig namedCredential(String name) {
-            this.namedCredentialValue = name;
+            this.namedCredential = name;
             return this;
         }
 
         public ApiConfig description(String text) {
-            this.descriptionValue = text;
+            this.description = text;
             return this;
         }
 
         public ApiConfig timeout(Integer timeout) {
-            this.timeoutValue = timeout;
+            this.timeout = timeout;
             return this;
         }
 
@@ -538,21 +534,21 @@ public abstract without sharing class Callout {
 
     private class CalloutResult implements Result {
         private Exception error;
-        private Endpoint endpointValue;
-        private HttpRequest requestValue;
-        private HttpResponse responseValue;
+        private Endpoint endpoint;
+        private HttpRequest request;
+        private HttpResponse response;
 
         public CalloutResult(Endpoint endpoint) {
-            this.endpointValue = endpoint;
+            this.endpoint = endpoint;
         }
 
         public CalloutResult request(HttpRequest request) {
-            this.requestValue = request;
+            this.request = request;
             return this;
         }
 
         public CalloutResult response(HttpResponse response) {
-            this.responseValue = response;
+            this.response = response;
             return this;
         }
 
@@ -562,15 +558,15 @@ public abstract without sharing class Callout {
         }
 
         public Endpoint endpoint() {
-            return this.endpointValue;
+            return this.endpoint;
         }
 
         public HttpRequest request() {
-            return this.requestValue;
+            return this.request;
         }
 
         public HttpResponse response() {
-            return this.responseValue;
+            return this.response;
         }
 
         public Exception exception() {
