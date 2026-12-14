@@ -23,6 +23,18 @@ public abstract without sharing class Callout {
         }
     }
 
+    public static Mock Mock {
+        get {
+            return new Mock();
+        }
+    }
+
+    public static OrgMock OrgMock {
+        get {
+            return new OrgMockResponse();
+        }
+    }
+
     public interface Api {
         ApiConfig config();
     }
@@ -89,19 +101,10 @@ public abstract without sharing class Callout {
         OrgMock statusCodeNotFound();
         OrgMock statusCodeInternalServerError();
         OrgMock body(Object body);
+        OrgMock name(String name);
         OrgMock header(String name, String value);
         OrgMock throwsException(Exception error);
         OrgMock asDefault();
-    }
-
-    public static OrgMock orgMock(String name) {
-        return new OrgMockResponse(name);
-    }
-
-    public static Mock Mock {
-        get {
-            return new Mock();
-        }
     }
 
     public static Object send(Callout.Endpoint endpoint) {
@@ -111,6 +114,8 @@ public abstract without sharing class Callout {
     public static Object send(Callout.Endpoint endpoint, Object input) {
         return new Dispatcher().dispatch(endpoint, input);
     }
+
+    // Implementation
 
     private class Dispatcher {
         private HttpRequest request = new HttpRequest();
@@ -225,7 +230,7 @@ public abstract without sharing class Callout {
             if (response.getStatusCode() >= 400) {
                 log(new CalloutResult(endpoint).request(this.request).response(response));
             }
-            
+
             return response;
         }
     }
@@ -441,8 +446,9 @@ public abstract without sharing class Callout {
         private Exception error;
         private Boolean isDefault = false;
 
-        public OrgMockResponse(String name) {
+        public OrgMock name(String name) {
             this.name = name;
+            return this;
         }
 
         public OrgMock statusCode(Integer statusCode) {
