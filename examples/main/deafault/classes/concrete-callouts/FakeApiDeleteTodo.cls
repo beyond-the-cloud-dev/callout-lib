@@ -1,4 +1,4 @@
-public with sharing class FakeApiDeleteTodo implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiDeleteTodo implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Delete Todo')
@@ -12,7 +12,7 @@ public with sharing class FakeApiDeleteTodo implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object todoId) {
+    public Callout.Params params(Object todoId) {
         return Callout.params().path('todoId', todoId);
     }
 

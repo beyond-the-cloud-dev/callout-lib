@@ -1,4 +1,4 @@
-public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
+public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Delete Post')
@@ -12,7 +12,7 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object postId) {
+    public Callout.Params params(Object postId) {
         return Callout.params().path('postId', postId);
     }
 

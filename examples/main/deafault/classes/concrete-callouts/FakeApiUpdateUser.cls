@@ -1,4 +1,4 @@
-public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Update User')
@@ -13,7 +13,7 @@ public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object input) {
+    public Callout.Params params(Object input) {
         Request request = (Request) input;
         return Callout.params()
             .path('userId', request.userId)

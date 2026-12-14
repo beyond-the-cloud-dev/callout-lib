@@ -1,4 +1,4 @@
-public with sharing class FakeApiDeleteUser implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiDeleteUser implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Delete User')
@@ -12,7 +12,7 @@ public with sharing class FakeApiDeleteUser implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object userId) {
+    public Callout.Params params(Object userId) {
         return Callout.params().path('userId', userId);
     }
 

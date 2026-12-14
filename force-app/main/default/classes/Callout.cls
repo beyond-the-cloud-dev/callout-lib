@@ -5,17 +5,17 @@
  * v0.1.0
  **/
 public abstract without sharing class Callout {
-    public interface Endpoint {
-        EndpointConfig config(); // maybe optional? maybe another interface?
-        Api api(); // required
-    }
-
     public interface Api {
-        ApiConfig config(); // required
+        ApiConfig config();
     }
 
-    public interface RequestAdapter { // optional, without it the input is the body
-        Params adapt(Object input);
+    public interface Endpoint {
+        EndpointConfig config();
+        Api api();
+    }
+
+    public interface Parameterized { // optional, without it the input is the body
+        Params params(Object input);
     }
 
     public interface OrgMockable { // optional, the scenario marked asDefault() answers in scratch orgs
@@ -80,9 +80,7 @@ public abstract without sharing class Callout {
         }
     }
 
-    public static ApiConfig namedCredential(String name) {
-        return new CalloutApiConfig(name);
-    }
+
 
     public static Params params() {
         return new RequestParams();
@@ -108,8 +106,8 @@ public abstract without sharing class Callout {
         CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
         CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
 
-        RequestParams params = (RequestParams) (endpoint instanceof RequestAdapter
-            ? ((RequestAdapter) endpoint).adapt(input)
+        RequestParams params = (RequestParams) (endpoint instanceof Parameterized
+            ? ((Parameterized) endpoint).params(input)
             : params().body(input));
 
         String path = endpointConfig.pathValue;

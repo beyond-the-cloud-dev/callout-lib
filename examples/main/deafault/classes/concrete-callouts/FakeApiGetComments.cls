@@ -1,4 +1,4 @@
-public with sharing class FakeApiGetComments implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiGetComments implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Get Comments of a Post')
@@ -12,7 +12,7 @@ public with sharing class FakeApiGetComments implements Callout.Endpoint, Callou
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object postId) {
+    public Callout.Params params(Object postId) {
         return Callout.params().query('post_id', postId);
     }
 

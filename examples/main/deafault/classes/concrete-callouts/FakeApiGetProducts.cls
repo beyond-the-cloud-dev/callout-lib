@@ -1,4 +1,4 @@
-public with sharing class FakeApiGetProducts implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiGetProducts implements Callout.Endpoint, Callout.Parameterized {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Get Products')
@@ -12,7 +12,7 @@ public with sharing class FakeApiGetProducts implements Callout.Endpoint, Callou
         return new FakeApiCallout();
     }
 
-    public Callout.Params adapt(Object input) {
+    public Callout.Params params(Object input) {
         Request request = (Request) input;
         return Callout.params()
             .query('category', request.category)

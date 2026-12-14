@@ -1,4 +1,4 @@
-public with sharing class FakeApiRegister implements Callout.Endpoint, Callout.RequestAdapter {
+public with sharing class FakeApiRegister implements Callout.Endpoint {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Register')
@@ -11,10 +11,6 @@ public with sharing class FakeApiRegister implements Callout.Endpoint, Callout.R
 
     public Callout.Api api() {
         return new FakeApiCallout();
-    }
-
-    public Callout.Params adapt(Object request) {
-        return Callout.params().body(request);
     }
 
     public class Request {
