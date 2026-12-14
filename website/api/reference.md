@@ -8,14 +8,14 @@ Every public type and method of the `Callout` class. Methods marked _not used ye
 
 ## Static Members
 
-| Member                                  | Returns                  | Description                                                                  |
-| --------------------------------------- | ------------------------ | ---------------------------------------------------------------------------- |
-| `Callout.EndpointConfig`                | `Callout.EndpointConfig` | A new, empty endpoint config. See [Endpoint Config](/guide/endpoint-config). |
-| `Callout.namedCredential(String name)`  | `Callout.ApiConfig`      | The API config of a facade. See [API](/guide/api#api-config).                |
-| `Callout.params()`                      | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).              |
-| `Callout.orgMock(String name)`          | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                           |
-| `Callout.send(Item item)`               | `Object`                 | Sends the endpoint without input. See [Send & Response](/guide/send).        |
-| `Callout.send(Item item, Object input)` | `Object`                 | Sends the endpoint with input. See [Send & Response](/guide/send).           |
+| Member                                          | Returns                  | Description                                                                  |
+| ----------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------- |
+| `Callout.EndpointConfig`                        | `Callout.EndpointConfig` | A new, empty endpoint config. See [Endpoint Config](/guide/endpoint-config). |
+| `Callout.namedCredential(String name)`          | `Callout.ApiConfig`      | The API config of a facade. See [API](/guide/api#api-config).                |
+| `Callout.params()`                              | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).              |
+| `Callout.orgMock(String name)`                  | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                           |
+| `Callout.send(Endpoint endpoint)`               | `Object`                 | Sends the endpoint without input. See [Send & Response](/guide/send).        |
+| `Callout.send(Endpoint endpoint, Object input)` | `Object`                 | Sends the endpoint with input. See [Send & Response](/guide/send).           |
 
 ## Interfaces You Implement
 
@@ -29,12 +29,12 @@ public interface Api {
 }
 ```
 
-### Callout.Item
+### Callout.Endpoint
 
-One endpoint. See [Callout Item](/guide/item).
+One endpoint. See [Endpoint](/guide/endpoint).
 
 ```apex
-public interface Item {
+public interface Endpoint {
     EndpointConfig config();
     Api api();
 }

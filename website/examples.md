@@ -4,10 +4,10 @@ The repository ships a full facade for a public test API, the [DevToolbox Fake A
 
 ## GET Without Input
 
-The item has no adapter, and the facade sends it without input:
+The endpoint has no adapter, and the facade sends it without input:
 
 ```apex
-public with sharing class FakeApiGetPosts implements Callout.Item {
+public with sharing class FakeApiGetPosts implements Callout.Endpoint {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Get Posts')
@@ -70,7 +70,7 @@ FakeApiGetPost.Response post = FakeApiCallout.getPost(1); // GET callout:FakeApi
 The `Request` class collects the filters, and `adapt()` maps them to query parameters. `null` filters are skipped:
 
 ```apex
-public with sharing class FakeApiSearchPosts implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callout.RequestAdapter {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .getOn('/posts')
@@ -129,7 +129,7 @@ public Callout.Params adapt(Object postId) {
 The `Request` class is the body. It is serialized with `JSON.serialize()`:
 
 ```apex
-public with sharing class FakeApiCreatePost implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout.RequestAdapter {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .postOn('/posts')
@@ -179,7 +179,7 @@ This `adapt()` does what `Callout.send()` does without an adapter: the input bec
 One `Request` carries the Id for the path and the fields for the body. `transient` keeps the Id out of the JSON, and `JSON.serialize(request, true)` leaves out the fields the caller did not set:
 
 ```apex
-public with sharing class FakeApiUpdateUser implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout.RequestAdapter {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .putOn('/users/{userId}')
@@ -223,7 +223,7 @@ FakeApiCallout.updateUser(request);
 ## DELETE with Org Mocks
 
 ```apex
-public with sharing class FakeApiDeletePost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
+public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .deleteOn('/posts/{postId}')

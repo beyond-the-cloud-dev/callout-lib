@@ -1,6 +1,6 @@
 # Endpoint Config
 
-The endpoint config describes the request of one endpoint. `config()` of a [callout item](/guide/item) builds it with `Callout.EndpointConfig`:
+The endpoint config describes the request of one endpoint. `config()` of an [endpoint](/guide/endpoint) builds it with `Callout.EndpointConfig`:
 
 ```apex
 public Callout.EndpointConfig config() {

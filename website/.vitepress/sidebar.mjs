@@ -22,7 +22,7 @@ export const sidebar = [
     collapsed: false,
     items: [
       { text: "API", link: "/guide/api" },
-      { text: "Callout Item", link: "/guide/item" },
+      { text: "Endpoint", link: "/guide/endpoint" },
       { text: "Endpoint Config", link: "/guide/endpoint-config" },
       { text: "Request Params", link: "/guide/params" },
       { text: "Send & Response", link: "/guide/send" },

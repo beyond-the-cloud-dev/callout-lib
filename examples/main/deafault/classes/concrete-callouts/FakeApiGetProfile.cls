@@ -1,4 +1,4 @@
-public with sharing class FakeApiGetProfile implements Callout.Item {
+public with sharing class FakeApiGetProfile implements Callout.Endpoint {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Get Profile')

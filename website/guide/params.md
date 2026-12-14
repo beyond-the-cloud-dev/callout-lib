@@ -4,7 +4,7 @@ Request params carry the caller's input into the request: values for path placeh
 
 ## Without an Adapter
 
-When the item does not implement `Callout.RequestAdapter`, the input of `Callout.send()` becomes the request body:
+When the endpoint does not implement `Callout.RequestAdapter`, the input of `Callout.send()` becomes the request body:
 
 ```apex
 public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
@@ -12,7 +12,7 @@ public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request re
 }
 ```
 
-`Callout.send(item)` without input sends no body.
+`Callout.send(endpoint)` without input sends no body.
 
 ## With an Adapter
 
@@ -25,7 +25,7 @@ public interface RequestAdapter {
 ```
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter {
     // config() and api()
 
     public Callout.Params adapt(Object postId) {

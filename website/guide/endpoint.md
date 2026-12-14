@@ -1,9 +1,9 @@
-# Callout Item
+# Endpoint
 
-A callout item is one endpoint of an external system, in a class of its own: `FakeApiGetPost`, `FakeApiCreatePost`, `SapCreateUser`. The class describes the request and holds the types that only this endpoint uses.
+An endpoint is one method and path of an external system, such as `GET /posts/{postId}`, in a class of its own: `FakeApiGetPost`, `FakeApiCreatePost`, `SapCreateUser`. The class describes the request and holds the types that only this endpoint uses.
 
 ```apex
-public interface Item {
+public interface Endpoint {
     EndpointConfig config();
     Api api();
 }
@@ -17,7 +17,7 @@ public interface Item {
 ## Example
 
 ```apex
-public with sharing class FakeApiGetPosts implements Callout.Item {
+public with sharing class FakeApiGetPosts implements Callout.Endpoint {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Get Posts')
@@ -51,7 +51,7 @@ public with sharing class FakeApiGetPosts implements Callout.Item {
 
 ## Optional Interfaces
 
-An item can implement two more interfaces:
+An endpoint can implement two more interfaces:
 
 | Interface                | Method                       | Purpose                                                                               |
 | ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ An item can implement two more interfaces:
 | `Callout.OrgMockable`    | `List<OrgMock> orgMocks()`   | Org mocks for scratch orgs. See [Org Mocks](/guide/org-mocks).                        |
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
     // ...
 }
 ```

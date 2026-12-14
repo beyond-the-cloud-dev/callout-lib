@@ -18,10 +18,10 @@ See [API](/guide/api).
 
 ## 2. Create the Endpoint
 
-The endpoint is a small class that implements `Callout.Item`. It describes the request in `config()` and names its facade in `api()`. The response type is an inner class:
+The endpoint is a small class that implements `Callout.Endpoint`. It describes the request in `config()` and names its facade in `api()`. The response type is an inner class:
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .getOn('/posts/{postId}')
@@ -48,7 +48,7 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
 }
 ```
 
-`adapt()` comes from `Callout.RequestAdapter`. It puts the caller's input, the post Id, into the `{postId}` placeholder. See [Callout Item](/guide/item), [Endpoint Config](/guide/endpoint-config) and [Request Params](/guide/params).
+`adapt()` comes from `Callout.RequestAdapter`. It puts the caller's input, the post Id, into the `{postId}` placeholder. See [Endpoint](/guide/endpoint), [Endpoint Config](/guide/endpoint-config) and [Request Params](/guide/params).
 
 ## 3. Add a Facade Method
 
@@ -87,7 +87,7 @@ with a 20-second timeout, and deserializes the response body into `FakeApiGetPos
 When the scratch org cannot reach the API, implement `Callout.OrgMockable` and mark one org mock as the default:
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
     // config(), api() and adapt() as above
 
     public List<Callout.OrgMock> orgMocks() {

@@ -1,4 +1,4 @@
-public with sharing class FakeApiCreateProduct implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiCreateProduct implements Callout.Endpoint, Callout.RequestAdapter {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Create Product')

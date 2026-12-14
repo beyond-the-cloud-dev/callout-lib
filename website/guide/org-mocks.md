@@ -8,7 +8,7 @@ Org mocks answer in scratch orgs, for people clicking through the app. They neve
 
 ## Declare Org Mocks
 
-Implement `Callout.OrgMockable` on the [callout item](/guide/item) and return the org mocks from `orgMocks()`:
+Implement `Callout.OrgMockable` on the [endpoint](/guide/endpoint) and return the org mocks from `orgMocks()`:
 
 ```apex
 public interface OrgMockable {
@@ -17,7 +17,7 @@ public interface OrgMockable {
 ```
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
     // config(), api() and adapt()
 
     public List<Callout.OrgMock> orgMocks() {
@@ -47,7 +47,7 @@ The default org mock answers instead of the real callout when all of these are t
 
 1. The org is a scratch org: `Organization.IsSandbox` is `true` and `Organization.TrialExpirationDate` is set.
 2. The code does not run in an Apex test.
-3. The item implements `Callout.OrgMockable`, and one of its org mocks is marked with `asDefault()`.
+3. The endpoint implements `Callout.OrgMockable`, and one of its org mocks is marked with `asDefault()`.
 
 Otherwise the real callout is made. When several org mocks are marked as default, the first one in the list answers.
 

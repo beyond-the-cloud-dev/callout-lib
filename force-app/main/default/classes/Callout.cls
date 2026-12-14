@@ -5,7 +5,7 @@
  * v0.1.0
  **/
 public abstract without sharing class Callout {
-    public interface Item {
+    public interface Endpoint {
         EndpointConfig config(); // maybe optional? maybe another interface?
         Api api(); // required
     }
@@ -68,7 +68,7 @@ public abstract without sharing class Callout {
     }
 
     public interface Result {
-        Item item();
+        Endpoint endpoint();
         HttpRequest request();
         HttpResponse response(); // null when the callout threw
         Exception exception(); // null unless the callout threw
@@ -98,18 +98,18 @@ public abstract without sharing class Callout {
         }
     }
 
-    public static Object send(Item item) {
-        return send(item, null);
+    public static Object send(Endpoint endpoint) {
+        return send(endpoint, null);
     }
 
-    public static Object send(Item item, Object input) { // it shoudn't be public
+    public static Object send(Endpoint endpoint, Object input) { // it shoudn't be public
         HttpRequest request = new HttpRequest();
 
-        CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) item.config();
-        CalloutApiConfig apiConfig = (CalloutApiConfig) item.api().config();
+        CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
+        CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
 
-        RequestParams params = (RequestParams) (item instanceof RequestAdapter
-            ? ((RequestAdapter) item).adapt(input)
+        RequestParams params = (RequestParams) (endpoint instanceof RequestAdapter
+            ? ((RequestAdapter) endpoint).adapt(input)
             : params().body(input));
 
         String path = endpointConfig.pathValue;
@@ -147,7 +147,7 @@ public abstract without sharing class Callout {
             // handle response type if needed
         }
 
-        OrgMockResponse activeOrgMock = activeOrgMock(item);
+        OrgMockResponse activeOrgMock = activeOrgMock(endpoint);
         HttpResponse response;
         if (activeOrgMock != null) {
             response = activeOrgMock.respond();
@@ -156,22 +156,22 @@ public abstract without sharing class Callout {
                 Http http = new Http();
                 response = http.send(request);
             } catch (Exception e) {
-                log(new CalloutResult(item, request, null, e));
+                log(new CalloutResult(endpoint, request, null, e));
                 throw e;
             }
             if (response.getStatusCode() >= 400) {
-                log(new CalloutResult(item, request, response, null));
+                log(new CalloutResult(endpoint, request, response, null));
             }
         }
 
         return JSON.deserialize(response.getBody(), endpointConfig.responseTypeValue);
     }
 
-    private static OrgMockResponse activeOrgMock(Item item) {
-        if (!isScratchOrg || Test.isRunningTest() || !(item instanceof OrgMockable)) {
+    private static OrgMockResponse activeOrgMock(Endpoint endpoint) {
+        if (!isScratchOrg || Test.isRunningTest() || !(endpoint instanceof OrgMockable)) {
             return null;
         }
-        for (OrgMock orgMock : ((OrgMockable) item).orgMocks()) {
+        for (OrgMock orgMock : ((OrgMockable) endpoint).orgMocks()) {
             OrgMockResponse orgMockResponse = (OrgMockResponse) orgMock;
             if (orgMockResponse.isDefault) {
                 return orgMockResponse;
@@ -224,9 +224,9 @@ public abstract without sharing class Callout {
     }
 
     public class Mock { // unit tests only, HttpMock is a test class
-        public HttpMock.HttpStubbing when(System.Type itemType) {
-            Item item = (Item) itemType.newInstance();
-            CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) item.config();
+        public HttpMock.HttpStubbing when(System.Type endpointType) {
+            Endpoint endpoint = (Endpoint) endpointType.newInstance();
+            CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
             String path = endpointConfig.pathValue.substringBefore('{'); // HttpMock matches by contains, so /posts/{postId} becomes /posts/
 
             HttpMock mock = new HttpMock();
@@ -449,20 +449,20 @@ public abstract without sharing class Callout {
     }
 
     private class CalloutResult implements Result {
-        private Item itemValue;
+        private Endpoint endpointValue;
         private HttpRequest requestValue;
         private HttpResponse responseValue;
         private Exception error;
 
-        public CalloutResult(Item item, HttpRequest request, HttpResponse response, Exception error) {
-            this.itemValue = item;
+        public CalloutResult(Endpoint endpoint, HttpRequest request, HttpResponse response, Exception error) {
+            this.endpointValue = endpoint;
             this.requestValue = request;
             this.responseValue = response;
             this.error = error;
         }
 
-        public Item item() {
-            return this.itemValue;
+        public Endpoint endpoint() {
+            return this.endpointValue;
         }
 
         public HttpRequest request() {

@@ -1,4 +1,4 @@
-public with sharing class FakeApiCreateTodo implements Callout.Item, Callout.RequestAdapter {
+public with sharing class FakeApiCreateTodo implements Callout.Endpoint, Callout.RequestAdapter {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Create Todo')

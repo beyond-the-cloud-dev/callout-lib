@@ -1,4 +1,4 @@
-public with sharing class FakeApiCreatePost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
+public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout.RequestAdapter, Callout.OrgMockable {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .description('Fake API Create Post')

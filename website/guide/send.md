@@ -3,14 +3,14 @@
 `Callout.send()` builds the request of an endpoint, sends it and returns the deserialized response body.
 
 ```apex
-public static Object send(Item item);
-public static Object send(Item item, Object input);
+public static Object send(Endpoint endpoint);
+public static Object send(Endpoint endpoint, Object input);
 ```
 
-| Parameter | Description                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `item`    | The endpoint, a [callout item](/guide/item).                                                                                      |
-| `input`   | Passed to `adapt()` when the item is a `Callout.RequestAdapter`; otherwise sent as the body. See [Request Params](/guide/params). |
+| Parameter  | Description                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoint` | The [endpoint](/guide/endpoint) to send.                                                                                              |
+| `input`    | Passed to `adapt()` when the endpoint is a `Callout.RequestAdapter`; otherwise sent as the body. See [Request Params](/guide/params). |
 
 Call it from a [facade method](/guide/api#facade-methods) and cast the result there:
 
@@ -32,7 +32,7 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 | Compression        | gzip, when the endpoint config is `compressed()`                                                                     |
 | Client certificate | The certificate named by `clientCertificateName()`, when set                                                         |
 
-The request goes out with `new Http().send(request)`. In a scratch org, when the item has a default [org mock](/guide/org-mocks), the org mock answers instead and nothing is sent.
+The request goes out with `new Http().send(request)`. In a scratch org, when the endpoint has a default [org mock](/guide/org-mocks), the org mock answers instead and nothing is sent.
 
 ## The Response
 
@@ -62,5 +62,5 @@ public class Response {
 
 ## Limits
 
-- **One SOQL query per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and caches the answer. The query runs in every org and in Apex tests, also for items without org mocks.
+- **One SOQL query per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and caches the answer. The query runs in every org and in Apex tests, also for endpoints without org mocks.
 - **Salesforce callout limits apply.** At most 100 callouts per transaction and 120 seconds of total callout time, and no callout after uncommitted DML in the same transaction.
