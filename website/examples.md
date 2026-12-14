@@ -4,7 +4,7 @@ The repository ships a full facade for a public test API, the [DevToolbox Fake A
 
 ## GET Without Input
 
-The endpoint has no adapter, and the facade sends it without input:
+The endpoint takes no input, so it implements only `Callout.Endpoint`:
 
 ```apex
 public with sharing class FakeApiGetPosts implements Callout.Endpoint {
@@ -126,10 +126,10 @@ public Callout.Params params(Object postId) {
 
 ## POST with a Body
 
-The `Request` class is the body. It is serialized with `JSON.serialize()`:
+The `Request` class is the body. The endpoint does not implement `Callout.Parameterized`, so `Callout.send()` sends the input as the body, serialized with `JSON.serialize()`:
 
 ```apex
-public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class FakeApiCreatePost implements Callout.Endpoint {
     public Callout.EndpointConfig config() {
         return Callout.EndpointConfig
             .postOn('/posts')
@@ -140,10 +140,6 @@ public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout
 
     public Callout.Api api() {
         return new FakeApiCallout();
-    }
-
-    public Callout.Params params(Object request) {
-        return Callout.params().body(request);
     }
 
     public class Request {
@@ -171,8 +167,6 @@ request.author = 'Beyond The Cloud';
 
 FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
 ```
-
-This `params()` does what `Callout.send()` does without an adapter: the input becomes the body.
 
 ## PUT with a Path Parameter and a Body
 

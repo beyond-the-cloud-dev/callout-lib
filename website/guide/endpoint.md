@@ -53,10 +53,10 @@ public with sharing class FakeApiGetPosts implements Callout.Endpoint {
 
 An endpoint can implement two more interfaces:
 
-| Interface                | Method                       | Purpose                                                                               |
-| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------- |
+| Interface               | Method                        | Purpose                                                                               |
+| ----------------------- | ----------------------------- | ------------------------------------------------------------------------------------- |
 | `Callout.Parameterized` | `Params params(Object input)` | Maps the caller's input to path, query and body. See [Request Params](/guide/params). |
-| `Callout.OrgMockable`    | `List<OrgMock> orgMocks()`   | Org mocks for scratch orgs. See [Org Mocks](/guide/org-mocks).                        |
+| `Callout.OrgMockable`   | `List<OrgMock> orgMocks()`    | Org mocks for scratch orgs. See [Org Mocks](/guide/org-mocks).                        |
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {

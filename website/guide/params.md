@@ -2,7 +2,7 @@
 
 Request params carry the caller's input into the request: values for path placeholders, query parameters and the body.
 
-## Without an Adapter
+## Input as the Body
 
 When the endpoint does not implement `Callout.Parameterized`, the input of `Callout.send()` becomes the request body:
 
@@ -14,9 +14,9 @@ public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request re
 
 `Callout.send(endpoint)` without input sends no body.
 
-## With an Adapter
+## Parameterized Endpoints
 
-`Callout.Parameterized` maps the input to params. `params()` receives the input of `Callout.send()` and returns `Callout.params()`:
+An endpoint that implements `Callout.Parameterized` builds the params itself. Its `params(Object input)` method receives the input of `Callout.send()` and returns the params built with `Callout.params()`:
 
 ```apex
 public interface Parameterized {
@@ -89,14 +89,10 @@ FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 
 `body(Object body)` sets the request body:
 
-```apex
-public Callout.Params params(Object request) {
-    return Callout.params().body(request);
-}
-```
-
 - A `String` is sent as it is.
 - Any other value is serialized with `JSON.serialize()`, `null` fields included.
+
+When the input is only the body, skip `Callout.Parameterized`: the input [becomes the body](#input-as-the-body) by the same rules. Call `body()` when the input also fills the path or the query.
 
 To control the JSON, serialize it yourself and pass the string. `FakeApiUpdateUser` takes the user Id for the path and the other fields for the body from one `Request`:
 

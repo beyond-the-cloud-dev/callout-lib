@@ -14,8 +14,14 @@ public abstract without sharing class Callout {
         Api api();
     }
 
-    public interface Parameterized { // optional, without it the input is the body
+    public interface Parameterized {
         Params params(Object input);
+    }
+
+    public interface Params {
+        Params path(String name, Object value);
+        Params query(String name, Object value);
+        Params body(Object body);
     }
 
     public interface OrgMockable { // optional, the scenario marked asDefault() answers in scratch orgs
@@ -51,11 +57,6 @@ public abstract without sharing class Callout {
         EndpointConfig requestType(System.Type type);
     }
     
-    public interface Params {
-        Params path(String name, Object value);
-        Params query(String name, Object value);
-        Params body(Object body);
-    }
 
     public interface ApiConfig {
         ApiConfig description(String text);

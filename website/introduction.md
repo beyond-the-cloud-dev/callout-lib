@@ -17,12 +17,12 @@ Callout Lib is under development and not ready for production use. The API is no
 
 ## The Building Blocks
 
-| Interface                | Role                                                                           | Required | Example                     |
-| ------------------------ | ------------------------------------------------------------------------------ | -------- | --------------------------- |
-| `Callout.Api`            | The facade of one external system. Returns the API config its endpoints share. | Yes      | `FakeApiCallout`            |
-| `Callout.Endpoint`       | One endpoint: method, path, headers, timeout and response type.                | Yes      | `FakeApiGetPost`            |
-| `Callout.Parameterized` | Maps the caller's input to path placeholders, query parameters and the body.   | No       | `FakeApiGetPost.params()`    |
-| `Callout.OrgMockable`    | Org mocks that answer in scratch orgs.                                         | No       | `FakeApiGetPost.orgMocks()` |
+| Interface               | Role                                                                           | Required | Example                     |
+| ----------------------- | ------------------------------------------------------------------------------ | -------- | --------------------------- |
+| `Callout.Api`           | The facade of one external system. Returns the API config its endpoints share. | Yes      | `FakeApiCallout`            |
+| `Callout.Endpoint`      | One endpoint: method, path, headers, timeout and response type.                | Yes      | `FakeApiGetPost`            |
+| `Callout.Parameterized` | Maps the caller's input to path placeholders, query parameters and the body.   | No       | `FakeApiGetPost.params()`   |
+| `Callout.OrgMockable`   | Org mocks that answer in scratch orgs.                                         | No       | `FakeApiGetPost.orgMocks()` |
 
 A call passes through all of them:
 
