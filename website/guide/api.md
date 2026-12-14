@@ -1,9 +1,9 @@
-# Orchestrator
+# API
 
-The orchestrator is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the API config that all endpoints of the system share, and its static methods are the only way the rest of the code calls the system.
+The API is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the API config that all endpoints of the system share, and its static methods are the only way the rest of the code calls the system.
 
 ```apex
-public interface Orchestrator {
+public interface Api {
     ApiConfig config();
 }
 ```
@@ -11,14 +11,14 @@ public interface Orchestrator {
 ## Create a Facade
 
 ```apex
-public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 }
 ```
 
-`Callout.send()` needs only the `Callout.Orchestrator` interface. The examples also extend the abstract `Callout` class, which marks the class as a facade.
+`Callout.send()` needs only the `Callout.Api` interface. The examples also extend the abstract `Callout` class, which marks the class as a facade.
 
 ## Named Credential
 
@@ -35,7 +35,7 @@ With `Callout.namedCredential('FakeApi')` and an endpoint on `/posts/{postId}`, 
 Give the facade one static method per endpoint. The method sends the endpoint and casts the result, so callers get a typed response and never see `Callout.send()`:
 
 ```apex
-public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }

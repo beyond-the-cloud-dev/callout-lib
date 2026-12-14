@@ -8,7 +8,7 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
             .responseType(FakeApiGetPost.Response.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 

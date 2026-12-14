@@ -42,7 +42,7 @@ FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
 ## Facade
 
 ```apex
-public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
@@ -69,7 +69,7 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
             .responseType(FakeApiGetPost.Response.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 
@@ -92,7 +92,7 @@ Scratch orgs are rarely connected to external systems. The org mock marked `asDe
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
-    // config(), partOfOrchestrator() and adapt()
+    // config(), api() and adapt()
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{

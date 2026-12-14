@@ -26,7 +26,7 @@ public interface RequestAdapter {
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
-    // config() and partOfOrchestrator()
+    // config() and api()
 
     public Callout.Params adapt(Object postId) {
         return Callout.params().path('postId', postId);

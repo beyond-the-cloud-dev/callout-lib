@@ -7,10 +7,10 @@
 public abstract without sharing class Callout {
     public interface Item {
         EndpointConfig config(); // maybe optional? maybe another interface?
-        Orchestrator partOfOrchestrator(); // required
+        Api api(); // required
     }
 
-    public interface Orchestrator {
+    public interface Api {
         ApiConfig config(); // required
     }
 
@@ -106,7 +106,7 @@ public abstract without sharing class Callout {
         HttpRequest request = new HttpRequest();
 
         CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) item.config();
-        CalloutApiConfig apiConfig = (CalloutApiConfig) item.partOfOrchestrator().config();
+        CalloutApiConfig apiConfig = (CalloutApiConfig) item.api().config();
 
         RequestParams params = (RequestParams) (item instanceof RequestAdapter
             ? ((RequestAdapter) item).adapt(input)

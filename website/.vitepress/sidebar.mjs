@@ -21,7 +21,7 @@ export const sidebar = [
     text: "Guide",
     collapsed: false,
     items: [
-      { text: "Orchestrator", link: "/guide/orchestrator" },
+      { text: "API", link: "/guide/api" },
       { text: "Callout Item", link: "/guide/item" },
       { text: "Endpoint Config", link: "/guide/endpoint-config" },
       { text: "Request Params", link: "/guide/params" },

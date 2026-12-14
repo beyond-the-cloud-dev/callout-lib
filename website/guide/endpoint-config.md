@@ -16,7 +16,7 @@ public Callout.EndpointConfig config() {
 
 `Callout.EndpointConfig` returns a new endpoint config on every access. The methods can be chained in any order.
 
-What every endpoint of the facade shares, such as the Named Credential, goes in the [API config](/guide/orchestrator#api-config).
+What every endpoint of the facade shares, such as the Named Credential, goes in the [API config](/guide/api#api-config).
 
 ## Method and Path
 

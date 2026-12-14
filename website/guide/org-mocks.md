@@ -18,7 +18,7 @@ public interface OrgMockable {
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
-    // config(), partOfOrchestrator() and adapt()
+    // config(), api() and adapt()
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{

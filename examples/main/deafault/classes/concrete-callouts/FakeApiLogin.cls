@@ -9,7 +9,7 @@ public with sharing class FakeApiLogin implements Callout.Item, Callout.RequestA
             .requestType(FakeApiLogin.Request.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 

@@ -10,8 +10,8 @@ The first version is under development. The API can still change before it is re
 
 **Features**
 
-- **Facades** — `Callout.Orchestrator` and `Callout.namedCredential()`: one facade per external system names the Named Credential its endpoints send through. See [Orchestrator](/guide/orchestrator).
-- **One class per endpoint** — `Callout.Item`: each endpoint describes its request in `config()` and names its facade in `partOfOrchestrator()`. See [Callout Item](/guide/item).
+- **Facades** — `Callout.Api` and `Callout.namedCredential()`: one facade per external system names the Named Credential its endpoints send through. See [API](/guide/api).
+- **One class per endpoint** — `Callout.Item`: each endpoint describes its request in `config()` and names its facade in `api()`. See [Callout Item](/guide/item).
 - **Endpoint config** — `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, with path placeholders, headers, timeout, gzip compression, client certificate and response type per endpoint. See [Endpoint Config](/guide/endpoint-config).
 - **Request params** — `Callout.RequestAdapter` and `Callout.params()`: map the caller's input to path placeholders, query parameters and the body. Values are URL-encoded and `null` query values are skipped. See [Request Params](/guide/params).
 - **Typed responses** — the response body is deserialized into the endpoint's response type. See [Send & Response](/guide/send).

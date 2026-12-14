@@ -17,7 +17,7 @@ public with sharing class FakeApiGetPosts implements Callout.Item {
             .responseType(FakeApiGetPosts.Response.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 
@@ -78,7 +78,7 @@ public with sharing class FakeApiSearchPosts implements Callout.Item, Callout.Re
             .responseType(FakeApiSearchPosts.Response.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 
@@ -138,7 +138,7 @@ public with sharing class FakeApiCreatePost implements Callout.Item, Callout.Req
             .requestType(FakeApiCreatePost.Request.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 
@@ -188,7 +188,7 @@ public with sharing class FakeApiUpdateUser implements Callout.Item, Callout.Req
             .requestType(FakeApiUpdateUser.Request.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 
@@ -231,7 +231,7 @@ public with sharing class FakeApiDeletePost implements Callout.Item, Callout.Req
             .responseType(FakeApiDeletePost.Response.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 

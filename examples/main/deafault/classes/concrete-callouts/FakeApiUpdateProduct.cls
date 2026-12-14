@@ -9,7 +9,7 @@ public with sharing class FakeApiUpdateProduct implements Callout.Item, Callout.
             .requestType(FakeApiUpdateProduct.Request.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 

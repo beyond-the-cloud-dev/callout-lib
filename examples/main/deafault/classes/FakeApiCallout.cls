@@ -1,4 +1,4 @@
-public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }

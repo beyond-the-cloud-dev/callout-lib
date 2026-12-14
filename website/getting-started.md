@@ -4,21 +4,21 @@ This guide builds one endpoint end to end: `GET /posts/{postId}` of a public tes
 
 ## 1. Create the Facade
 
-The facade is the single entry point to the external system. It implements `Callout.Orchestrator` and names the Named Credential:
+The facade is the single entry point to the external system. It implements `Callout.Api` and names the Named Credential:
 
 ```apex
-public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
 }
 ```
 
-See [Orchestrator](/guide/orchestrator).
+See [API](/guide/api).
 
 ## 2. Create the Endpoint
 
-The endpoint is a small class that implements `Callout.Item`. It describes the request in `config()` and names its facade in `partOfOrchestrator()`. The response type is an inner class:
+The endpoint is a small class that implements `Callout.Item`. It describes the request in `config()` and names its facade in `api()`. The response type is an inner class:
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter {
@@ -31,7 +31,7 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
             .responseType(FakeApiGetPost.Response.class);
     }
 
-    public Callout.Orchestrator partOfOrchestrator() {
+    public Callout.Api api() {
         return new FakeApiCallout();
     }
 
@@ -55,7 +55,7 @@ public with sharing class FakeApiGetPost implements Callout.Item, Callout.Reques
 `Callout.send()` returns `Object`. A static method on the facade does the cast once, so callers get a typed response:
 
 ```apex
-public with sharing class FakeApiCallout extends Callout implements Callout.Orchestrator {
+public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
         return Callout.namedCredential('FakeApi');
     }
@@ -88,7 +88,7 @@ When the scratch org cannot reach the API, implement `Callout.OrgMockable` and m
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Item, Callout.RequestAdapter, Callout.OrgMockable {
-    // config(), partOfOrchestrator() and adapt() as above
+    // config(), api() and adapt() as above
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
