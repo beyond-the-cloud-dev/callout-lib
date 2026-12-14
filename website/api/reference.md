@@ -100,6 +100,8 @@ Returned by `Callout.params()`.
 | `path(String name, Object value)`  | Fills the `{name}` placeholder of the path, URL-encoded.  |
 | `query(String name, Object value)` | Adds a query parameter, URL-encoded. Skips `null` values. |
 | `body(Object body)`                | Request body: a `String` as it is, anything else as JSON. |
+| `bodyAsBlob(Blob body)`            | Binary request body, sent with `setBodyAsBlob()`.         |
+| `bodyDocument(Dom.Document body)`  | XML request body, sent with `setBodyDocument()`.          |
 
 ### Callout.OrgMock
 

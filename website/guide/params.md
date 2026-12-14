@@ -112,6 +112,28 @@ public class Request {
 }
 ```
 
+### Binary and XML
+
+`bodyAsBlob(Blob body)` sends binary content, such as a file, through `HttpRequest.setBodyAsBlob()`. `bodyDocument(Dom.Document body)` sends an XML document through `HttpRequest.setBodyDocument()`. Set the matching `Content-Type` header in the [endpoint config](/guide/endpoint-config):
+
+```apex
+// Endpoint config: postOn('/files').header('Content-Type', 'application/pdf')
+public Callout.Params params(Object file) {
+    return Callout.params().bodyAsBlob((Blob) file);
+}
+```
+
+```apex
+// Endpoint config: postOn('/orders').header('Content-Type', 'application/xml')
+public Callout.Params params(Object order) {
+    return Callout.params().bodyDocument((Dom.Document) order);
+}
+```
+
+- Both need `Callout.Parameterized`. Without it, the input goes through `body()`.
+- A `Blob` passed to `body()` is sent as a JSON string of its base64 value, not as binary.
+- A request has one body. When `body()`, `bodyAsBlob()` or `bodyDocument()` is called more than once, the last call wins.
+
 ## Methods
 
 | Method                             | What it does                                               |
@@ -120,3 +142,5 @@ public class Request {
 | `path(String name, Object value)`  | Fills the `{name}` placeholder of the path, URL-encoded.   |
 | `query(String name, Object value)` | Adds a URL-encoded query parameter. Skips `null` values.   |
 | `body(Object body)`                | Sets the body: a `String` as it is, anything else as JSON. |
+| `bodyAsBlob(Blob body)`            | Sets a binary body.                                        |
+| `bodyDocument(Dom.Document body)`  | Sets an XML document as the body.                          |

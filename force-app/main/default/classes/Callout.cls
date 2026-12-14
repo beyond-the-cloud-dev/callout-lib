@@ -22,6 +22,8 @@ public abstract without sharing class Callout {
         Params path(String name, Object value);
         Params query(String name, Object value);
         Params body(Object body);
+        Params bodyAsBlob(Blob body);
+        Params bodyDocument(Dom.Document body);
     }
 
     public interface OrgMockable { // optional, the scenario marked asDefault() answers in scratch orgs
@@ -127,8 +129,12 @@ public abstract without sharing class Callout {
         request.setEndpoint('callout:' + apiConfig.namedCredential + path);
         request.setMethod(endpointConfig.method);
 
-        if (params.bodyValue != null) {
-            request.setBody(params.bodyValue instanceof String ? (String) params.bodyValue : JSON.serialize(params.bodyValue));
+        if (params.bodyValue instanceof Blob) {
+            request.setBodyAsBlob((Blob) params.bodyValue);
+        } else if (params.bodyValue instanceof Dom.Document) {
+            request.setBodyDocument((Dom.Document) params.bodyValue);
+        } else if (params.bodyValue != null) {
+            request.setBody((String) params.bodyValue);
         }
 
         for(String headerName : endpointConfig.headers.keySet()) {
@@ -346,6 +352,16 @@ public abstract without sharing class Callout {
         }
 
         public Params body(Object body) {
+            this.bodyValue = body == null || body instanceof String ? body : JSON.serialize(body);
+            return this;
+        }
+
+        public Params bodyAsBlob(Blob body) {
+            this.bodyValue = body;
+            return this;
+        }
+
+        public Params bodyDocument(Dom.Document body) {
             this.bodyValue = body;
             return this;
         }
