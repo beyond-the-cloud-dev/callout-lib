@@ -51,7 +51,7 @@ Callout.EndpointConfig
     .header('Accept', 'application/json');
 ```
 
-Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()` once per header; a second call with the same name replaces the value.
+Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()` once per header; a second call with the same name replaces the value. For a header that changes from call to call, use [`header()` of the request params](/guide/params#headers). It replaces the endpoint config header of the same name.
 
 ## Timeout
 

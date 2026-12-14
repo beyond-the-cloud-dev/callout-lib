@@ -95,13 +95,14 @@ Returned by `Callout.EndpointConfig`.
 
 Returned by `Callout.params()`.
 
-| Method                             | Description                                               |
-| ---------------------------------- | --------------------------------------------------------- |
-| `path(String name, Object value)`  | Fills the `{name}` placeholder of the path, URL-encoded.  |
-| `query(String name, Object value)` | Adds a query parameter, URL-encoded. Skips `null` values. |
-| `body(Object body)`                | Request body: a `String` as it is, anything else as JSON. |
-| `bodyAsBlob(Blob body)`            | Binary request body, sent with `setBodyAsBlob()`.         |
-| `bodyDocument(Dom.Document body)`  | XML request body, sent with `setBodyDocument()`.          |
+| Method                              | Description                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `path(String name, Object value)`   | Fills the `{name}` placeholder of the path, URL-encoded.                                                 |
+| `query(String name, Object value)`  | Adds a query parameter, URL-encoded. Skips `null` values.                                                |
+| `header(String name, String value)` | Request header for this call. Replaces the endpoint config header of the same name. Skips `null` values. |
+| `body(Object body)`                 | Request body: a `String` as it is, anything else as JSON.                                                |
+| `bodyAsBlob(Blob body)`             | Binary request body, sent with `setBodyAsBlob()`.                                                        |
+| `bodyDocument(Dom.Document body)`   | XML request body, sent with `setBodyDocument()`.                                                         |
 
 ### Callout.OrgMock
 

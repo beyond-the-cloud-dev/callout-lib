@@ -21,6 +21,7 @@ public abstract without sharing class Callout {
     public interface Params {
         Params path(String name, Object value);
         Params query(String name, Object value);
+        Params header(String name, String value);
         Params body(Object body);
         Params bodyAsBlob(Blob body);
         Params bodyDocument(Dom.Document body);
@@ -139,6 +140,9 @@ public abstract without sharing class Callout {
 
         for(String headerName : endpointConfig.headers.keySet()) {
             request.setHeader(headerName, endpointConfig.headers.get(headerName));
+        }
+        for (String headerName : params.headers.keySet()) {
+            request.setHeader(headerName, params.headers.get(headerName));
         }
         if(endpointConfig.timeoutValue != null) {
             request.setTimeout(endpointConfig.timeoutValue);
@@ -337,6 +341,7 @@ public abstract without sharing class Callout {
     private class RequestParams implements Params {
         private Map<String, Object> pathParams = new Map<String, Object>();
         private Map<String, Object> queryParams = new Map<String, Object>();
+        private Map<String, String> headers = new Map<String, String>();
         private Object bodyValue;
 
         public Params path(String name, Object value) {
@@ -347,6 +352,13 @@ public abstract without sharing class Callout {
         public Params query(String name, Object value) {
             if (value != null) {
                 this.queryParams.put(name, value);
+            }
+            return this;
+        }
+
+        public Params header(String name, String value) {
+            if (value != null) {
+                this.headers.put(name, value);
             }
             return this;
         }

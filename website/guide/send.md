@@ -22,15 +22,15 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 
 ## The Request
 
-| Part               | Source                                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Endpoint           | `callout:` + the Named Credential of the [facade](/guide/api) + the path with placeholders filled + the query string |
-| Method             | `getOn()`, `postOn()`, `putOn()`, `patchOn()` or `deleteOn()` of the [endpoint config](/guide/endpoint-config)       |
-| Body               | The body param: a `String` as it is, anything else as JSON. No body when it is `null`.                               |
-| Headers            | The headers of the endpoint config                                                                                   |
-| Timeout            | The timeout of the endpoint config, when set                                                                         |
-| Compression        | gzip, when the endpoint config is `compressed()`                                                                     |
-| Client certificate | The certificate named by `clientCertificateName()`, when set                                                         |
+| Part               | Source                                                                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint           | `callout:` + the Named Credential of the [facade](/guide/api) + the path with placeholders filled + the query string                                             |
+| Method             | `getOn()`, `postOn()`, `putOn()`, `patchOn()` or `deleteOn()` of the [endpoint config](/guide/endpoint-config)                                                   |
+| Body               | The body param: from `body()`, a `String` as it is and anything else as JSON; from `bodyAsBlob()`, binary; from `bodyDocument()`, XML. No body when none is set. |
+| Headers            | The headers of the endpoint config, then the headers of the [request params](/guide/params#headers), which replace those with the same name                      |
+| Timeout            | The timeout of the endpoint config, when set                                                                                                                     |
+| Compression        | gzip, when the endpoint config is `compressed()`                                                                                                                 |
+| Client certificate | The certificate named by `clientCertificateName()`, when set                                                                                                     |
 
 The request goes out with `new Http().send(request)`. In a scratch org, when the endpoint has a default [org mock](/guide/org-mocks), the org mock answers instead and nothing is sent.
 

@@ -1,6 +1,6 @@
 # Request Params
 
-Request params carry the caller's input into the request: values for path placeholders, query parameters and the body.
+Request params carry the caller's input into the request: values for path placeholders, query parameters, headers and the body.
 
 ## Input as the Body
 
@@ -85,6 +85,24 @@ FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 `EncodingUtil.urlEncode()` encodes a space as `+`. In a query string, servers read `+` as a space. In a path, most servers read it as a plus sign, so path values with spaces may not arrive as sent.
 :::
 
+## Headers
+
+`header(String name, String value)` sets a request header for this call. Use it for values that change from call to call, such as an ETag, an idempotency key or a correlation Id:
+
+```apex
+// Endpoint config: deleteOn('/posts/{postId}')
+public Callout.Params params(Object input) {
+    Request request = (Request) input;
+    return Callout.params()
+        .path('postId', request.postId)
+        .header('If-Match', request.etag); // delete only if the post has not changed since it was read
+}
+```
+
+- A `null` value is skipped, like a query parameter.
+- A header set here replaces the [endpoint config](/guide/endpoint-config#headers) header of the same name. Header names are case-sensitive in Apex: `content-type` does not replace `Content-Type`, and both are sent.
+- Headers that are the same on every call, such as `Content-Type`, belong in the endpoint config.
+
 ## Body
 
 `body(Object body)` sets the request body:
@@ -136,11 +154,12 @@ public Callout.Params params(Object order) {
 
 ## Methods
 
-| Method                             | What it does                                               |
-| ---------------------------------- | ---------------------------------------------------------- |
-| `Callout.params()`                 | Creates empty params.                                      |
-| `path(String name, Object value)`  | Fills the `{name}` placeholder of the path, URL-encoded.   |
-| `query(String name, Object value)` | Adds a URL-encoded query parameter. Skips `null` values.   |
-| `body(Object body)`                | Sets the body: a `String` as it is, anything else as JSON. |
-| `bodyAsBlob(Blob body)`            | Sets a binary body.                                        |
-| `bodyDocument(Dom.Document body)`  | Sets an XML document as the body.                          |
+| Method                              | What it does                                               |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `Callout.params()`                  | Creates empty params.                                      |
+| `path(String name, Object value)`   | Fills the `{name}` placeholder of the path, URL-encoded.   |
+| `query(String name, Object value)`  | Adds a URL-encoded query parameter. Skips `null` values.   |
+| `header(String name, String value)` | Sets a request header for this call. Skips `null` values.  |
+| `body(Object body)`                 | Sets the body: a `String` as it is, anything else as JSON. |
+| `bodyAsBlob(Blob body)`             | Sets a binary body.                                        |
+| `bodyDocument(Dom.Document body)`   | Sets an XML document as the body.                          |
