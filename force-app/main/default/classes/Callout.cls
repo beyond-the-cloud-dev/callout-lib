@@ -239,12 +239,14 @@ public abstract without sharing class Callout {
         if (!isScratchOrg || Test.isRunningTest() || !(endpoint instanceof OrgMockable)) {
             return null;
         }
+
         for (OrgMock orgMock : ((OrgMockable) endpoint).orgMocks()) {
             OrgMockResponse orgMockResponse = (OrgMockResponse) orgMock;
             if (orgMockResponse.isDefault) {
                 return orgMockResponse;
             }
         }
+        
         return null;
     }
 
@@ -494,13 +496,17 @@ public abstract without sharing class Callout {
             }
 
             HttpResponse response = new HttpResponse();
+
             response.setStatusCode(this.statusCode);
+
             if (this.body != null) {
                 response.setBody(this.body instanceof String ? (String) this.body : JSON.serialize(this.body));
             }
+
             for (String headerName : this.headers.keySet()) {
                 response.setHeader(headerName, this.headers.get(headerName));
             }
+            
             return response;
         }
     }
