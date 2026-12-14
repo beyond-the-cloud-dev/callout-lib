@@ -525,10 +525,10 @@ public abstract without sharing class Callout {
     }
 
     private class CalloutResult implements Result {
+        private Exception error;
         private Endpoint endpointValue;
         private HttpRequest requestValue;
         private HttpResponse responseValue;
-        private Exception error;
 
         public CalloutResult(Endpoint endpoint) {
             this.endpointValue = endpoint;
