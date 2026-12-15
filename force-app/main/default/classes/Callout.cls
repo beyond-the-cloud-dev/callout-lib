@@ -284,32 +284,31 @@ public abstract without sharing class Callout {
         calloutLogger?.log(result);
     }
 
-    private static Boolean isLoggerInitialized = false;
-
     private static Logger calloutLogger {
         get {
-            if (!isLoggerInitialized) {
-                String className = Callout.class.getName(); // 'Callout' or 'btcdev.Callout' when namespaced
-                String namespacePrefix = className.contains('.') ? className.substringBefore('.') : null;
-
-                List<ApexTypeImplementor> implementors = [
-                    SELECT ClassName, ClassNamespacePrefix
-                    FROM ApexTypeImplementor
-                    WHERE InterfaceName = 'Callout.Logger' AND InterfaceNamespacePrefix = :namespacePrefix AND IsConcrete = TRUE
-                    WITH SYSTEM_MODE
-                    LIMIT 1
-                ];
-
-                if (!implementors.isEmpty()) {
-                    Object loggerInstance = Type.forName(implementors[0].ClassNamespacePrefix, implementors[0].ClassName)?.newInstance();
-                    calloutLogger = loggerInstance instanceof Logger ? (Logger) loggerInstance : null;
-                }
-
-                isLoggerInitialized = true;
-            }
+            calloutLogger = calloutLogger ?? findLogger();
             return calloutLogger;
         }
         set;
+    }
+
+    private static Logger findLogger() {
+        String className = Callout.class.getName(); // 'Callout' or 'btcdev.Callout' when namespaced
+        String namespacePrefix = className.contains('.') ? className.substringBefore('.') : null;
+
+        List<ApexTypeImplementor> implementors = [
+            SELECT ClassName, ClassNamespacePrefix
+            FROM ApexTypeImplementor
+            WHERE InterfaceName = 'Callout.Logger' AND InterfaceNamespacePrefix = :namespacePrefix AND IsConcrete = TRUE
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+
+        if (implementors.isEmpty()) {
+            return null;
+        }
+
+        return (Logger) Type.forName(implementors[0].ClassNamespacePrefix, implementors[0].ClassName).newInstance();
     }
 
     public class Mock { // unit tests only, HttpMock is a test class
