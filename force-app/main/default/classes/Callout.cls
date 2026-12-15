@@ -127,7 +127,7 @@ public abstract without sharing class Callout {
 
     private static Logger calloutLogger {
         get {
-            calloutLogger = calloutLogger ?? findLogger();
+            calloutLogger = calloutLogger ?? new LoggerLoader().logger;
             return calloutLogger;
         }
         set;
@@ -294,23 +294,33 @@ public abstract without sharing class Callout {
         }
     }
 
-    private static Logger findLogger() {
-        String className = Callout.class.getName(); // 'Callout' or 'btcdev.Callout' when namespaced
-        String namespacePrefix = className.contains('.') ? className.substringBefore('.') : null;
+    private class LoggerLoader {
+        public Logger logger;
 
-        List<ApexTypeImplementor> implementors = [
-            SELECT ClassName, ClassNamespacePrefix
-            FROM ApexTypeImplementor
-            WHERE InterfaceName = 'Callout.Logger' AND InterfaceNamespacePrefix = :namespacePrefix AND IsConcrete = TRUE
-            WITH SYSTEM_MODE
-            LIMIT 1
-        ];
-
-        if (implementors.isEmpty()) {
-            return null;
+        public LoggerLoader() {
+            this.setLogger(this.queryImplementors());
         }
 
-        return (Logger) Type.forName(implementors[0].ClassNamespacePrefix, implementors[0].ClassName).newInstance();
+        private void setLogger(List<ApexTypeImplementor> implementors) {
+            if (implementors.isEmpty()) {
+                return;
+            }
+
+            this.logger = (Callout.Logger) Type.forName(implementors[0].ClassNamespacePrefix, implementors[0].ClassName).newInstance();
+        }
+
+        private List<ApexTypeImplementor> queryImplementors() {
+            String className = Callout.class.getName(); // 'Callout' or 'btcdev.Callout' when namespaced
+            String namespacePrefix = className.contains('.') ? className.substringBefore('.') : null;
+
+            return [
+                SELECT ClassName, ClassNamespacePrefix
+                FROM ApexTypeImplementor
+                WHERE InterfaceName = 'Callout.Logger' AND InterfaceNamespacePrefix = :namespacePrefix AND IsConcrete = TRUE
+                WITH SYSTEM_MODE
+                LIMIT 1
+            ];
+        }
     }
 
     public class Mock { // unit tests only, HttpMock is a test class
@@ -339,8 +349,6 @@ public abstract without sharing class Callout {
             }
         }
     }
-
-    // implementation
 
     private class CalloutEndpointConfig implements EndpointConfig {
         private String description;
