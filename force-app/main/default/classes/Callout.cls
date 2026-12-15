@@ -346,12 +346,12 @@ public abstract without sharing class Callout {
     }
 
     private class CalloutEndpointConfig implements EndpointConfig {
-        private Integer timeout;
-        private Boolean isCompressed = false;
         private String path;
         private String method;
         private String description;
         private String clientCertificateName;
+        private Integer timeout;
+        private Boolean isCompressed = false;
         private Map<String, String> headers = new Map<String, String>();
         private System.Type responseType;
         private System.Type requestType;
