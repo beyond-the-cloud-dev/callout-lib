@@ -117,6 +117,8 @@ public abstract without sharing class Callout {
 
     // Implementation
 
+    private static CurrentOrg currentOrg = new CurrentOrg();
+
     private class Dispatcher {
         private HttpRequest request = new HttpRequest();
 
@@ -192,7 +194,7 @@ public abstract without sharing class Callout {
 
         private void setHeaders(CalloutEndpointConfig endpointConfig, RequestParams params) {
             setHeaders(endpointConfig.headers);
-            setHeaders(params.headers); // last, so a per-call header replaces the endpoint header of the same name
+            setHeaders(params.headers);
         }
 
         private void setHeaders(Map<String, String> headers) {
@@ -236,7 +238,7 @@ public abstract without sharing class Callout {
     }
 
     private static OrgMockResponse activeOrgMock(Endpoint endpoint) {
-        if (!isScratchOrg || Test.isRunningTest() || !(endpoint instanceof OrgMockable)) {
+        if (currentOrg.orgType != OrgType.SCRATCH || Test.isRunningTest() || !(endpoint instanceof OrgMockable)) {
             return null;
         }
 
@@ -246,19 +248,36 @@ public abstract without sharing class Callout {
                 return orgMockResponse;
             }
         }
-        
+
         return null;
     }
 
-    private static Boolean isScratchOrg {
-        get {
-            if (isScratchOrg == null) {
-                Organization org = [SELECT IsSandbox, TrialExpirationDate FROM Organization LIMIT 1];
-                isScratchOrg = org.IsSandbox && org.TrialExpirationDate != null;
-            }
-            return isScratchOrg;
+    private enum OrgType {
+        SCRATCH,
+        SANDBOX,
+        PRODUCTION
+    }
+
+    private class CurrentOrg {
+        public OrgType orgType;
+
+        public CurrentOrg() {
+            this.setOrgType(this.queryOrganization());
         }
-        set;
+
+        private void setOrgType(Organization organization) {
+            if (organization.IsSandbox && organization.TrialExpirationDate != null) {
+                this.orgType = Callout.OrgType.SCRATCH;
+            } else if (organization.IsSandbox) {
+                this.orgType = Callout.OrgType.SANDBOX;
+            } else {
+                this.orgType = Callout.OrgType.PRODUCTION;
+            }
+        }
+
+        private Organization queryOrganization() {
+            return [SELECT IsSandbox, TrialExpirationDate FROM Organization LIMIT 1];
+        }
     }
 
     private static void log(Result result) {
@@ -506,7 +525,7 @@ public abstract without sharing class Callout {
             for (String headerName : this.headers.keySet()) {
                 response.setHeader(headerName, this.headers.get(headerName));
             }
-            
+
             return response;
         }
     }
