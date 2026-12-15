@@ -117,7 +117,27 @@ public abstract without sharing class Callout {
 
     // Implementation
 
-    private static CurrentOrg currentOrg = new CurrentOrg();
+    private static CurrentOrg currentOrg {
+        get {
+            currentOrg = currentOrg ?? new CurrentOrg();
+            return currentOrg;
+        }
+        set;
+    }
+
+    private static Logger calloutLogger {
+        get {
+            calloutLogger = calloutLogger ?? findLogger();
+            return calloutLogger;
+        }
+        set;
+    }
+
+    private enum OrgType {
+        SCRATCH,
+        SANDBOX,
+        PRODUCTION
+    }
 
     private class Dispatcher {
         private HttpRequest request = new HttpRequest();
@@ -225,12 +245,12 @@ public abstract without sharing class Callout {
             try {
                 response = new Http().send(this.request);
             } catch (Exception e) {
-                log(new CalloutResult(endpoint).request(this.request).exception(e));
+                calloutLogger?.log(new CalloutResult(endpoint).request(this.request).exception(e));
                 throw e;
             }
 
             if (response.getStatusCode() >= 400) {
-                log(new CalloutResult(endpoint).request(this.request).response(response));
+                calloutLogger?.log(new CalloutResult(endpoint).request(this.request).response(response));
             }
 
             return response;
@@ -250,12 +270,6 @@ public abstract without sharing class Callout {
         }
 
         return null;
-    }
-
-    private enum OrgType {
-        SCRATCH,
-        SANDBOX,
-        PRODUCTION
     }
 
     private class CurrentOrg {
@@ -278,18 +292,6 @@ public abstract without sharing class Callout {
         private Organization queryOrganization() {
             return [SELECT IsSandbox, TrialExpirationDate FROM Organization LIMIT 1];
         }
-    }
-
-    private static void log(Result result) {
-        calloutLogger?.log(result);
-    }
-
-    private static Logger calloutLogger {
-        get {
-            calloutLogger = calloutLogger ?? findLogger();
-            return calloutLogger;
-        }
-        set;
     }
 
     private static Logger findLogger() {
