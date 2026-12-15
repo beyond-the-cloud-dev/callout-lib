@@ -117,21 +117,8 @@ public abstract without sharing class Callout {
 
     // Implementation
 
-    private static CurrentOrg currentOrg {
-        get {
-            currentOrg = currentOrg ?? new CurrentOrg();
-            return currentOrg;
-        }
-        set;
-    }
-
-    private static Logger calloutLogger {
-        get {
-            calloutLogger = calloutLogger ?? new LoggerLoader().logger;
-            return calloutLogger;
-        }
-        set;
-    }
+    private static CurrentOrg currentOrg = new CurrentOrg();
+    private static LoggerLoader loggerLoader = new LoggerLoader();
 
     private enum OrgType {
         SCRATCH,
@@ -245,12 +232,12 @@ public abstract without sharing class Callout {
             try {
                 response = new Http().send(this.request);
             } catch (Exception e) {
-                calloutLogger?.log(new CalloutResult(endpoint).request(this.request).exception(e));
+                loggerLoader.logger?.log(new CalloutResult(endpoint).request(this.request).exception(e));
                 throw e;
             }
 
             if (response.getStatusCode() >= 400) {
-                calloutLogger?.log(new CalloutResult(endpoint).request(this.request).response(response));
+                loggerLoader.logger?.log(new CalloutResult(endpoint).request(this.request).response(response));
             }
 
             return response;
@@ -273,10 +260,14 @@ public abstract without sharing class Callout {
     }
 
     private class CurrentOrg {
-        public OrgType orgType;
-
-        public CurrentOrg() {
-            this.setOrgType(this.queryOrganization());
+        public OrgType orgType {
+            get {
+                if (orgType == null) {
+                    this.setOrgType(this.queryOrganization());
+                }
+                return orgType;
+            }
+            private set;
         }
 
         private void setOrgType(Organization organization) {
@@ -295,10 +286,14 @@ public abstract without sharing class Callout {
     }
 
     private class LoggerLoader {
-        public Logger logger;
-
-        public LoggerLoader() {
-            this.setLogger(this.queryImplementors());
+        public Logger logger {
+            get {
+                if (logger == null) {
+                    this.setLogger(this.queryImplementors());
+                }
+                return logger;
+            }
+            private set;
         }
 
         private void setLogger(List<ApexTypeImplementor> implementors) {
