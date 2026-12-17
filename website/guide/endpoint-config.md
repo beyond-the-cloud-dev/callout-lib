@@ -30,7 +30,7 @@ What every endpoint of the facade shares, such as the Named Credential, goes in 
 
 Every endpoint config needs one of them. When more than one is called, the last one wins.
 
-`HEAD` and `TRACE` are not available: their responses carry no body, and `Callout.send()` returns only the body of a successful response. See [Send & Response](/guide/send#the-response).
+`HEAD` and `TRACE` are not available.
 
 The path is relative to the URL of the Named Credential and starts with `/`. Placeholders in braces, such as `{postId}`, take their values from the [request params](/guide/params#path):
 
@@ -95,13 +95,13 @@ The response body is deserialized with `JSON.deserialize()` into the type of its
 
 | Method                                                      | Status codes                                                                                                                                                 |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `successResponseType(System.Type type)`                     | Below `400`. `Callout.send()` returns the body.                                                                                                              |
+| `successResponseType(System.Type type)`                     | Below `400`. [`body()`](/guide/send#the-response) returns it.                                                                                                |
 | `errorResponseType(System.Type type)`                       | `400` and above. The body comes with `Callout.ErrorResponseException`. Replaces the [error response type of the API config](/guide/api#error-response-type). |
 | `responseTypeForCode(Integer statusCode, System.Type type)` | The one status code. Replaces the success or error response type for it. Call it once per status code.                                                       |
 
-Every type is optional. Without a type, or with an empty body, the result is `null`, so an endpoint that answers without a body, such as `204 No Content`, needs no success response type. See [Send & Response](/guide/send#the-response).
+Every type is optional. Without a type, or with an empty body, `body()` returns `null`, so an endpoint that answers without a body, such as `204 No Content`, needs no success response type. `bodyAsMap()`, `bodyAsBlob()` and `httpResponse()` need no type at all. See [Send & Response](/guide/send#the-response).
 
-A success status code with a type of its own, such as `202 Accepted` with a job instead of the created record, returns that type from `Callout.send()`. A facade method that casts the result to the success response type fails on it, unless the two types share a parent class.
+A success status code with a type of its own, such as `202 Accepted` with a job instead of the created record, returns that type from `body()`. A facade method that casts the body to the success response type fails on it, unless the two types share a parent class. Check `httpResponse().getStatusCode()` before the cast to tell them apart.
 
 ## Logging
 
@@ -123,7 +123,7 @@ The setting replaces the [one of the API config](/guide/api#logging). Without ei
 Callout.EndpointConfig.postOn('/events').muteExceptions();
 ```
 
-`Callout.send()` returns `null` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. See [Mute Exceptions](/guide/send#mute-exceptions).
+`Callout.send()` returns an empty response instead of throwing `Callout.ErrorResponseException` or a `CalloutException`: all its methods return `null`. See [Mute Exceptions](/guide/send#mute-exceptions).
 
 ## Description and Request Type
 
@@ -155,6 +155,6 @@ Both describe the endpoint and are stored with the endpoint config. `Callout.sen
 | `logAll()`                                                  | Yes: every callout of the endpoint is logged                                    |
 | `logErrors()`                                               | Yes: errors of the endpoint are logged                                          |
 | `logNothing()`                                              | Yes: no callout of the endpoint is logged                                       |
-| `muteExceptions()`                                          | Yes: `Callout.send()` returns `null` instead of throwing                        |
+| `muteExceptions()`                                          | Yes: `Callout.send()` returns an empty response instead of throwing             |
 | `description(String description)`                           | Not yet                                                                         |
 | `requestType(System.Type type)`                             | Not yet                                                                         |

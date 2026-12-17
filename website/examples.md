@@ -36,7 +36,7 @@ public with sharing class FakeApiGetPosts implements Callout.Endpoint {
 ```apex
 // FakeApiCallout
 public static FakeApiGetPosts.Response getPosts() {
-    return (FakeApiGetPosts.Response) Callout.send(new FakeApiGetPosts());
+    return (FakeApiGetPosts.Response) Callout.send(new FakeApiGetPosts()).body();
 }
 ```
 

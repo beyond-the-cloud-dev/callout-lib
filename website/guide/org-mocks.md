@@ -87,7 +87,7 @@ Callout.orgMock('Created')
 Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out')).asDefault();
 ```
 
-`Callout.send()` throws the exception to the caller. A `CalloutException` returns `null` instead when the endpoint or its API [mutes exceptions](/guide/send#mute-exceptions).
+`Callout.send()` throws the exception to the caller. A `CalloutException` returns an empty response instead when the endpoint or its API [mutes exceptions](/guide/send#mute-exceptions).
 
 ## Methods
 
@@ -105,7 +105,7 @@ Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out'
 | `asDefault()`                       | Makes this org mock answer in scratch orgs.                |
 
 ::: info
-For a status code below `400`, `Callout.send()` returns only the response body, so the status code and headers of the org mock are not visible to the caller yet. For `400` and above, `Callout.ErrorResponseException` carries the whole response. See [Send & Response](/guide/send#the-response).
+The caller sees the status code and headers of the org mock as if they came from the external system: below `400` through `httpResponse()` of the `Callout.Response`, `400` and above through `response()` of `Callout.ErrorResponseException`. See [Send & Response](/guide/send#the-response).
 :::
 
 ## Unit Tests

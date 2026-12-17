@@ -48,11 +48,11 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Api 
     }
 
     public static FakeApiGetPost.Response getPost(Integer postId) {
-        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
     }
 
     public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
-        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request);
+        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request).body();
     }
 }
 ```

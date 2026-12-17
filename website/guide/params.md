@@ -8,7 +8,7 @@ When the endpoint does not implement `Callout.Parameterized`, the input of `Call
 
 ```apex
 public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
-    return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request);
+    return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request).body();
 }
 ```
 

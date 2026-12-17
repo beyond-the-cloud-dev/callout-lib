@@ -15,8 +15,8 @@ Every public type and method of the `Callout` class. Methods marked _not used ye
 | `Callout.Params`                                | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).              |
 | `Callout.orgMock(String name)`                  | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                           |
 | `Callout.mock(System.Type endpointType)`        | `HttpMock.HttpStubbing`  | Mocks the endpoint in tests. See [Unit Tests](/guide/org-mocks#unit-tests).  |
-| `Callout.send(Endpoint endpoint)`               | `Object`                 | Sends the endpoint without input. See [Send & Response](/guide/send).        |
-| `Callout.send(Endpoint endpoint, Object input)` | `Object`                 | Sends the endpoint with input. See [Send & Response](/guide/send).           |
+| `Callout.send(Endpoint endpoint)`               | `Callout.Response`       | Sends the endpoint without input. See [Send & Response](/guide/send).        |
+| `Callout.send(Endpoint endpoint, Object input)` | `Callout.Response`       | Sends the endpoint with input. See [Send & Response](/guide/send).           |
 
 ## Interfaces You Implement
 
@@ -80,48 +80,63 @@ public interface Logger {
 | `response()`  | `HttpResponse`: the response, or `null` when `Http.send()` threw. |
 | `exception()` | `Exception`: the exception `Http.send()` threw, or `null`.        |
 
+## Responses
+
+### Callout.Response
+
+Returned by `Callout.send()`. See [The Response](/guide/send#the-response).
+
+| Method           | Returns                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `body()`         | `Object`: the body deserialized into the response type of the status code, or `null` when the body is empty or no type is set.                          |
+| `bodyAsMap()`    | `Map<String, Object>`: the body deserialized with `JSON.deserializeUntyped()`, or `null` when the body is empty. A JSON array throws a `TypeException`. |
+| `bodyAsBlob()`   | `Blob`: the raw body.                                                                                                                                   |
+| `httpResponse()` | `HttpResponse`: the response, with the status code, the headers and the raw body.                                                                       |
+
+When the endpoint or its API [mutes exceptions](/guide/send#mute-exceptions), a failed callout returns a `Callout.Response` whose methods all return `null`.
+
 ## Builders
 
 ### Callout.ApiConfig
 
 Returned by `Callout.ApiConfig`.
 
-| Method                                | Description                                                                                                                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `namedCredential(String name)`        | The Named Credential every endpoint of the system sends through. Required.                                                                                                            |
-| `description(String text)`            | Describes the system. _Not used yet._                                                                                                                                                 |
-| `timeout(Integer timeout)`            | Default timeout for the system. _Not used yet._                                                                                                                                       |
-| `header(String name, String value)`   | Default header for the system. _Not used yet._                                                                                                                                        |
-| `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](/guide/api#error-response-type).                                                         |
-| `logAll()`                            | Logs every callout of the system. See [Logging](/guide/logging).                                                                                                                      |
-| `logErrors()`                         | Logs only errors: a status code of `400` and above, and an exception from `Http.send()`. The default.                                                                                 |
-| `logNothing()`                        | Logs no callout of the system.                                                                                                                                                        |
-| `muteExceptions()`                    | `Callout.send()` returns `null` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`, for every endpoint. See [Mute Exceptions](/guide/send#mute-exceptions). |
+| Method                                | Description                                                                                                                                                                                                |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `namedCredential(String name)`        | The Named Credential every endpoint of the system sends through. Required.                                                                                                                                 |
+| `description(String text)`            | Describes the system. _Not used yet._                                                                                                                                                                      |
+| `timeout(Integer timeout)`            | Default timeout for the system. _Not used yet._                                                                                                                                                            |
+| `header(String name, String value)`   | Default header for the system. _Not used yet._                                                                                                                                                             |
+| `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](/guide/api#error-response-type).                                                                              |
+| `logAll()`                            | Logs every callout of the system. See [Logging](/guide/logging).                                                                                                                                           |
+| `logErrors()`                         | Logs only errors: a status code of `400` and above, and an exception from `Http.send()`. The default.                                                                                                      |
+| `logNothing()`                        | Logs no callout of the system.                                                                                                                                                                             |
+| `muteExceptions()`                    | `Callout.send()` returns an empty `Callout.Response` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`, for every endpoint. See [Mute Exceptions](/guide/send#mute-exceptions). |
 
 ### Callout.EndpointConfig
 
 Returned by `Callout.EndpointConfig`.
 
-| Method                                                      | Description                                                                                                     |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `getOn(String path)`                                        | `GET` on the path.                                                                                              |
-| `postOn(String path)`                                       | `POST` on the path.                                                                                             |
-| `putOn(String path)`                                        | `PUT` on the path.                                                                                              |
-| `patchOn(String path)`                                      | `PATCH` on the path.                                                                                            |
-| `deleteOn(String path)`                                     | `DELETE` on the path.                                                                                           |
-| `header(String name, String value)`                         | Adds a request header. The same name replaces the value.                                                        |
-| `timeout(Integer timeout)`                                  | Request timeout in milliseconds.                                                                                |
-| `compressed()`                                              | Sends the request body in gzip format.                                                                          |
-| `clientCertificateName(String certificateName)`             | Unique name of the client certificate sent for authentication.                                                  |
-| `successResponseType(System.Type type)`                     | The type the body of a status code below `400` is deserialized into.                                            |
-| `errorResponseType(System.Type type)`                       | The type the body of a status code of `400` and above is deserialized into. Replaces the one of the API config. |
-| `responseTypeForCode(Integer statusCode, System.Type type)` | The type the body of one status code is deserialized into. Replaces the success or error response type.         |
-| `logAll()`                                                  | Logs every callout of the endpoint. Replaces the logging setting of the API config.                             |
-| `logErrors()`                                               | Logs only errors. Replaces the logging setting of the API config.                                               |
-| `logNothing()`                                              | Logs no callout of the endpoint. Replaces the logging setting of the API config.                                |
-| `muteExceptions()`                                          | `Callout.send()` returns `null` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`.   |
-| `description(String description)`                           | Describes the endpoint. _Not used yet._                                                                         |
-| `requestType(System.Type type)`                             | The type of the request body. _Not used yet._                                                                   |
+| Method                                                      | Description                                                                                                                        |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `getOn(String path)`                                        | `GET` on the path.                                                                                                                 |
+| `postOn(String path)`                                       | `POST` on the path.                                                                                                                |
+| `putOn(String path)`                                        | `PUT` on the path.                                                                                                                 |
+| `patchOn(String path)`                                      | `PATCH` on the path.                                                                                                               |
+| `deleteOn(String path)`                                     | `DELETE` on the path.                                                                                                              |
+| `header(String name, String value)`                         | Adds a request header. The same name replaces the value.                                                                           |
+| `timeout(Integer timeout)`                                  | Request timeout in milliseconds.                                                                                                   |
+| `compressed()`                                              | Sends the request body in gzip format.                                                                                             |
+| `clientCertificateName(String certificateName)`             | Unique name of the client certificate sent for authentication.                                                                     |
+| `successResponseType(System.Type type)`                     | The type the body of a status code below `400` is deserialized into.                                                               |
+| `errorResponseType(System.Type type)`                       | The type the body of a status code of `400` and above is deserialized into. Replaces the one of the API config.                    |
+| `responseTypeForCode(Integer statusCode, System.Type type)` | The type the body of one status code is deserialized into. Replaces the success or error response type.                            |
+| `logAll()`                                                  | Logs every callout of the endpoint. Replaces the logging setting of the API config.                                                |
+| `logErrors()`                                               | Logs only errors. Replaces the logging setting of the API config.                                                                  |
+| `logNothing()`                                              | Logs no callout of the endpoint. Replaces the logging setting of the API config.                                                   |
+| `muteExceptions()`                                          | `Callout.send()` returns an empty `Callout.Response` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. |
+| `description(String description)`                           | Describes the endpoint. _Not used yet._                                                                                            |
+| `requestType(System.Type type)`                             | The type of the request body. _Not used yet._                                                                                      |
 
 ### Callout.Params
 

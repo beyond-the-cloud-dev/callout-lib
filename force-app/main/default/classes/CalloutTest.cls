@@ -323,7 +323,7 @@ private class CalloutTest {
         Callout.mock(GetPostEndpoint.class).body('{"id":1,"title":"Hello"}');
 
         // Test
-        Post post = (Post) Callout.send(new GetPostEndpoint(), 1);
+        Post post = (Post) Callout.send(new GetPostEndpoint(), 1).body();
 
         // Verify
         Assert.areEqual(1, post.id, 'The response id should be deserialized.');
@@ -336,7 +336,7 @@ private class CalloutTest {
         Callout.mock(GetPostsEndpoint.class).body('[{"id":1,"title":"First"},{"id":2,"title":"Second"}]');
 
         // Test
-        List<Post> posts = (List<Post>) Callout.send(new GetPostsEndpoint());
+        List<Post> posts = (List<Post>) Callout.send(new GetPostsEndpoint()).body();
 
         // Verify
         Assert.areEqual(2, posts.size(), 'The response should be deserialized to a list.');
@@ -349,10 +349,10 @@ private class CalloutTest {
         Callout.mock(DeletePostEndpoint.class).statusCodeNoContent().body('');
 
         // Test
-        Object response = Callout.send(new DeletePostEndpoint(), 1);
+        Object body = Callout.send(new DeletePostEndpoint(), 1).body();
 
         // Verify
-        Assert.isNull(response, 'An empty response body should be returned as null.');
+        Assert.isNull(body, 'An empty response body should be returned as null.');
     }
 
     @IsTest
@@ -361,10 +361,109 @@ private class CalloutTest {
         Callout.mock(UploadFileEndpoint.class).body('{"id":1}');
 
         // Test
-        Object response = Callout.send(new UploadFileEndpoint(), Blob.valueOf('File content'));
+        Object body = Callout.send(new UploadFileEndpoint(), Blob.valueOf('File content')).body();
 
         // Verify
-        Assert.isNull(response, 'The response should be null when the endpoint has no success response type.');
+        Assert.isNull(body, 'The body should be null when the endpoint has no success response type.');
+    }
+
+    @IsTest
+    static void responseBodyAsMap() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).body('{"id":1,"title":"Hello"}');
+
+        // Test
+        Map<String, Object> post = Callout.send(new GetPostEndpoint(), 1).bodyAsMap();
+
+        // Verify
+        Assert.areEqual('Hello', post?.get('title'), 'The body should be deserialized into an untyped map.');
+    }
+
+    @IsTest
+    static void responseBodyAsMapOfEmptyBody() {
+        // Setup
+        Callout.mock(DeletePostEndpoint.class).statusCodeNoContent().body('');
+
+        // Test
+        Map<String, Object> body = Callout.send(new DeletePostEndpoint(), 1).bodyAsMap();
+
+        // Verify
+        Assert.isNull(body, 'An empty response body should be returned as a null map.');
+    }
+
+    @IsTest
+    static void responseBodyAsMapOfJsonArray() {
+        // Setup
+        Callout.mock(GetPostsEndpoint.class).body('[{"id":1}]');
+        Callout.Response response = Callout.send(new GetPostsEndpoint());
+
+        TypeException typeException = null;
+
+        // Test
+        try {
+            response.bodyAsMap();
+        } catch (TypeException e) {
+            typeException = e;
+        }
+
+        // Verify
+        Assert.isNotNull(typeException, 'A JSON array should not be returned as a map.');
+    }
+
+    @IsTest
+    static void responseBodyAsBlob() {
+        // Setup
+        Callout.mock(DownloadFileEndpoint.class).contentTypePdf().body(Blob.valueOf('%PDF-1.4'));
+
+        // Test
+        Blob file = Callout.send(new DownloadFileEndpoint()).bodyAsBlob();
+
+        // Verify
+        Assert.areEqual('%PDF-1.4', file?.toString(), 'The body should be returned as a blob.');
+    }
+
+    @IsTest
+    static void httpResponse() {
+        // Setup
+        Callout.mock(CreatePostEndpoint.class).statusCodeCreated().header('Location', '/posts/7');
+
+        // Test
+        HttpResponse response = Callout.send(new CreatePostEndpoint(), new Post()).httpResponse();
+
+        // Verify
+        Assert.areEqual(201, response?.getStatusCode(), 'The raw response should have the status code.');
+        Assert.areEqual('/posts/7', response?.getHeader('Location'), 'The raw response should have the headers.');
+    }
+
+    @IsTest
+    static void httpResponseOfBodyThatIsNotJson() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).contentTypeHtml().body('<html>Maintenance</html>');
+
+        // Test
+        Callout.Response response = Callout.send(new GetPostEndpoint(), 1);
+
+        // Verify
+        Assert.areEqual('<html>Maintenance</html>', response.httpResponse()?.getBody(), 'A body that is not JSON should still be readable from the raw response.');
+    }
+
+    @IsTest
+    static void responseBodyThatIsNotJsonThrows() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).contentTypeHtml().body('<html>Maintenance</html>');
+        Callout.Response response = Callout.send(new GetPostEndpoint(), 1);
+
+        JSONException jsonException = null;
+
+        // Test
+        try {
+            response.body();
+        } catch (JSONException e) {
+            jsonException = e;
+        }
+
+        // Verify
+        Assert.isNotNull(jsonException, 'A body that is not JSON should throw when it is read as the success response type.');
     }
 
     @IsTest
@@ -466,10 +565,10 @@ private class CalloutTest {
         Callout.mock(CreatePostEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
 
         // Test
-        Object response = Callout.send(new CreatePostEndpoint(), new Post());
+        Object body = Callout.send(new CreatePostEndpoint(), new Post()).body();
 
         // Verify
-        Assert.isInstanceOfType(response, Job.class, 'The response type for the status code should replace the success response type.');
+        Assert.isInstanceOfType(body, Job.class, 'The response type for the status code should replace the success response type.');
     }
 
     @IsTest
@@ -674,10 +773,10 @@ private class CalloutTest {
         Callout.mock(TrackEventEndpoint.class).statusCodeInternalServerError();
 
         // Test
-        Object response = Callout.send(new TrackEventEndpoint());
+        Object body = Callout.send(new TrackEventEndpoint()).body();
 
         // Verify
-        Assert.isNull(response, 'The error response should be returned as null instead of thrown.');
+        Assert.isNull(body, 'The error response should be muted, so its body is null instead of thrown.');
     }
 
     @IsTest
@@ -686,10 +785,10 @@ private class CalloutTest {
         Callout.mock(GetStatsEndpoint.class).statusCodeInternalServerError();
 
         // Test
-        Object response = Callout.send(new GetStatsEndpoint());
+        Object body = Callout.send(new GetStatsEndpoint()).body();
 
         // Verify
-        Assert.isNull(response, 'The error response should be returned as null, because the API mutes exceptions.');
+        Assert.isNull(body, 'The error response should be muted, so its body is null, because the API mutes exceptions.');
     }
 
     @IsTest
@@ -698,10 +797,26 @@ private class CalloutTest {
         Callout.mock(TrackEventEndpoint.class).throwsException(new CalloutException('Read timed out'));
 
         // Test
-        Object response = Callout.send(new TrackEventEndpoint());
+        Object body = Callout.send(new TrackEventEndpoint()).body();
 
         // Verify
-        Assert.isNull(response, 'The callout exception should be muted.');
+        Assert.isNull(body, 'The callout exception should be muted.');
+    }
+
+    @IsTest
+    static void mutedFailureReturnsEmptyResponse() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).statusCodeInternalServerError().body('{"message":"Server Error"}');
+
+        // Test
+        Callout.Response response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.isNotNull(response, 'A muted failure should return a response, so its methods can be called.');
+        Assert.isNull(response.body(), 'The body of a muted failure should be null.');
+        Assert.isNull(response.bodyAsMap(), 'The body map of a muted failure should be null.');
+        Assert.isNull(response.bodyAsBlob(), 'The body blob of a muted failure should be null.');
+        Assert.isNull(response.httpResponse(), 'A muted failure should have no raw response.');
     }
 
     @IsTest
@@ -724,7 +839,7 @@ private class CalloutTest {
         Callout.mock(TrackEventEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
 
         // Test
-        Job job = (Job) Callout.send(new TrackEventEndpoint());
+        Job job = (Job) Callout.send(new TrackEventEndpoint()).body();
 
         // Verify
         Assert.areEqual('J-1', job?.jobId, 'A successful response of a muted endpoint should be returned.');
@@ -763,7 +878,7 @@ private class CalloutTest {
         Callout.mock(GetPostEndpoint.class).body('{"id":1,"title":"HTTP mock"}');
 
         // Test
-        Post post = (Post) Callout.send(new GetPostEndpoint(), 1);
+        Post post = (Post) Callout.send(new GetPostEndpoint(), 1).body();
 
         // Verify
         Assert.areEqual('HTTP mock', post.title, 'The HTTP mock should answer, because org mocks never answer in Apex tests.');
@@ -1041,6 +1156,16 @@ private class CalloutTest {
 
         public Callout.Params params(Object file) {
             return Callout.Params.bodyAsBlob((Blob) file);
+        }
+    }
+
+    public class DownloadFileEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/files/report.pdf');
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
         }
     }
 

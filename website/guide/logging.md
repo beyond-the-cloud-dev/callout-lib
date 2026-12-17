@@ -123,4 +123,4 @@ The logger runs before the body is deserialized, so it always gets the raw body.
 
 ## Muted Exceptions
 
-[`muteExceptions()`](/guide/send#mute-exceptions) does not change what is logged. `Callout.send()` returns `null` instead of throwing, and the logging setting still decides whether the error reaches the logger. With the default `logErrors()`, a muted error is logged, so it does not go unnoticed.
+[`muteExceptions()`](/guide/send#mute-exceptions) does not change what is logged. `Callout.send()` returns an empty response instead of throwing, and the logging setting still decides whether the error reaches the logger. With the default `logErrors()`, a muted error is logged, so it does not go unnoticed.

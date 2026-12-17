@@ -52,7 +52,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 
 ## 3. Add a Facade Method
 
-`Callout.send()` returns `Object`. A static method on the facade does the cast once, so callers get a typed response:
+`Callout.send()` returns a `Callout.Response`. A static method on the facade reads the body with `body()` and casts it once, so callers get a typed response:
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
@@ -61,7 +61,7 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Api 
     }
 
     public static FakeApiGetPost.Response getPost(Integer postId) {
-        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
     }
 }
 ```
@@ -80,7 +80,7 @@ GET callout:FakeApi/posts/1
 Content-Type: application/json
 ```
 
-with a 20-second timeout, and deserializes the response body into `FakeApiGetPost.Response`. See [Send & Response](/guide/send).
+with a 20-second timeout. `body()` in the facade method deserializes the response body into `FakeApiGetPost.Response`. See [Send & Response](/guide/send).
 
 ## 5. Add Org Mocks for Scratch Orgs (Optional)
 

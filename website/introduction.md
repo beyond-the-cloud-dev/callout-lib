@@ -32,7 +32,7 @@ FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
 
 // 2. The facade hands the endpoint and the input to Callout.send()
 public static FakeApiGetPost.Response getPost(Integer postId) {
-    return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+    return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
 }
 
 // 3. The endpoint describes the request
@@ -55,7 +55,7 @@ public Callout.Params params(Object postId) {
 3. Builds the request: `callout:<Named Credential><path>?<query>`, the HTTP method, the body, the headers, the timeout, compression and the client certificate.
 4. Sends it, or lets the default [org mock](/guide/org-mocks) answer when the org is a scratch org.
 5. Passes the result to the [logger](/guide/logging). By default only errors are logged: a status code of `400` and above, or an exception.
-6. Deserializes the response body into the response type of its status code and returns it. A status code of `400` or above throws `Callout.ErrorResponseException` instead, unless exceptions are [muted](/guide/send#mute-exceptions). See [Send & Response](/guide/send).
+6. Returns a `Callout.Response`, which gives the body deserialized into the response type of its status code, as a map, as a `Blob`, or the raw `HttpResponse`. A status code of `400` or above throws `Callout.ErrorResponseException` instead, unless exceptions are [muted](/guide/send#mute-exceptions). See [Send & Response](/guide/send).
 
 ## Next Steps
 

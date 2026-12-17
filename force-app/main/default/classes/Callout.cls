@@ -30,8 +30,8 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private interface Callable {
-        Object send(Callout.Endpoint endpoint);
-        Object send(Callout.Endpoint endpoint, Object input);
+        Response send(Callout.Endpoint endpoint);
+        Response send(Callout.Endpoint endpoint, Object input);
     }
 
     public interface Api {
@@ -87,6 +87,13 @@ public abstract without sharing class Callout implements Callable {
         Params body(Object body);
         Params bodyAsBlob(Blob body);
         Params bodyDocument(Dom.Document body);
+    }
+
+    public interface Response {
+        Object body();
+        Map<String, Object> bodyAsMap();
+        Blob bodyAsBlob();
+        HttpResponse httpResponse();
     }
 
     public interface Logger {
@@ -145,11 +152,11 @@ public abstract without sharing class Callout implements Callable {
         }
     }
 
-    public static Object send(Callout.Endpoint endpoint) {
+    public static Response send(Callout.Endpoint endpoint) {
         return send(endpoint, null);
     }
 
-    public static Object send(Callout.Endpoint endpoint, Object input) {
+    public static Response send(Callout.Endpoint endpoint, Object input) {
         return new Dispatcher().dispatch(endpoint, input);
     }
 
@@ -183,7 +190,7 @@ public abstract without sharing class Callout implements Callable {
         private LogScope logScope;
         private Boolean isMuted;
 
-        public Object dispatch(Callout.Endpoint endpoint, Object input) {
+        public Response dispatch(Callout.Endpoint endpoint, Object input) {
             CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
             CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
             RequestParams params = toParams(endpoint, input);
@@ -201,7 +208,7 @@ public abstract without sharing class Callout implements Callable {
 
             try {
                 HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
-                return toResponseBody(response, responseType(apiConfig, endpointConfig, response.getStatusCode()));
+                return toResponse(response, responseType(apiConfig, endpointConfig, response.getStatusCode()));
             } catch (CalloutException e) {
                 return muteOrRethrow(e);
             } catch (ErrorResponseException e) {
@@ -209,9 +216,9 @@ public abstract without sharing class Callout implements Callable {
             }
         }
 
-        private Object muteOrRethrow(Exception error) {
+        private Response muteOrRethrow(Exception error) {
             if (this.isMuted) {
-                return null;
+                return new CalloutResponse();
             }
 
             throw error;
@@ -334,12 +341,12 @@ public abstract without sharing class Callout implements Callable {
             return endpointConfig.successResponseType;
         }
 
-        private Object toResponseBody(HttpResponse response, System.Type responseType) {
+        private Response toResponse(HttpResponse response, System.Type responseType) {
             if (isError(response.getStatusCode())) {
                 throw new ErrorResponseException(response, deserializeError(response.getBody(), responseType));
             }
 
-            return deserialize(response.getBody(), responseType);
+            return new CalloutResponse(response, responseType);
         }
 
         private Object deserializeError(String body, System.Type responseType) {
@@ -350,17 +357,17 @@ public abstract without sharing class Callout implements Callable {
             }
         }
 
-        private Object deserialize(String body, System.Type responseType) {
-            if (String.isBlank(body) || responseType == null) {
-                return null;
-            }
-
-            return JSON.deserialize(body, responseType);
-        }
-
         private Boolean isError(Integer statusCode) {
             return statusCode >= 400;
         }
+    }
+
+    private static Object deserialize(String body, System.Type responseType) {
+        if (String.isBlank(body) || responseType == null) {
+            return null;
+        }
+
+        return JSON.deserialize(body, responseType);
     }
 
     private static OrgMockResponse activeOrgMock(Endpoint endpoint) {
@@ -738,6 +745,41 @@ public abstract without sharing class Callout implements Callable {
         public ApiConfig muteExceptions() {
             this.isMuted = true;
             return this;
+        }
+    }
+
+    private class CalloutResponse implements Response {
+        private HttpResponse response;
+        private System.Type responseType;
+
+        public CalloutResponse() {
+        }
+
+        public CalloutResponse(HttpResponse response, System.Type responseType) {
+            this.response = response;
+            this.responseType = responseType;
+        }
+
+        public Object body() {
+            return deserialize(this.response?.getBody(), this.responseType);
+        }
+
+        public Map<String, Object> bodyAsMap() {
+            String body = this.response?.getBody();
+
+            if (String.isBlank(body)) {
+                return null;
+            }
+
+            return (Map<String, Object>) JSON.deserializeUntyped(body);
+        }
+
+        public Blob bodyAsBlob() {
+            return this.response?.getBodyAsBlob();
+        }
+
+        public HttpResponse httpResponse() {
+            return this.response;
         }
     }
 

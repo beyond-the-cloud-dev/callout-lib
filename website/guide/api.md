@@ -32,7 +32,7 @@ With `Callout.ApiConfig.namedCredential('FakeApi')` and an endpoint on `/posts/{
 
 ## Facade Methods
 
-Give the facade one static method per endpoint. The method sends the endpoint and casts the result, so callers get a typed response and never see `Callout.send()`:
+Give the facade one static method per endpoint. The method sends the endpoint and casts the body, so callers get a typed response and never see `Callout.send()`:
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
@@ -41,15 +41,15 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Api 
     }
 
     public static FakeApiGetPosts.Response getPosts() {
-        return (FakeApiGetPosts.Response) Callout.send(new FakeApiGetPosts());
+        return (FakeApiGetPosts.Response) Callout.send(new FakeApiGetPosts()).body();
     }
 
     public static FakeApiGetPost.Response getPost(Integer postId) {
-        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
     }
 
     public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
-        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request);
+        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request).body();
     }
 }
 ```
@@ -82,17 +82,17 @@ public Callout.ApiConfig config() {
 `Callout.send()` uses the Named Credential name, the error response type, the logging setting and `muteExceptions()`. The description, timeout and headers of the API config are stored but not applied to requests yet. Set the timeout and headers in each [endpoint config](/guide/endpoint-config).
 :::
 
-| Method                                | What it does                                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `namedCredential(String name)`        | The Named Credential the endpoints send through. Required.                                                          |
-| `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](#error-response-type). |
-| `logAll()`                            | Logs every callout of the system. See [Logging](#logging).                                                          |
-| `logErrors()`                         | Logs only errors. The default.                                                                                      |
-| `logNothing()`                        | Logs no callout of the system.                                                                                      |
-| `muteExceptions()`                    | `Callout.send()` returns `null` instead of throwing, for every endpoint. See [Mute Exceptions](#mute-exceptions).   |
-| `description(String text)`            | Stored, not used yet.                                                                                               |
-| `timeout(Integer timeout)`            | Stored, not applied yet.                                                                                            |
-| `header(String name, String value)`   | Stored, not applied yet.                                                                                            |
+| Method                                | What it does                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `namedCredential(String name)`        | The Named Credential the endpoints send through. Required.                                                                   |
+| `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](#error-response-type).          |
+| `logAll()`                            | Logs every callout of the system. See [Logging](#logging).                                                                   |
+| `logErrors()`                         | Logs only errors. The default.                                                                                               |
+| `logNothing()`                        | Logs no callout of the system.                                                                                               |
+| `muteExceptions()`                    | `Callout.send()` returns an empty response instead of throwing, for every endpoint. See [Mute Exceptions](#mute-exceptions). |
+| `description(String text)`            | Stored, not used yet.                                                                                                        |
+| `timeout(Integer timeout)`            | Stored, not applied yet.                                                                                                     |
+| `header(String name, String value)`   | Stored, not applied yet.                                                                                                     |
 
 ### Error Response Type
 
@@ -133,4 +133,4 @@ public Callout.ApiConfig config() {
 }
 ```
 
-Every endpoint of the system returns `null` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. An endpoint config cannot turn it off. See [Mute Exceptions](/guide/send#mute-exceptions).
+For every endpoint of the system, `Callout.send()` returns an empty response instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. An endpoint config cannot turn it off. See [Mute Exceptions](/guide/send#mute-exceptions).
