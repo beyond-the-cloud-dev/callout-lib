@@ -40,6 +40,8 @@ Callout.EndpointConfig.putOn('/users/{userId}');
 Callout.EndpointConfig.patchOn('/users/{userId}');
 ```
 
+A placeholder without a value throws an `IllegalArgumentException` before anything is sent. See [Request Params](/guide/params#path).
+
 Keep query strings out of the path. Callout Lib appends query parameters with `?`, so add them with [`query()`](/guide/params#query).
 
 ## Headers
@@ -51,7 +53,7 @@ Callout.EndpointConfig
     .header('Accept', 'application/json');
 ```
 
-Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()` once per header; a second call with the same name replaces the value. For a header that changes from call to call, use [`header()` of the request params](/guide/params#headers). It replaces the endpoint config header of the same name.
+Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()` once per header; a second call with the same name replaces the value. The endpoint config headers come after the [API config headers](/guide/api#timeout-and-headers) and replace those with the same name. For a header that changes from call to call, use [`header()` of the request params](/guide/params#headers). It replaces the endpoint config header of the same name.
 
 ## Timeout
 
@@ -59,7 +61,7 @@ Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()`
 Callout.EndpointConfig.getOn('/posts').timeout(20000);
 ```
 
-The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Salesforce accepts 1 to 120,000 milliseconds. Without it, the Salesforce default of 10 seconds applies.
+The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Salesforce accepts 1 to 120,000 milliseconds. Without it, the [timeout of the API config](/guide/api#timeout-and-headers) applies, and without that, the Salesforce default of 10 seconds.
 
 ## Compression
 

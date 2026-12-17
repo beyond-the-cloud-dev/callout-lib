@@ -78,10 +78,6 @@ public Callout.ApiConfig config() {
 }
 ```
 
-::: warning Not applied yet
-`Callout.send()` uses the Named Credential name, the error response type, the logging setting and `muteExceptions()`. The description, timeout and headers of the API config are stored but not applied to requests yet. Set the timeout and headers in each [endpoint config](/guide/endpoint-config).
-:::
-
 | Method                                | What it does                                                                                                                 |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `namedCredential(String name)`        | The Named Credential the endpoints send through. Required.                                                                   |
@@ -91,8 +87,27 @@ public Callout.ApiConfig config() {
 | `logNothing()`                        | Logs no callout of the system.                                                                                               |
 | `muteExceptions()`                    | `Callout.send()` returns an empty response instead of throwing, for every endpoint. See [Mute Exceptions](#mute-exceptions). |
 | `description(String text)`            | Stored, not used yet.                                                                                                        |
-| `timeout(Integer timeout)`            | Stored, not applied yet.                                                                                                     |
-| `header(String name, String value)`   | Stored, not applied yet.                                                                                                     |
+| `timeout(Integer timeout)`            | The timeout of every endpoint, in milliseconds. See [Timeout and Headers](#timeout-and-headers).                             |
+| `header(String name, String value)`   | A header on every request of the system. See [Timeout and Headers](#timeout-and-headers).                                    |
+
+### Timeout and Headers
+
+Set the timeout and the headers every endpoint of the system shares once, in the API config:
+
+```apex
+public Callout.ApiConfig config() {
+    return Callout.ApiConfig.namedCredential('FakeApi')
+        .timeout(20000)
+        .header('Accept', 'application/json');
+}
+```
+
+- **Timeout:** in milliseconds. An endpoint config with its own [`timeout()`](/guide/endpoint-config#timeout) replaces it for that endpoint.
+- **Headers:** the request gets the headers of the API config, then those of the [endpoint config](/guide/endpoint-config#headers), then those of the [request params](/guide/params#headers). A later header replaces an earlier one with the same name.
+
+::: tip Secrets
+Keep API keys and tokens out of the code. Put them in the Named Credential, as a custom header that reads them from its External Credential. Salesforce adds that header when it sends the request, so the key is not in the source, and the [logger](/guide/logging) does not see it.
+:::
 
 ### Error Response Type
 

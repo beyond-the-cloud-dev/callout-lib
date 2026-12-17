@@ -198,8 +198,8 @@ public abstract without sharing class Callout implements Callable {
             setEndpoint(apiConfig, endpointConfig, params);
             setMethod(endpointConfig);
             setBody(params);
-            setHeaders(endpointConfig, params);
-            setTimeout(endpointConfig);
+            setHeaders(apiConfig, endpointConfig, params);
+            setTimeout(apiConfig, endpointConfig);
             setCompressed(endpointConfig);
             setClientCertificateName(endpointConfig);
 
@@ -240,10 +240,18 @@ public abstract without sharing class Callout implements Callable {
             String path = endpointConfig.path;
 
             for (String name : params.pathParams.keySet()) {
-                path = path.replace('{' + name + '}', urlEncode(params.pathParams.get(name)));
+                path = path.replace('{' + name + '}', pathEncode(params.pathParams.get(name)));
+            }
+
+            if (path.contains('{')) {
+                throw new IllegalArgumentException('Missing value for the path placeholder {' + path.substringBetween('{', '}') + '} in ' + endpointConfig.path + '.');
             }
 
             return path;
+        }
+
+        private String pathEncode(Object value) {
+            return urlEncode(value).replace('+', '%20');
         }
 
         private String queryString(RequestParams params) {
@@ -276,7 +284,8 @@ public abstract without sharing class Callout implements Callable {
             }
         }
 
-        private void setHeaders(CalloutEndpointConfig endpointConfig, RequestParams params) {
+        private void setHeaders(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, RequestParams params) {
+            setHeaders(apiConfig.headers);
             setHeaders(endpointConfig.headers);
             setHeaders(params.headers);
         }
@@ -287,9 +296,11 @@ public abstract without sharing class Callout implements Callable {
             }
         }
 
-        private void setTimeout(CalloutEndpointConfig endpointConfig) {
-            if (endpointConfig.timeout != null) {
-                this.request.setTimeout(endpointConfig.timeout);
+        private void setTimeout(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig) {
+            Integer timeout = endpointConfig.timeout ?? apiConfig.timeout;
+
+            if (timeout != null) {
+                this.request.setTimeout(timeout);
             }
         }
 
@@ -584,7 +595,9 @@ public abstract without sharing class Callout implements Callable {
         private Object body;
 
         public Params path(String name, Object value) {
-            this.pathParams.put(name, value);
+            if (value != null) {
+                this.pathParams.put(name, value);
+            }
             return this;
         }
 

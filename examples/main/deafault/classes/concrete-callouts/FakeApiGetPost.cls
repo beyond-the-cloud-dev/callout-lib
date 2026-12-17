@@ -18,10 +18,10 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.orgMock('Found').statusCodeOk().body('{"id":1,"title":"Mocked post","author":"Callout Lib","created_at":"2026-12-13T10:00:00Z"}').asDefault(),
-            Callout.orgMock('Not found').statusCodeNotFound().body('{"error":"Not Found","message":"Post not found."}'),
-            Callout.orgMock('Server error').statusCodeInternalServerError().body('{"error":"Server Error"}'),
-            Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out'))
+            Callout.OrgMock.name('Found').statusCodeOk().body('{"id":1,"title":"Mocked post","author":"Callout Lib","created_at":"2026-12-13T10:00:00Z"}').asDefault(),
+            Callout.OrgMock.name('Not found').statusCodeNotFound().body('{"error":"Not Found","message":"Post not found."}'),
+            Callout.OrgMock.name('Server error').statusCodeInternalServerError().body('{"error":"Server Error"}'),
+            Callout.OrgMock.name('Timeout').throwsException(new CalloutException('Read timed out'))
         };
     }
 

@@ -13,7 +13,7 @@ Every public type and method of the `Callout` class. Methods marked _not used ye
 | `Callout.ApiConfig`                             | `Callout.ApiConfig`      | A new, empty API config. See [API](/guide/api#api-config).                   |
 | `Callout.EndpointConfig`                        | `Callout.EndpointConfig` | A new, empty endpoint config. See [Endpoint Config](/guide/endpoint-config). |
 | `Callout.Params`                                | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).              |
-| `Callout.orgMock(String name)`                  | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                           |
+| `Callout.OrgMock`                               | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                           |
 | `Callout.mock(System.Type endpointType)`        | `HttpMock.HttpStubbing`  | Mocks the endpoint in tests. See [Unit Tests](/guide/org-mocks#unit-tests).  |
 | `Callout.send(Endpoint endpoint)`               | `Callout.Response`       | Sends the endpoint without input. See [Send & Response](/guide/send).        |
 | `Callout.send(Endpoint endpoint, Object input)` | `Callout.Response`       | Sends the endpoint with input. See [Send & Response](/guide/send).           |
@@ -105,8 +105,8 @@ Returned by `Callout.ApiConfig`.
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `namedCredential(String name)`        | The Named Credential every endpoint of the system sends through. Required.                                                                                                                                 |
 | `description(String text)`            | Describes the system. _Not used yet._                                                                                                                                                                      |
-| `timeout(Integer timeout)`            | Default timeout for the system. _Not used yet._                                                                                                                                                            |
-| `header(String name, String value)`   | Default header for the system. _Not used yet._                                                                                                                                                             |
+| `timeout(Integer timeout)`            | Timeout of every endpoint of the system, in milliseconds. The `timeout()` of an endpoint config replaces it. See [Timeout and Headers](/guide/api#timeout-and-headers).                                    |
+| `header(String name, String value)`   | Header on every request of the system. A header with the same name in the endpoint config or the request params replaces it.                                                                               |
 | `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](/guide/api#error-response-type).                                                                              |
 | `logAll()`                            | Logs every callout of the system. See [Logging](/guide/logging).                                                                                                                                           |
 | `logErrors()`                         | Logs only errors: a status code of `400` and above, and an exception from `Http.send()`. The default.                                                                                                      |
@@ -142,21 +142,22 @@ Returned by `Callout.EndpointConfig`.
 
 Returned by `Callout.Params`.
 
-| Method                              | Description                                                                                              |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `path(String name, Object value)`   | Fills the `{name}` placeholder of the path, URL-encoded.                                                 |
-| `query(String name, Object value)`  | Adds a query parameter, URL-encoded. Skips `null` values.                                                |
-| `header(String name, String value)` | Request header for this call. Replaces the endpoint config header of the same name. Skips `null` values. |
-| `body(Object body)`                 | Request body: a `String` as it is, anything else as JSON.                                                |
-| `bodyAsBlob(Blob body)`             | Binary request body, sent with `setBodyAsBlob()`.                                                        |
-| `bodyDocument(Dom.Document body)`   | XML request body, sent with `setBodyDocument()`.                                                         |
+| Method                              | Description                                                                                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path(String name, Object value)`   | Fills the `{name}` placeholder of the path, URL-encoded with a space as `%20`. A placeholder without a value throws `IllegalArgumentException`. |
+| `query(String name, Object value)`  | Adds a query parameter, URL-encoded. Skips `null` values.                                                                                       |
+| `header(String name, String value)` | Request header for this call. Replaces the endpoint config header of the same name. Skips `null` values.                                        |
+| `body(Object body)`                 | Request body: a `String` as it is, anything else as JSON.                                                                                       |
+| `bodyAsBlob(Blob body)`             | Binary request body, sent with `setBodyAsBlob()`.                                                                                               |
+| `bodyDocument(Dom.Document body)`   | XML request body, sent with `setBodyDocument()`.                                                                                                |
 
 ### Callout.OrgMock
 
-Returned by `Callout.orgMock(String name)`. Starts with status `200` and no body.
+Returned by `Callout.OrgMock`. Starts with status `200` and no body.
 
 | Method                              | Description                                                |
 | ----------------------------------- | ---------------------------------------------------------- |
+| `name(String name)`                 | Names the scenario.                                        |
 | `statusCode(Integer statusCode)`    | Sets the status code.                                      |
 | `statusCodeOk()`                    | Status `200`.                                              |
 | `statusCodeCreated()`               | Status `201`.                                              |

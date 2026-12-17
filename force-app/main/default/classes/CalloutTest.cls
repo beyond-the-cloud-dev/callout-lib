@@ -87,7 +87,44 @@ private class CalloutTest {
         Callout.send(new GetPostEndpoint(), 'a b/c');
 
         // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/a+b%2Fc').get(), 'The path param should be URL encoded.');
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/a%20b%2Fc').get(), 'The path param should be URL encoded, with a space as %20.');
+    }
+
+    @IsTest
+    static void pathPlaceholderWithoutValueThrows() {
+        // Setup
+        Callout.mock(GetPostCommentsEndpoint.class);
+
+        IllegalArgumentException missingValue = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostCommentsEndpoint());
+        } catch (IllegalArgumentException e) {
+            missingValue = e;
+        }
+
+        // Verify
+        Assert.isNotNull(missingValue, 'A path placeholder without a value should throw.');
+        Assert.isTrue(missingValue.getMessage().contains('{postId}'), 'The exception message should name the placeholder.');
+    }
+
+    @IsTest
+    static void pathParamWithNullValueThrows() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class);
+
+        IllegalArgumentException missingValue = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), null);
+        } catch (IllegalArgumentException e) {
+            missingValue = e;
+        }
+
+        // Verify
+        Assert.isNotNull(missingValue, 'A path param with a null value should throw.');
     }
 
     @IsTest
@@ -193,6 +230,33 @@ private class CalloutTest {
         // Verify
         HttpRequest sentRequest = HttpMock.requestsTo('callout:TestApi/posts').lastGet();
         Assert.areEqual('application/json', sentRequest.getHeader('Accept'), 'The params header with a null value should not replace the endpoint header.');
+    }
+
+    @IsTest
+    static void apiHeader() {
+        // Setup
+        Callout.mock(GetProfileEndpoint.class);
+
+        // Test
+        Callout.send(new GetProfileEndpoint());
+
+        // Verify
+        HttpRequest request = HttpMock.requestsTo('callout:TestApi/profile').lastGet();
+        Assert.areEqual('client-42', request.getHeader('X-Client-Id'), 'The API header should be set on the request.');
+    }
+
+    @IsTest
+    static void endpointHeaderOverridesApiHeader() {
+        // Setup
+        Callout.mock(GetXmlProfileEndpoint.class);
+
+        // Test
+        Callout.send(new GetXmlProfileEndpoint());
+
+        // Verify
+        HttpRequest request = HttpMock.requestsTo('callout:TestApi/profile.xml').lastGet();
+        Assert.areEqual('application/xml', request.getHeader('Accept'), 'The endpoint header should replace the API header with the same name.');
+        Assert.areEqual('client-42', request.getHeader('X-Client-Id'), 'The other API headers should still be set.');
     }
 
     @IsTest
@@ -935,6 +999,32 @@ private class CalloutTest {
         }
     }
 
+    public class ProfileApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.ApiConfig.namedCredential('TestApi').timeout(5000).header('Accept', 'application/json').header('X-Client-Id', 'client-42');
+        }
+    }
+
+    public class GetProfileEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/profile');
+        }
+
+        public Callout.Api api() {
+            return new ProfileApi();
+        }
+    }
+
+    public class GetXmlProfileEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/profile.xml').header('Accept', 'application/xml');
+        }
+
+        public Callout.Api api() {
+            return new ProfileApi();
+        }
+    }
+
     public class GetAuditEntriesEndpoint implements Callout.Endpoint {
         public Callout.EndpointConfig config() {
             return Callout.EndpointConfig.getOn('/audit-entries');
@@ -1042,6 +1132,16 @@ private class CalloutTest {
 
         public List<Callout.OrgMock> orgMocks() {
             return new List<Callout.OrgMock>{ Callout.OrgMock.name('Found').statusCodeOk().body('{"id":1,"title":"Org mock"}').asDefault() };
+        }
+    }
+
+    public class GetPostCommentsEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/posts/{postId}/comments');
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
         }
     }
 

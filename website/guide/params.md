@@ -49,8 +49,8 @@ public Callout.Params params(Object postId) {
 
 `FakeApiCallout.deletePost(42)` sends `DELETE callout:FakeApi/posts/42`.
 
-- The value is converted with `String.valueOf()` and URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`.
-- A placeholder without a value stays in the path as it is, braces included.
+- The value is converted with `String.valueOf()` and URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, with a space as `%20`: `John Smith` becomes `John%20Smith`.
+- A placeholder without a value, or with a `null` value, throws an `IllegalArgumentException` before anything is sent: `Missing value for the path placeholder {postId} in /posts/{postId}.`
 - A path param without a placeholder is ignored.
 
 ## Query
@@ -82,7 +82,7 @@ FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 - The parameters are joined with `&` and appended to the path after `?`.
 
 ::: info Spaces
-`EncodingUtil.urlEncode()` encodes a space as `+`. In a query string, servers read `+` as a space. In a path, most servers read it as a plus sign, so path values with spaces may not arrive as sent.
+In a query string, a space is encoded as `+`, which servers read as a space. In a path, most servers read `+` as a plus sign, so a space in a path value is encoded as `%20` instead.
 :::
 
 ## Headers
@@ -154,12 +154,12 @@ public Callout.Params params(Object order) {
 
 ## Methods
 
-| Method                              | What it does                                               |
-| ----------------------------------- | ---------------------------------------------------------- |
-| `Callout.Params`                    | Creates empty params.                                      |
-| `path(String name, Object value)`   | Fills the `{name}` placeholder of the path, URL-encoded.   |
-| `query(String name, Object value)`  | Adds a URL-encoded query parameter. Skips `null` values.   |
-| `header(String name, String value)` | Sets a request header for this call. Skips `null` values.  |
-| `body(Object body)`                 | Sets the body: a `String` as it is, anything else as JSON. |
-| `bodyAsBlob(Blob body)`             | Sets a binary body.                                        |
-| `bodyDocument(Dom.Document body)`   | Sets an XML document as the body.                          |
+| Method                              | What it does                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Callout.Params`                    | Creates empty params.                                                                          |
+| `path(String name, Object value)`   | Fills the `{name}` placeholder of the path, URL-encoded. A placeholder without a value throws. |
+| `query(String name, Object value)`  | Adds a URL-encoded query parameter. Skips `null` values.                                       |
+| `header(String name, String value)` | Sets a request header for this call. Skips `null` values.                                      |
+| `body(Object body)`                 | Sets the body: a `String` as it is, anything else as JSON.                                     |
+| `bodyAsBlob(Blob body)`             | Sets a binary body.                                                                            |
+| `bodyDocument(Dom.Document body)`   | Sets an XML document as the body.                                                              |

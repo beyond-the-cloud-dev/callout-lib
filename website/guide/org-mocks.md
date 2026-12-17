@@ -22,24 +22,24 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.orgMock('Found')
+            Callout.OrgMock.name('Found')
                 .statusCodeOk()
                 .body('{"id":1,"title":"Mocked post","author":"Callout Lib","created_at":"2026-12-13T10:00:00Z"}')
                 .asDefault(),
-            Callout.orgMock('Not found')
+            Callout.OrgMock.name('Not found')
                 .statusCodeNotFound()
                 .body('{"error":"Not Found","message":"Post not found."}'),
-            Callout.orgMock('Server error')
+            Callout.OrgMock.name('Server error')
                 .statusCodeInternalServerError()
                 .body('{"error":"Server Error"}'),
-            Callout.orgMock('Timeout')
+            Callout.OrgMock.name('Timeout')
                 .throwsException(new CalloutException('Read timed out'))
         };
     }
 }
 ```
 
-Each org mock is one scenario of the endpoint. `Callout.orgMock(String name)` creates it; the name says what the scenario is.
+Each org mock is one scenario of the endpoint. `Callout.OrgMock` creates a new one, and `name()` says what the scenario is.
 
 ## When an Org Mock Answers
 
@@ -58,8 +58,8 @@ The request is built as usual, but not sent, and not [logged](/guide/logging). T
 Move `asDefault()` to another org mock and deploy:
 
 ```apex
-Callout.orgMock('Found').statusCodeOk().body('{"id":1,"title":"Mocked post"}'),
-Callout.orgMock('Not found').statusCodeNotFound().body('{"error":"Not Found"}').asDefault(),
+Callout.OrgMock.name('Found').statusCodeOk().body('{"id":1,"title":"Mocked post"}'),
+Callout.OrgMock.name('Not found').statusCodeNotFound().body('{"error":"Not Found"}').asDefault(),
 ```
 
 To call the real system from a scratch org, remove `asDefault()` from every org mock of the endpoint.
@@ -69,7 +69,7 @@ To call the real system from a scratch org, remove `asDefault()` from every org 
 `body(Object body)` takes a `String`, sent as it is, or any other value, serialized with `JSON.serialize()`:
 
 ```apex
-Callout.orgMock('Created')
+Callout.OrgMock.name('Created')
     .statusCodeCreated()
     .body(new Map<String, Object>{
         'success' => true,
@@ -84,7 +84,7 @@ Callout.orgMock('Created')
 `throwsException(Exception error)` makes the org mock throw instead of answering, the way a real callout fails when the connection drops or the read times out:
 
 ```apex
-Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out')).asDefault();
+Callout.OrgMock.name('Timeout').throwsException(new CalloutException('Read timed out')).asDefault();
 ```
 
 `Callout.send()` throws the exception to the caller. A `CalloutException` returns an empty response instead when the endpoint or its API [mutes exceptions](/guide/send#mute-exceptions).
@@ -93,7 +93,8 @@ Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out'
 
 | Method                              | What it does                                               |
 | ----------------------------------- | ---------------------------------------------------------- |
-| `Callout.orgMock(String name)`      | Creates an org mock with status `200` and no body.         |
+| `Callout.OrgMock`                   | Creates an org mock with status `200` and no body.         |
+| `name(String name)`                 | Names the scenario.                                        |
 | `statusCode(Integer statusCode)`    | Sets the status code.                                      |
 | `statusCodeOk()`                    | Status `200`.                                              |
 | `statusCodeCreated()`               | Status `201`.                                              |
