@@ -16,8 +16,10 @@ The first version is under development. The API can still change before it is re
 - **Request params** — `Callout.Parameterized` and `Callout.Params`: map the caller's input to path placeholders, query parameters, per-call headers and the body: JSON or text, binary (`bodyAsBlob()`) or XML (`bodyDocument()`). Values are URL-encoded, and `null` query and header values are skipped. See [Request Params](/guide/params).
 - **Typed responses** — the response body is deserialized into the endpoint's response type. See [Send & Response](/guide/send).
 - **Org mocks** — `Callout.OrgMockable` and `Callout.orgMock()`: mock scenarios next to the endpoint; the default one answers in scratch orgs, never in Apex tests. See [Org Mocks](/guide/org-mocks).
+- **Test mocks** — `Callout.mock()`: mocks an endpoint in Apex tests by its class, through [HTTP Mock Lib](https://httpmock.beyondthecloud.dev). See [Unit Tests](/guide/org-mocks#unit-tests).
 
 **Known Limitations**
 
 - The status code is not checked, and only the deserialized body is returned. See [Send & Response](/guide/send#the-response).
+- Endpoints with the same HTTP method and path share one list of test mock responses. See [Unit Tests](/guide/org-mocks#unit-tests).
 - The timeout, headers and description of `Callout.ApiConfig`, and the description and request type of `Callout.EndpointConfig`, are stored but not used yet.

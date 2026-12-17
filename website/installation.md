@@ -1,6 +1,6 @@
 # Installation
 
-Callout Lib is one Apex class, `Callout`, without a namespace. Deploy it to your org from the repository, or copy it into your own project.
+Callout Lib is one Apex class, `Callout`, without a namespace. It compiles against one test class, `HttpMock` from [HTTP Mock Lib](https://httpmock.beyondthecloud.dev), which [`Callout.mock()`](/guide/org-mocks#unit-tests) uses in Apex tests. Deploy both to your org from the repository, or copy them into your own project.
 
 ::: info
 Callout Lib is distributed as source for now. It requires Salesforce API version 68.0.
@@ -17,10 +17,12 @@ sf project deploy start --source-dir force-app --target-org <your-org>
 
 ## Copy into Your Project
 
-Copy both files from [`force-app/main/default/classes`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/force-app/main/default/classes) into the classes folder of your project:
+Copy these files from [`force-app/main/default/classes`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/force-app/main/default/classes) into the classes folder of your project:
 
 - `Callout.cls`
 - `Callout.cls-meta.xml`
+- `dependencies/HttpMock.cls`
+- `dependencies/HttpMock.cls-meta.xml`
 
 ## Named Credentials
 

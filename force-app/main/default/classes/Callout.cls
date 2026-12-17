@@ -23,12 +23,6 @@ public abstract without sharing class Callout {
         }
     }
 
-    public static Mock Mock {
-        get {
-            return new Mock();
-        }
-    }
-
     public static OrgMock OrgMock {
         get {
             return new OrgMockResponse();
@@ -113,6 +107,13 @@ public abstract without sharing class Callout {
 
     public static Object send(Callout.Endpoint endpoint, Object input) {
         return new Dispatcher().dispatch(endpoint, input);
+    }
+
+    public static HttpMock.HttpStubbing mock(System.Type endpointType) {
+        CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) ((Endpoint) endpointType.newInstance()).config();
+        HttpMock.HttpStubbing stubbing = whenMethodOn(endpointConfig.method, endpointConfig.path.substringBefore('{'));
+        stubbing.mock();
+        return stubbing;
     }
 
     // Implementation
@@ -318,29 +319,24 @@ public abstract without sharing class Callout {
         }
     }
 
-    public class Mock { // unit tests only, HttpMock is a test class
-        public HttpMock.HttpStubbing when(System.Type endpointType) {
-            Endpoint endpoint = (Endpoint) endpointType.newInstance();
-            CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
-            String path = endpointConfig.path.substringBefore('{'); // HttpMock matches by contains, so /posts/{postId} becomes /posts/
+    private static HttpMock.HttpStubbing whenMethodOn(String method, String path) {
+        HttpMock httpMock = new HttpMock();
 
-            HttpMock mock = new HttpMock();
-            switch on endpointConfig.method {
-                when 'POST' {
-                    return mock.whenPostOn(path);
-                }
-                when 'PUT' {
-                    return mock.whenPutOn(path);
-                }
-                when 'PATCH' {
-                    return mock.whenPatchOn(path);
-                }
-                when 'DELETE' {
-                    return mock.whenDeleteOn(path);
-                }
-                when else {
-                    return mock.whenGetOn(path);
-                }
+        switch on method {
+            when 'POST' {
+                return httpMock.whenPostOn(path);
+            }
+            when 'PUT' {
+                return httpMock.whenPutOn(path);
+            }
+            when 'PATCH' {
+                return httpMock.whenPatchOn(path);
+            }
+            when 'DELETE' {
+                return httpMock.whenDeleteOn(path);
+            }
+            when else {
+                return httpMock.whenGetOn(path);
             }
         }
     }

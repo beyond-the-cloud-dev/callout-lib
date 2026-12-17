@@ -3,7 +3,7 @@
 Scratch orgs are usually not connected to external systems. An endpoint can declare org mocks, responses that stand in for the external system, and the one marked as default answers in scratch orgs instead of the real system.
 
 ::: tip Org mocks are not test mocks
-Org mocks answer in scratch orgs, for people clicking through the app. They never answer in Apex tests. Tests mock callouts the usual way, see [Unit Tests](#unit-tests).
+Org mocks answer in scratch orgs, for people clicking through the app. They never answer in Apex tests. Tests mock endpoints with `Callout.mock()`, see [Unit Tests](#unit-tests).
 :::
 
 ## Declare Org Mocks
@@ -110,18 +110,14 @@ Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out'
 
 ## Unit Tests
 
-Org mocks never answer in Apex tests, in any org. Tests mock the HTTP callout itself, with `Test.setMock()` and an `HttpCalloutMock`, or with [HTTP Mock Lib](https://httpmock.beyondthecloud.dev):
+Org mocks never answer in Apex tests, in any org. Tests mock the endpoint with `Callout.mock()`, which registers an [HTTP Mock Lib](https://httpmock.beyondthecloud.dev) mock for the endpoint's HTTP method and path:
 
 ```apex
 @IsTest
 private class FakeApiCalloutTest {
     @IsTest
     static void getPostReturnsThePost() {
-        new HttpMock()
-            .whenGetOn('/posts/1')
-            .body('{"id":1,"title":"Hello"}')
-            .statusCodeOk()
-            .mock();
+        Callout.mock(FakeApiGetPost.class).body('{"id":1,"title":"Hello"}');
 
         Test.startTest();
         FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
@@ -132,4 +128,15 @@ private class FakeApiCalloutTest {
 }
 ```
 
-HTTP Mock Lib matches a request whose endpoint contains the mocked path, so `/posts/1` matches `callout:FakeApi/posts/1`.
+`Callout.mock()` returns HTTP Mock Lib's builder. It shares its method names with org mocks, such as `body()`, `statusCodeNotFound()`, `header()` and `throwsException()`, and adds the rest of HTTP Mock Lib's options. With nothing chained, the mock answers `200` with `{}`.
+
+```apex
+Callout.mock(FakeApiGetPost.class).statusCodeNotFound().body('{"error":"Not Found"}');
+Callout.mock(FakeApiGetPost.class).throwsException();
+```
+
+HTTP Mock Lib matches a request whose endpoint contains the mocked path. `Callout.mock()` mocks the path up to its first placeholder, so `FakeApiGetPost` (`/posts/{postId}`) is mocked as `/posts/` and matches `callout:FakeApi/posts/1`.
+
+::: warning
+Endpoints with the same HTTP method and path share one list of mocked responses. `FakeApiGetPosts` and `FakeApiSearchPosts` are both `GET /posts`, so when a test mocks both, each call gets the next response in the list, whichever endpoint sends it.
+:::

@@ -10,7 +10,7 @@ private class CalloutTest {
     @IsTest
     static void getOn() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).mock();
+        Callout.mock(GetPostEndpoint.class);
 
         // Test
         Callout.send(new GetPostEndpoint(), 1);
@@ -22,7 +22,7 @@ private class CalloutTest {
     @IsTest
     static void postOn() {
         // Setup
-        Callout.Mock.when(CreatePostEndpoint.class).statusCodeCreated().mock();
+        Callout.mock(CreatePostEndpoint.class).statusCodeCreated();
 
         Post post = new Post();
         post.title = 'Hello';
@@ -37,7 +37,7 @@ private class CalloutTest {
     @IsTest
     static void putOn() {
         // Setup
-        Callout.Mock.when(UpdatePostEndpoint.class).mock();
+        Callout.mock(UpdatePostEndpoint.class);
 
         Post post = new Post();
         post.id = 1;
@@ -53,7 +53,7 @@ private class CalloutTest {
     @IsTest
     static void patchOn() {
         // Setup
-        Callout.Mock.when(PatchPostEndpoint.class).mock();
+        Callout.mock(PatchPostEndpoint.class);
 
         Post post = new Post();
         post.id = 1;
@@ -69,7 +69,7 @@ private class CalloutTest {
     @IsTest
     static void deleteOn() {
         // Setup
-        Callout.Mock.when(DeletePostEndpoint.class).mock();
+        Callout.mock(DeletePostEndpoint.class);
 
         // Test
         Callout.send(new DeletePostEndpoint(), 1);
@@ -81,7 +81,7 @@ private class CalloutTest {
     @IsTest
     static void pathParamIsUrlEncoded() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).mock();
+        Callout.mock(GetPostEndpoint.class);
 
         // Test
         Callout.send(new GetPostEndpoint(), 'a b/c');
@@ -93,7 +93,7 @@ private class CalloutTest {
     @IsTest
     static void queryParams() {
         // Setup
-        Callout.Mock.when(SearchPostsEndpoint.class).body('[]').mock();
+        Callout.mock(SearchPostsEndpoint.class).body('[]');
 
         SearchRequest request = new SearchRequest();
         request.keyword = 'apex';
@@ -110,7 +110,7 @@ private class CalloutTest {
     @IsTest
     static void queryParamIsUrlEncoded() {
         // Setup
-        Callout.Mock.when(SearchPostsEndpoint.class).body('[]').mock();
+        Callout.mock(SearchPostsEndpoint.class).body('[]');
 
         SearchRequest request = new SearchRequest();
         request.keyword = 'hello world&more';
@@ -125,7 +125,7 @@ private class CalloutTest {
     @IsTest
     static void queryParamWithNullValueIsSkipped() {
         // Setup
-        Callout.Mock.when(SearchPostsEndpoint.class).body('[]').mock();
+        Callout.mock(SearchPostsEndpoint.class).body('[]');
 
         SearchRequest request = new SearchRequest();
         request.keyword = 'apex';
@@ -140,7 +140,7 @@ private class CalloutTest {
     @IsTest
     static void endpointHeader() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).mock();
+        Callout.mock(GetPostEndpoint.class);
 
         // Test
         Callout.send(new GetPostEndpoint(), 1);
@@ -153,7 +153,7 @@ private class CalloutTest {
     @IsTest
     static void paramsHeader() {
         // Setup
-        Callout.Mock.when(SearchPostsEndpoint.class).body('[]').mock();
+        Callout.mock(SearchPostsEndpoint.class).body('[]');
 
         SearchRequest request = new SearchRequest();
         request.requestId = 'abc-123';
@@ -169,7 +169,7 @@ private class CalloutTest {
     @IsTest
     static void paramsHeaderOverridesEndpointHeader() {
         // Setup
-        Callout.Mock.when(SearchPostsEndpoint.class).body('[]').mock();
+        Callout.mock(SearchPostsEndpoint.class).body('[]');
 
         SearchRequest request = new SearchRequest();
         request.accept = 'application/xml';
@@ -185,7 +185,7 @@ private class CalloutTest {
     @IsTest
     static void paramsHeaderWithNullValueIsSkipped() {
         // Setup
-        Callout.Mock.when(SearchPostsEndpoint.class).body('[]').mock();
+        Callout.mock(SearchPostsEndpoint.class).body('[]');
 
         // Test
         Callout.send(new SearchPostsEndpoint(), new SearchRequest());
@@ -198,7 +198,7 @@ private class CalloutTest {
     @IsTest
     static void body() {
         // Setup
-        Callout.Mock.when(CreatePostEndpoint.class).statusCodeCreated().mock();
+        Callout.mock(CreatePostEndpoint.class).statusCodeCreated();
 
         Post post = new Post();
         post.title = 'Hello';
@@ -214,7 +214,7 @@ private class CalloutTest {
     @IsTest
     static void bodyAsString() {
         // Setup
-        Callout.Mock.when(CreatePostEndpoint.class).statusCodeCreated().mock();
+        Callout.mock(CreatePostEndpoint.class).statusCodeCreated();
 
         String body = '{"title":"Hello"}';
 
@@ -229,7 +229,7 @@ private class CalloutTest {
     @IsTest
     static void bodyWithoutInput() {
         // Setup
-        Callout.Mock.when(CreatePostEndpoint.class).statusCodeCreated().mock();
+        Callout.mock(CreatePostEndpoint.class).statusCodeCreated();
 
         // Test
         Callout.send(new CreatePostEndpoint());
@@ -242,7 +242,7 @@ private class CalloutTest {
     @IsTest
     static void bodyAsBlob() {
         // Setup
-        Callout.Mock.when(UploadFileEndpoint.class).mock();
+        Callout.mock(UploadFileEndpoint.class);
 
         // Test
         Callout.send(new UploadFileEndpoint(), Blob.valueOf('File content'));
@@ -255,7 +255,7 @@ private class CalloutTest {
     @IsTest
     static void bodyDocument() {
         // Setup
-        Callout.Mock.when(CreateXmlPostEndpoint.class).statusCodeCreated().mock();
+        Callout.mock(CreateXmlPostEndpoint.class).statusCodeCreated();
 
         Dom.Document document = new Dom.Document();
         document.createRootElement('post', null, null).addChildElement('title', null, null).addTextNode('Hello');
@@ -271,7 +271,7 @@ private class CalloutTest {
     @IsTest
     static void compressed() {
         // Setup
-        Callout.Mock.when(UploadFileEndpoint.class).mock();
+        Callout.mock(UploadFileEndpoint.class);
 
         // Test
         Callout.send(new UploadFileEndpoint(), Blob.valueOf('File content'));
@@ -284,7 +284,7 @@ private class CalloutTest {
     @IsTest
     static void notCompressedByDefault() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).mock();
+        Callout.mock(GetPostEndpoint.class);
 
         // Test
         Callout.send(new GetPostEndpoint(), 1);
@@ -297,7 +297,7 @@ private class CalloutTest {
     @IsTest
     static void clientCertificateName() {
         // Setup
-        Callout.Mock.when(SecuredEndpoint.class).mock();
+        Callout.mock(SecuredEndpoint.class);
 
         Exception certificateException = null;
 
@@ -320,7 +320,7 @@ private class CalloutTest {
     @IsTest
     static void responseType() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).body('{"id":1,"title":"Hello"}').mock();
+        Callout.mock(GetPostEndpoint.class).body('{"id":1,"title":"Hello"}');
 
         // Test
         Post post = (Post) Callout.send(new GetPostEndpoint(), 1);
@@ -333,7 +333,7 @@ private class CalloutTest {
     @IsTest
     static void responseTypeList() {
         // Setup
-        Callout.Mock.when(GetPostsEndpoint.class).body('[{"id":1,"title":"First"},{"id":2,"title":"Second"}]').mock();
+        Callout.mock(GetPostsEndpoint.class).body('[{"id":1,"title":"First"},{"id":2,"title":"Second"}]');
 
         // Test
         List<Post> posts = (List<Post>) Callout.send(new GetPostsEndpoint());
@@ -346,7 +346,7 @@ private class CalloutTest {
     @IsTest
     static void errorResponseIsDeserialized() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).statusCodeNotFound().body('{"error":"Not Found"}').mock();
+        Callout.mock(GetPostEndpoint.class).statusCodeNotFound().body('{"error":"Not Found"}');
 
         // Test
         Post post = (Post) Callout.send(new GetPostEndpoint(), 1);
@@ -359,7 +359,7 @@ private class CalloutTest {
     @IsTest
     static void calloutException() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).throwsException(new CalloutException('Read timed out')).mock();
+        Callout.mock(GetPostEndpoint.class).throwsException(new CalloutException('Read timed out'));
 
         Exception calloutException = null;
 
@@ -378,7 +378,7 @@ private class CalloutTest {
     @IsTest
     static void organizationIsQueriedOncePerTransaction() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).mock();
+        Callout.mock(GetPostEndpoint.class);
 
         // Test
         Callout.send(new GetPostEndpoint(), 1);
@@ -391,7 +391,7 @@ private class CalloutTest {
     @IsTest
     static void orgMockDoesNotAnswerInTests() {
         // Setup
-        Callout.Mock.when(GetPostEndpoint.class).body('{"id":1,"title":"HTTP mock"}').mock();
+        Callout.mock(GetPostEndpoint.class).body('{"id":1,"title":"HTTP mock"}');
 
         // Test
         Post post = (Post) Callout.send(new GetPostEndpoint(), 1);

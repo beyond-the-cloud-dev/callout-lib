@@ -14,6 +14,7 @@ Every public type and method of the `Callout` class. Methods marked _not used ye
 | `Callout.EndpointConfig`                        | `Callout.EndpointConfig` | A new, empty endpoint config. See [Endpoint Config](/guide/endpoint-config). |
 | `Callout.Params`                                | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).              |
 | `Callout.orgMock(String name)`                  | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                           |
+| `Callout.mock(System.Type endpointType)`        | `HttpMock.HttpStubbing`  | Mocks the endpoint in tests. See [Unit Tests](/guide/org-mocks#unit-tests).  |
 | `Callout.send(Endpoint endpoint)`               | `Object`                 | Sends the endpoint without input. See [Send & Response](/guide/send).        |
 | `Callout.send(Endpoint endpoint, Object input)` | `Object`                 | Sends the endpoint with input. See [Send & Response](/guide/send).           |
 
