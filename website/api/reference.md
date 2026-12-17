@@ -61,19 +61,42 @@ public interface OrgMockable {
 }
 ```
 
+### Callout.Logger
+
+Optional. Receives the result of every logged callout. Callout Lib finds the class in the org, so keep one. See [Logging](/guide/logging).
+
+```apex
+public interface Logger {
+    void log(Result result);
+}
+```
+
+`log()` receives a `Callout.Result`, which Callout Lib implements:
+
+| Method        | Returns                                                           |
+| ------------- | ----------------------------------------------------------------- |
+| `endpoint()`  | `Callout.Endpoint`: the endpoint that was sent.                   |
+| `request()`   | `HttpRequest`: the request as sent.                               |
+| `response()`  | `HttpResponse`: the response, or `null` when `Http.send()` threw. |
+| `exception()` | `Exception`: the exception `Http.send()` threw, or `null`.        |
+
 ## Builders
 
 ### Callout.ApiConfig
 
 Returned by `Callout.ApiConfig`.
 
-| Method                                | Description                                                                                                                   |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `namedCredential(String name)`        | The Named Credential every endpoint of the system sends through. Required.                                                    |
-| `description(String text)`            | Describes the system. _Not used yet._                                                                                         |
-| `timeout(Integer timeout)`            | Default timeout for the system. _Not used yet._                                                                               |
-| `header(String name, String value)`   | Default header for the system. _Not used yet._                                                                                |
-| `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](/guide/api#error-response-type). |
+| Method                                | Description                                                                                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `namedCredential(String name)`        | The Named Credential every endpoint of the system sends through. Required.                                                                                                            |
+| `description(String text)`            | Describes the system. _Not used yet._                                                                                                                                                 |
+| `timeout(Integer timeout)`            | Default timeout for the system. _Not used yet._                                                                                                                                       |
+| `header(String name, String value)`   | Default header for the system. _Not used yet._                                                                                                                                        |
+| `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](/guide/api#error-response-type).                                                         |
+| `logAll()`                            | Logs every callout of the system. See [Logging](/guide/logging).                                                                                                                      |
+| `logErrors()`                         | Logs only errors: a status code of `400` and above, and an exception from `Http.send()`. The default.                                                                                 |
+| `logNothing()`                        | Logs no callout of the system.                                                                                                                                                        |
+| `muteExceptions()`                    | `Callout.send()` returns `null` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`, for every endpoint. See [Mute Exceptions](/guide/send#mute-exceptions). |
 
 ### Callout.EndpointConfig
 
@@ -93,6 +116,10 @@ Returned by `Callout.EndpointConfig`.
 | `successResponseType(System.Type type)`                     | The type the body of a status code below `400` is deserialized into.                                            |
 | `errorResponseType(System.Type type)`                       | The type the body of a status code of `400` and above is deserialized into. Replaces the one of the API config. |
 | `responseTypeForCode(Integer statusCode, System.Type type)` | The type the body of one status code is deserialized into. Replaces the success or error response type.         |
+| `logAll()`                                                  | Logs every callout of the endpoint. Replaces the logging setting of the API config.                             |
+| `logErrors()`                                               | Logs only errors. Replaces the logging setting of the API config.                                               |
+| `logNothing()`                                              | Logs no callout of the endpoint. Replaces the logging setting of the API config.                                |
+| `muteExceptions()`                                          | `Callout.send()` returns `null` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`.   |
 | `description(String description)`                           | Describes the endpoint. _Not used yet._                                                                         |
 | `requestType(System.Type type)`                             | The type of the request body. _Not used yet._                                                                   |
 
@@ -129,7 +156,7 @@ Returned by `Callout.orgMock(String name)`. Starts with status `200` and no body
 
 ### Callout.ErrorResponseException
 
-Thrown by `Callout.send()` for a status code of `400` and above. See [Error Responses](/guide/send#error-responses).
+Thrown by `Callout.send()` for a status code of `400` and above, unless the endpoint or its API [mutes exceptions](/guide/send#mute-exceptions). See [Error Responses](/guide/send#error-responses).
 
 | Method         | Returns                                                                               |
 | -------------- | ------------------------------------------------------------------------------------- |

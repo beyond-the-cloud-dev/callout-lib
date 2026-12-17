@@ -53,6 +53,10 @@ public abstract without sharing class Callout implements Callable {
         ApiConfig timeout(Integer timeout);
         ApiConfig header(String name, String value);
         ApiConfig errorResponseType(System.Type type);
+        ApiConfig logAll();
+        ApiConfig logErrors();
+        ApiConfig logNothing();
+        ApiConfig muteExceptions();
     }
 
     public interface EndpointConfig {
@@ -70,6 +74,10 @@ public abstract without sharing class Callout implements Callable {
         EndpointConfig errorResponseType(System.Type type);
         EndpointConfig responseTypeForCode(Integer statusCode, System.Type type);
         EndpointConfig requestType(System.Type type);
+        EndpointConfig logAll();
+        EndpointConfig logErrors();
+        EndpointConfig logNothing();
+        EndpointConfig muteExceptions();
     }
 
     public interface Params {
@@ -155,7 +163,14 @@ public abstract without sharing class Callout implements Callable {
     // Implementation
 
     private static CurrentOrg currentOrg = new CurrentOrg();
+    @TestVisible
     private static LoggerLoader loggerLoader = new LoggerLoader();
+
+    private enum LogScope {
+        ALL,
+        ERRORS,
+        NOTHING
+    }
 
     private enum OrgType {
         SCRATCH,
@@ -165,6 +180,8 @@ public abstract without sharing class Callout implements Callable {
 
     private class Dispatcher {
         private HttpRequest request = new HttpRequest();
+        private LogScope logScope;
+        private Boolean isMuted;
 
         public Object dispatch(Callout.Endpoint endpoint, Object input) {
             CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
@@ -179,9 +196,25 @@ public abstract without sharing class Callout implements Callable {
             setCompressed(endpointConfig);
             setClientCertificateName(endpointConfig);
 
-            HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
+            this.logScope = endpointConfig.logScope ?? apiConfig.logScope ?? Callout.LogScope.ERRORS;
+            this.isMuted = endpointConfig.isMuted || apiConfig.isMuted;
 
-            return toResponseBody(response, responseType(apiConfig, endpointConfig, response.getStatusCode()));
+            try {
+                HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
+                return toResponseBody(response, responseType(apiConfig, endpointConfig, response.getStatusCode()));
+            } catch (CalloutException e) {
+                return muteOrRethrow(e);
+            } catch (ErrorResponseException e) {
+                return muteOrRethrow(e);
+            }
+        }
+
+        private Object muteOrRethrow(Exception error) {
+            if (this.isMuted) {
+                return null;
+            }
+
+            throw error;
         }
 
         private RequestParams toParams(Callout.Endpoint endpoint, Object input) {
@@ -269,15 +302,24 @@ public abstract without sharing class Callout implements Callable {
             try {
                 response = new Http().send(this.request);
             } catch (Exception e) {
-                loggerLoader.logger?.log(new CalloutResult(endpoint).request(this.request).exception(e));
+                log(new CalloutResult(endpoint).request(this.request).exception(e));
                 throw e;
             }
 
-            if (isError(response.getStatusCode())) {
-                loggerLoader.logger?.log(new CalloutResult(endpoint).request(this.request).response(response));
-            }
+            log(new CalloutResult(endpoint).request(this.request).response(response));
 
             return response;
+        }
+
+        private void log(CalloutResult result) {
+            if (isLogged(result)) {
+                loggerLoader.logger?.log(result);
+            }
+        }
+
+        private Boolean isLogged(CalloutResult result) {
+            Boolean isFailure = result.exception() != null || isError(result.response().getStatusCode());
+            return this.logScope == Callout.LogScope.ALL || (this.logScope == Callout.LogScope.ERRORS && isFailure);
         }
 
         private System.Type responseType(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, Integer statusCode) {
@@ -362,15 +404,19 @@ public abstract without sharing class Callout implements Callable {
         }
     }
 
+    @TestVisible
     private class LoggerLoader {
+        private Boolean isQueried = false;
+
         public Logger logger {
             get {
-                if (logger == null) {
+                if (logger == null && !this.isQueried) {
+                    this.isQueried = true;
                     this.setLogger(this.queryImplementors());
                 }
                 return logger;
             }
-            private set;
+            set;
         }
 
         private void setLogger(List<ApexTypeImplementor> implementors) {
@@ -429,6 +475,8 @@ public abstract without sharing class Callout implements Callable {
         private System.Type errorResponseType;
         private Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
         private System.Type requestType;
+        private LogScope logScope;
+        private Boolean isMuted = false;
 
         public EndpointConfig description(String description) {
             this.description = description;
@@ -498,6 +546,26 @@ public abstract without sharing class Callout implements Callable {
 
         public EndpointConfig requestType(System.Type type) {
             this.requestType = type;
+            return this;
+        }
+
+        public EndpointConfig logAll() {
+            this.logScope = Callout.LogScope.ALL;
+            return this;
+        }
+
+        public EndpointConfig logErrors() {
+            this.logScope = Callout.LogScope.ERRORS;
+            return this;
+        }
+
+        public EndpointConfig logNothing() {
+            this.logScope = Callout.LogScope.NOTHING;
+            return this;
+        }
+
+        public EndpointConfig muteExceptions() {
+            this.isMuted = true;
             return this;
         }
     }
@@ -624,6 +692,8 @@ public abstract without sharing class Callout implements Callable {
         private Integer timeout;
         private Map<String, String> headers = new Map<String, String>();
         private System.Type errorResponseType;
+        private LogScope logScope;
+        private Boolean isMuted = false;
 
         public ApiConfig namedCredential(String name) {
             this.namedCredential = name;
@@ -647,6 +717,26 @@ public abstract without sharing class Callout implements Callable {
 
         public ApiConfig errorResponseType(System.Type type) {
             this.errorResponseType = type;
+            return this;
+        }
+
+        public ApiConfig logAll() {
+            this.logScope = Callout.LogScope.ALL;
+            return this;
+        }
+
+        public ApiConfig logErrors() {
+            this.logScope = Callout.LogScope.ERRORS;
+            return this;
+        }
+
+        public ApiConfig logNothing() {
+            this.logScope = Callout.LogScope.NOTHING;
+            return this;
+        }
+
+        public ApiConfig muteExceptions() {
+            this.isMuted = true;
             return this;
         }
     }

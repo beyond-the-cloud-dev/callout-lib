@@ -103,6 +103,28 @@ Every type is optional. Without a type, or with an empty body, the result is `nu
 
 A success status code with a type of its own, such as `202 Accepted` with a job instead of the created record, returns that type from `Callout.send()`. A facade method that casts the result to the success response type fails on it, unless the two types share a parent class.
 
+## Logging
+
+```apex
+Callout.EndpointConfig.postOn('/oauth/token').logNothing();
+```
+
+| Method         | Logged                                                                 |
+| -------------- | ---------------------------------------------------------------------- |
+| `logAll()`     | Every callout of the endpoint.                                         |
+| `logErrors()`  | A status code of `400` and above, and an exception from `Http.send()`. |
+| `logNothing()` | No callout of the endpoint.                                            |
+
+The setting replaces the [one of the API config](/guide/api#logging). Without either, `logErrors()` applies. See [Logging](/guide/logging).
+
+## Mute Exceptions
+
+```apex
+Callout.EndpointConfig.postOn('/events').muteExceptions();
+```
+
+`Callout.send()` returns `null` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. See [Mute Exceptions](/guide/send#mute-exceptions).
+
 ## Description and Request Type
 
 ```apex
@@ -130,5 +152,9 @@ Both describe the endpoint and are stored with the endpoint config. `Callout.sen
 | `successResponseType(System.Type type)`                     | Yes: the type the body of a status code below `400` is deserialized into        |
 | `errorResponseType(System.Type type)`                       | Yes: the type the body of a status code of `400` and above is deserialized into |
 | `responseTypeForCode(Integer statusCode, System.Type type)` | Yes: the type the body of one status code is deserialized into                  |
+| `logAll()`                                                  | Yes: every callout of the endpoint is logged                                    |
+| `logErrors()`                                               | Yes: errors of the endpoint are logged                                          |
+| `logNothing()`                                              | Yes: no callout of the endpoint is logged                                       |
+| `muteExceptions()`                                          | Yes: `Callout.send()` returns `null` instead of throwing                        |
 | `description(String description)`                           | Not yet                                                                         |
 | `requestType(System.Type type)`                             | Not yet                                                                         |

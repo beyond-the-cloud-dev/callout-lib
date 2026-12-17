@@ -512,6 +512,225 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void errorResponseIsLoggedByDefault() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetPostEndpoint.class).statusCodeNotFound();
+
+        Exception errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isNotNull(errorResponse, 'The error response should be thrown.');
+        Assert.areEqual(1, logger.results.size(), 'The error response should be logged by default.');
+        Assert.areEqual(404, logger.results[0].response().getStatusCode(), 'The logged result should hold the error response.');
+    }
+
+    @IsTest
+    static void calloutExceptionIsLoggedByDefault() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetPostEndpoint.class).throwsException(new CalloutException('Read timed out'));
+
+        Exception calloutException = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (CalloutException e) {
+            calloutException = e;
+        }
+
+        // Verify
+        Assert.isNotNull(calloutException, 'The callout exception should be thrown.');
+        Assert.areEqual(1, logger.results.size(), 'The callout exception should be logged by default.');
+        Assert.areEqual('Read timed out', logger.results[0].exception().getMessage(), 'The logged result should hold the callout exception.');
+    }
+
+    @IsTest
+    static void successResponseIsNotLoggedByDefault() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetPostEndpoint.class);
+
+        // Test
+        Callout.send(new GetPostEndpoint(), 1);
+
+        // Verify
+        Assert.areEqual(0, logger.results.size(), 'A successful response should not be logged by default.');
+    }
+
+    @IsTest
+    static void endpointLogAll() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetCommentsEndpoint.class);
+
+        // Test
+        Callout.send(new GetCommentsEndpoint());
+
+        // Verify
+        Assert.areEqual(1, logger.results.size(), 'The successful response should be logged, because the endpoint logs all callouts.');
+        Assert.areEqual(200, logger.results[0].response().getStatusCode(), 'The logged result should hold the successful response.');
+    }
+
+    @IsTest
+    static void apiLogAll() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetAuditEntriesEndpoint.class);
+
+        // Test
+        Callout.send(new GetAuditEntriesEndpoint());
+
+        // Verify
+        Assert.areEqual(1, logger.results.size(), 'The successful response should be logged, because the API logs all callouts.');
+    }
+
+    @IsTest
+    static void endpointLoggingOverridesApi() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetAuditSummaryEndpoint.class);
+
+        // Test
+        Callout.send(new GetAuditSummaryEndpoint());
+
+        // Verify
+        Assert.areEqual(0, logger.results.size(), 'The endpoint should log only errors, although its API logs all callouts.');
+    }
+
+    @IsTest
+    static void logNothing() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(LoginEndpoint.class).statusCodeUnauthorized();
+
+        Exception errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new LoginEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isNotNull(errorResponse, 'The error response should be thrown.');
+        Assert.areEqual(0, logger.results.size(), 'Nothing should be logged, not even an error response.');
+    }
+
+    @IsTest
+    static void apiLogErrors() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetReportEndpoint.class);
+
+        // Test
+        Callout.send(new GetReportEndpoint());
+
+        // Verify
+        Assert.areEqual(0, logger.results.size(), 'A successful response should not be logged, because the API logs only errors.');
+    }
+
+    @IsTest
+    static void apiLogNothing() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetHealthEndpoint.class).statusCodeInternalServerError();
+
+        Exception errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetHealthEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isNotNull(errorResponse, 'The error response should be thrown.');
+        Assert.areEqual(0, logger.results.size(), 'Nothing should be logged, because the API logs nothing.');
+    }
+
+    @IsTest
+    static void endpointMuteExceptions() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).statusCodeInternalServerError();
+
+        // Test
+        Object response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.isNull(response, 'The error response should be returned as null instead of thrown.');
+    }
+
+    @IsTest
+    static void apiMuteExceptions() {
+        // Setup
+        Callout.mock(GetStatsEndpoint.class).statusCodeInternalServerError();
+
+        // Test
+        Object response = Callout.send(new GetStatsEndpoint());
+
+        // Verify
+        Assert.isNull(response, 'The error response should be returned as null, because the API mutes exceptions.');
+    }
+
+    @IsTest
+    static void muteExceptionsMutesCalloutException() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).throwsException(new CalloutException('Read timed out'));
+
+        // Test
+        Object response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.isNull(response, 'The callout exception should be muted.');
+    }
+
+    @IsTest
+    static void mutedErrorResponseIsLogged() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(TrackEventEndpoint.class).statusCodeInternalServerError();
+
+        // Test
+        Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.areEqual(1, logger.results.size(), 'The muted error response should still be logged.');
+    }
+
+    @IsTest
+    static void mutedEndpointReturnsSuccessBody() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
+
+        // Test
+        Job job = (Job) Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.areEqual('J-1', job?.jobId, 'A successful response of a muted endpoint should be returned.');
+    }
+
+    @IsTest
     static void organizationIsQueriedOncePerTransaction() {
         // Setup
         Callout.mock(GetPostEndpoint.class);
@@ -522,6 +741,20 @@ private class CalloutTest {
 
         // Verify
         Assert.areEqual(1, Limits.getQueries(), 'The organization should be queried only once per transaction.');
+    }
+
+    @IsTest
+    static void loggerIsQueriedOncePerTransaction() {
+        // Setup
+        Callout.mock(GetCommentsEndpoint.class);
+        Callout.send(new GetCommentsEndpoint());
+        Integer queriesAfterFirstCallout = Limits.getQueries();
+
+        // Test
+        Callout.send(new GetCommentsEndpoint());
+
+        // Verify
+        Assert.areEqual(queriesAfterFirstCallout, Limits.getQueries(), 'The logger should be queried only once per transaction, also when the org has no logger.');
     }
 
     @IsTest
@@ -560,6 +793,118 @@ private class CalloutTest {
     public class TestApi implements Callout.Api {
         public Callout.ApiConfig config() {
             return Callout.ApiConfig.namedCredential('TestApi').description('Test API').errorResponseType(ApiError.class);
+        }
+    }
+
+    public class AuditedApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.ApiConfig.namedCredential('TestApi').logAll();
+        }
+    }
+
+    public class MutedApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.ApiConfig.namedCredential('TestApi').muteExceptions();
+        }
+    }
+
+    public class ReportsApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.ApiConfig.namedCredential('TestApi').logErrors();
+        }
+    }
+
+    public class HealthApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.ApiConfig.namedCredential('TestApi').logNothing();
+        }
+    }
+
+    public class GetAuditEntriesEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/audit-entries');
+        }
+
+        public Callout.Api api() {
+            return new AuditedApi();
+        }
+    }
+
+    public class GetAuditSummaryEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/audit-summary').logErrors();
+        }
+
+        public Callout.Api api() {
+            return new AuditedApi();
+        }
+    }
+
+    public class GetStatsEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/stats');
+        }
+
+        public Callout.Api api() {
+            return new MutedApi();
+        }
+    }
+
+    public class GetReportEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/report');
+        }
+
+        public Callout.Api api() {
+            return new ReportsApi();
+        }
+    }
+
+    public class GetHealthEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/health');
+        }
+
+        public Callout.Api api() {
+            return new HealthApi();
+        }
+    }
+
+    public class GetCommentsEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/comments').logAll();
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+    }
+
+    public class LoginEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.postOn('/auth/login').logNothing();
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+    }
+
+    public class TrackEventEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.postOn('/events').successResponseType(Job.class).muteExceptions();
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+    }
+
+    public class TestLogger implements Callout.Logger {
+        public List<Callout.Result> results = new List<Callout.Result>();
+
+        public void log(Callout.Result result) {
+            this.results.add(result);
         }
     }
 

@@ -34,14 +34,16 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 
 The request goes out with `new Http().send(request)`. In a scratch org, when the endpoint has a default [org mock](/guide/org-mocks), the org mock answers instead and nothing is sent.
 
+After the callout, Callout Lib passes the result to the [logger](/guide/logging) when the logging setting asks for it. By default, it does so for a status code of `400` and above and for an exception from `Http.send()`.
+
 ## The Response
 
 The status code decides what `Callout.send()` does with the response:
 
-| Status code     | Result                                                                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Below `400`     | The body is deserialized into the response type and returned as `Object`.                                                               |
-| `400` and above | `Callout.ErrorResponseException` is thrown, with the body deserialized into the response type. See [Error Responses](#error-responses). |
+| Status code     | Result                                                                                                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Below `400`     | The body is deserialized into the response type and returned as `Object`.                                                                                                                                        |
+| `400` and above | `Callout.ErrorResponseException` is thrown, with the body deserialized into the response type. See [Error Responses](#error-responses). With [`muteExceptions()`](#mute-exceptions), `null` is returned instead. |
 
 The response type of a status code is the first one set of:
 
@@ -92,11 +94,35 @@ An [org mock](/guide/org-mocks) with an error status code throws the exception t
 Response handling is still basic in places:
 
 - **Only the body of a successful response is returned.** Its status code and headers are not available to the caller.
-- **Exceptions are not handled.** A `CalloutException` from `Http.send()`, such as a read timeout, reaches the caller unchanged. So does an exception from an org mock's `throwsException()`.
+- **Exceptions are not handled.** A `CalloutException` from `Http.send()`, such as a read timeout, reaches the caller unchanged. So does an exception from an org mock's `throwsException()`. The only alternative is [`muteExceptions()`](#mute-exceptions), which turns a `CalloutException` into `null`.
 
 :::
 
+## Mute Exceptions
+
+`muteExceptions()` makes `Callout.send()` return `null` instead of throwing. Call it in the [endpoint config](/guide/endpoint-config#mute-exceptions) for one endpoint, or in the [API config](/guide/api#mute-exceptions) for every endpoint of the system:
+
+```apex
+public Callout.EndpointConfig config() {
+    return Callout.EndpointConfig.postOn('/events').muteExceptions();
+}
+```
+
+| Without `muteExceptions()`                                                                               | With `muteExceptions()` |
+| -------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `Callout.ErrorResponseException`, for a status code of `400` and above                                   | `null` is returned      |
+| `CalloutException` from `Http.send()`, such as a read timeout, or from an org mock's `throwsException()` | `null` is returned      |
+| Any other exception, such as a `JSONException` when a success body does not fit its response type        | Still thrown            |
+
+Use it for a callout whose failure must not stop the caller, such as sending an analytics event.
+
+- **The error is still logged.** Muting does not change the [logging](/guide/logging#muted-exceptions). With the default `logErrors()`, the logger receives every muted error.
+- **`null` has more than one meaning.** An empty body and a status code without a response type return `null` too, so the caller cannot tell a muted error from such a success.
+- **The endpoint cannot opt out.** When the API config mutes exceptions, every endpoint of the system is muted.
+
+To turn only some status codes into `null`, catch `Callout.ErrorResponseException` instead, as in `findPost()` above.
+
 ## Limits
 
-- **One SOQL query per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and caches the answer. The query runs in every org and in Apex tests, also for endpoints without org mocks.
+- **Up to two SOQL queries per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and caches the answer. The query runs in every org and in Apex tests, also for endpoints without org mocks. The first logged callout of a transaction queries `ApexTypeImplementor` to [find the logger](/guide/logging#create-a-logger).
 - **Salesforce callout limits apply.** At most 100 callouts per transaction and 120 seconds of total callout time, and no callout after uncommitted DML in the same transaction.

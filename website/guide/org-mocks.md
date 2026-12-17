@@ -51,7 +51,7 @@ The default org mock answers instead of the real callout when all of these are t
 
 Otherwise the real callout is made. When several org mocks are marked as default, the first one in the list answers.
 
-The request is built as usual, but not sent. The org mock's body then goes through the same [response handling](/guide/send#the-response) as a real body, so it must be JSON that fits the response type of its status code. An org mock with a status code of `400` or above throws `Callout.ErrorResponseException`, like a real error response.
+The request is built as usual, but not sent, and not [logged](/guide/logging). The org mock's body then goes through the same [response handling](/guide/send#the-response) as a real body, so it must be JSON that fits the response type of its status code. An org mock with a status code of `400` or above throws `Callout.ErrorResponseException`, like a real error response.
 
 ## Switch Scenarios
 
@@ -87,7 +87,7 @@ Callout.orgMock('Created')
 Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out')).asDefault();
 ```
 
-`Callout.send()` throws the exception to the caller.
+`Callout.send()` throws the exception to the caller. A `CalloutException` returns `null` instead when the endpoint or its API [mutes exceptions](/guide/send#mute-exceptions).
 
 ## Methods
 

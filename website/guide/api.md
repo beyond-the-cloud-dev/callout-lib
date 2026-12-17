@@ -66,7 +66,7 @@ Facade methods are a convention. `Callout.send()` is public, so nothing stops co
 
 ## API Config
 
-The API config is shared by every endpoint of the facade. Besides the Named Credential, `Callout.ApiConfig` accepts an error response type, a description, a timeout and headers:
+The API config is shared by every endpoint of the facade. Besides the Named Credential, `Callout.ApiConfig` accepts an error response type, a logging setting, `muteExceptions()`, a description, a timeout and headers:
 
 ```apex
 public Callout.ApiConfig config() {
@@ -79,13 +79,17 @@ public Callout.ApiConfig config() {
 ```
 
 ::: warning Not applied yet
-`Callout.send()` uses the Named Credential name and the error response type. The description, timeout and headers of the API config are stored but not applied to requests yet. Set the timeout and headers in each [endpoint config](/guide/endpoint-config).
+`Callout.send()` uses the Named Credential name, the error response type, the logging setting and `muteExceptions()`. The description, timeout and headers of the API config are stored but not applied to requests yet. Set the timeout and headers in each [endpoint config](/guide/endpoint-config).
 :::
 
 | Method                                | What it does                                                                                                        |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `namedCredential(String name)`        | The Named Credential the endpoints send through. Required.                                                          |
 | `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](#error-response-type). |
+| `logAll()`                            | Logs every callout of the system. See [Logging](#logging).                                                          |
+| `logErrors()`                         | Logs only errors. The default.                                                                                      |
+| `logNothing()`                        | Logs no callout of the system.                                                                                      |
+| `muteExceptions()`                    | `Callout.send()` returns `null` instead of throwing, for every endpoint. See [Mute Exceptions](#mute-exceptions).   |
 | `description(String text)`            | Stored, not used yet.                                                                                               |
 | `timeout(Integer timeout)`            | Stored, not applied yet.                                                                                            |
 | `header(String name, String value)`   | Stored, not applied yet.                                                                                            |
@@ -108,3 +112,25 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Api 
 ```
 
 An endpoint config replaces it with its own [`errorResponseType()` or `responseTypeForCode()`](/guide/endpoint-config#response-types). The deserialized error comes with `Callout.ErrorResponseException`. See [Error Responses](/guide/send#error-responses).
+
+### Logging
+
+`logAll()`, `logErrors()` and `logNothing()` set which callouts of the system reach the [logger](/guide/logging). By default, only errors do.
+
+```apex
+public Callout.ApiConfig config() {
+    return Callout.ApiConfig.namedCredential('FakeApi').logAll();
+}
+```
+
+An endpoint config replaces the setting for its endpoint with its own [`logAll()`, `logErrors()` or `logNothing()`](/guide/endpoint-config#logging). See [Configure Logging](/guide/logging#configure-logging).
+
+### Mute Exceptions
+
+```apex
+public Callout.ApiConfig config() {
+    return Callout.ApiConfig.namedCredential('FakeApi').muteExceptions();
+}
+```
+
+Every endpoint of the system returns `null` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. An endpoint config cannot turn it off. See [Mute Exceptions](/guide/send#mute-exceptions).
