@@ -130,6 +130,23 @@ public class Request {
 }
 ```
 
+### Form
+
+`bodyAsForm(Map<String, Object> fields)` encodes the fields as `application/x-www-form-urlencoded`, the format of OAuth token endpoints and many older APIs. Callout Lib sets no `Content-Type` header, so set it in the [endpoint config](/guide/endpoint-config):
+
+```apex
+// Endpoint config: postOn('/oauth/token').header('Content-Type', 'application/x-www-form-urlencoded')
+public Callout.Params params(Object scope) {
+    return Callout.Params.bodyAsForm(new Map<String, Object>{ 'grant_type' => 'client_credentials', 'scope' => scope });
+}
+```
+
+With the scope `read write`, the body is `grant_type=client_credentials&scope=read+write`.
+
+- Names and values are URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, so a space becomes `+`. Values are converted with `String.valueOf()` first.
+- A `null` value is skipped.
+- Named Credential merge fields, such as `{!$Credential.TokenApi.clientSecret}`, are URL-encoded like any other value, so Salesforce does not replace them. Let the Named Credential send the client credentials in a header instead.
+
 ### Binary and XML
 
 `bodyAsBlob(Blob body)` sends binary content, such as a file, through `HttpRequest.setBodyAsBlob()`. `bodyDocument(Dom.Document body)` sends an XML document through `HttpRequest.setBodyDocument()`. Set the matching `Content-Type` header in the [endpoint config](/guide/endpoint-config):
@@ -148,18 +165,19 @@ public Callout.Params params(Object order) {
 }
 ```
 
-- Both need `Callout.Parameterized`. Without it, the input goes through `body()`.
+- They need `Callout.Parameterized`, as `bodyAsForm()` does. Without it, the input goes through `body()`.
 - A `Blob` passed to `body()` is sent as a JSON string of its base64 value, not as binary.
-- A request has one body. When `body()`, `bodyAsBlob()` or `bodyDocument()` is called more than once, the last call wins.
+- A request has one body. When `body()`, `bodyAsForm()`, `bodyAsBlob()` or `bodyDocument()` is called more than once, the last call wins.
 
 ## Methods
 
-| Method                              | What it does                                                                                   |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `Callout.Params`                    | Creates empty params.                                                                          |
-| `path(String name, Object value)`   | Fills the `{name}` placeholder of the path, URL-encoded. A placeholder without a value throws. |
-| `query(String name, Object value)`  | Adds a URL-encoded query parameter. Skips `null` values.                                       |
-| `header(String name, String value)` | Sets a request header for this call. Skips `null` values.                                      |
-| `body(Object body)`                 | Sets the body: a `String` as it is, anything else as JSON.                                     |
-| `bodyAsBlob(Blob body)`             | Sets a binary body.                                                                            |
-| `bodyDocument(Dom.Document body)`   | Sets an XML document as the body.                                                              |
+| Method                                   | What it does                                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Callout.Params`                         | Creates empty params.                                                                          |
+| `path(String name, Object value)`        | Fills the `{name}` placeholder of the path, URL-encoded. A placeholder without a value throws. |
+| `query(String name, Object value)`       | Adds a URL-encoded query parameter. Skips `null` values.                                       |
+| `header(String name, String value)`      | Sets a request header for this call. Skips `null` values.                                      |
+| `body(Object body)`                      | Sets the body: a `String` as it is, anything else as JSON.                                     |
+| `bodyAsForm(Map<String, Object> fields)` | Sets a form-urlencoded body. Skips `null` values.                                              |
+| `bodyAsBlob(Blob body)`                  | Sets a binary body.                                                                            |
+| `bodyDocument(Dom.Document body)`        | Sets an XML document as the body.                                                              |

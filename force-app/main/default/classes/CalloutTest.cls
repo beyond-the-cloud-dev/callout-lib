@@ -333,6 +333,44 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void bodyAsForm() {
+        // Setup
+        Callout.mock(RequestTokenEndpoint.class);
+
+        Map<String, Object> form = new Map<String, Object>{
+            'grant_type' => 'client_credentials',
+            'scope' => 'read write',
+            'redirect_uri' => 'https://app.example.com/callback?state=a&b',
+            'user[name]' => 'John Smith',
+            'max_age' => 3600
+        };
+
+        // Test
+        Callout.send(new RequestTokenEndpoint(), form);
+
+        // Verify
+        HttpRequest request = HttpMock.requestsTo('callout:TestApi/oauth/token').lastPost();
+        Assert.areEqual(
+            'grant_type=client_credentials&scope=read+write&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback%3Fstate%3Da%26b&user%5Bname%5D=John+Smith&max_age=3600',
+            request.getBody(),
+            'The form fields should be URL-encoded and joined with &.'
+        );
+    }
+
+    @IsTest
+    static void bodyAsFormSkipsNullValues() {
+        // Setup
+        Callout.mock(RequestTokenEndpoint.class);
+
+        // Test
+        Callout.send(new RequestTokenEndpoint(), new Map<String, Object>{ 'grant_type' => 'client_credentials', 'scope' => null });
+
+        // Verify
+        HttpRequest request = HttpMock.requestsTo('callout:TestApi/oauth/token').lastPost();
+        Assert.areEqual('grant_type=client_credentials', request.getBody(), 'A form field with a null value should be skipped.');
+    }
+
+    @IsTest
     static void compressed() {
         // Setup
         Callout.mock(UploadFileEndpoint.class);
@@ -1256,6 +1294,20 @@ private class CalloutTest {
 
         public Callout.Params params(Object file) {
             return Callout.Params.bodyAsBlob((Blob) file);
+        }
+    }
+
+    public class RequestTokenEndpoint implements Callout.Endpoint, Callout.Parameterized {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.postOn('/oauth/token').header('Content-Type', 'application/x-www-form-urlencoded');
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Callout.Params params(Object form) {
+            return Callout.Params.bodyAsForm((Map<String, Object>) form);
         }
     }
 

@@ -87,6 +87,7 @@ public abstract without sharing class Callout implements Callable {
         Params body(Object body);
         Params bodyAsBlob(Blob body);
         Params bodyDocument(Dom.Document body);
+        Params bodyAsForm(Map<String, Object> fields);
     }
 
     public interface Response {
@@ -264,10 +265,6 @@ public abstract without sharing class Callout implements Callable {
             return queryParts.isEmpty() ? '' : '?' + String.join(queryParts, '&');
         }
 
-        private String urlEncode(Object value) {
-            return EncodingUtil.urlEncode(String.valueOf(value), 'UTF-8');
-        }
-
         private void setMethod(CalloutEndpointConfig endpointConfig) {
             this.request.setMethod(endpointConfig.method);
         }
@@ -371,6 +368,10 @@ public abstract without sharing class Callout implements Callable {
         private Boolean isError(Integer statusCode) {
             return statusCode >= 400;
         }
+    }
+
+    private static String urlEncode(Object value) {
+        return EncodingUtil.urlEncode(String.valueOf(value), 'UTF-8');
     }
 
     private static Object deserialize(String body, System.Type responseType) {
@@ -627,6 +628,21 @@ public abstract without sharing class Callout implements Callable {
 
         public Params bodyDocument(Dom.Document body) {
             this.body = body;
+            return this;
+        }
+
+        public Params bodyAsForm(Map<String, Object> fields) {
+            List<String> formFields = new List<String>();
+
+            for (String name : fields.keySet()) {
+                Object value = fields.get(name);
+
+                if (value != null) {
+                    formFields.add(urlEncode(name) + '=' + urlEncode(value));
+                }
+            }
+
+            this.body = String.join(formFields, '&');
             return this;
         }
     }
