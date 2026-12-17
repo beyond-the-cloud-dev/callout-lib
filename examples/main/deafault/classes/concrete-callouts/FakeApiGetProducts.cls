@@ -5,7 +5,7 @@ public with sharing class FakeApiGetProducts implements Callout.Endpoint, Callou
             .timeout(20000)
             .getOn('/products')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiGetProducts.Response.class);
+            .successResponseType(FakeApiGetProducts.Response.class);
     }
 
     public Callout.Api api() {

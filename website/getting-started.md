@@ -28,7 +28,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
             .description('Returns one post.')
             .timeout(20000)
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiGetPost.Response.class);
+            .successResponseType(FakeApiGetPost.Response.class);
     }
 
     public Callout.Api api() {

@@ -1,6 +1,6 @@
 # Send & Response
 
-`Callout.send()` builds the request of an endpoint, sends it and returns the deserialized response body.
+`Callout.send()` builds the request of an endpoint, sends it and returns the deserialized response body. A response with a status code of `400` or above throws `Callout.ErrorResponseException` instead.
 
 ```apex
 public static Object send(Endpoint endpoint);
@@ -36,29 +36,65 @@ The request goes out with `new Http().send(request)`. In a scratch org, when the
 
 ## The Response
 
-The response body is deserialized with `JSON.deserialize(body, responseType)` into the type set by [`responseType()`](/guide/endpoint-config#response-type), and returned as `Object`.
+The status code decides what `Callout.send()` does with the response:
 
-`JSON.deserialize()` ignores JSON fields that the response type does not declare, and leaves fields that the JSON does not contain `null`.
+| Status code     | Result                                                                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Below `400`     | The body is deserialized into the response type and returned as `Object`.                                                               |
+| `400` and above | `Callout.ErrorResponseException` is thrown, with the body deserialized into the response type. See [Error Responses](#error-responses). |
+
+The response type of a status code is the first one set of:
+
+1. [`responseTypeForCode()`](/guide/endpoint-config#response-types) of the endpoint config, for that status code.
+2. Below `400`: [`successResponseType()`](/guide/endpoint-config#response-types) of the endpoint config.
+3. `400` and above: [`errorResponseType()`](/guide/endpoint-config#response-types) of the endpoint config, then [`errorResponseType()`](/guide/api#error-response-type) of the API config.
+
+The body is deserialized with `JSON.deserialize(body, type)`. It ignores JSON fields that the type does not declare, and leaves fields that the JSON does not contain `null`. An empty body, such as the one of `204 No Content`, and a status code without a response type give `null`.
+
+## Error Responses
+
+Catch `Callout.ErrorResponseException` to handle a status code of `400` or above:
+
+```apex
+try {
+    FakeApiGetPost.Response post = FakeApiCallout.getPost(postId);
+} catch (Callout.ErrorResponseException e) {
+    FakeApiCallout.Error error = (FakeApiCallout.Error) e.error();
+    System.debug(e.statusCode() + ': ' + error.message);
+}
+```
+
+| Method         | Returns                                                                                                                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `statusCode()` | The status code of the response.                                                                                                                                                               |
+| `error()`      | The body deserialized into the response type of the status code. `null` when the body is empty, no type is set, or the body cannot be deserialized, such as an HTML error page from a gateway. |
+| `response()`   | The `HttpResponse`, with the raw body and the headers.                                                                                                                                         |
+| `getMessage()` | `Status code 404: ` followed by the body, or only `Status code 404` when the body is empty.                                                                                                    |
+
+A facade method can turn an expected status code into a return value:
+
+```apex
+public static FakeApiGetPost.Response findPost(Integer postId) {
+    try {
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId);
+    } catch (Callout.ErrorResponseException e) {
+        if (e.statusCode() == 404) {
+            return null;
+        }
+        throw e;
+    }
+}
+```
+
+An [org mock](/guide/org-mocks) with an error status code throws the exception too, so a scratch org shows how the app handles the error.
 
 ::: warning Work in progress
-Response handling is basic for now:
+Response handling is still basic in places:
 
-- **The status code is not checked.** A `404` or `500` body is deserialized into the response type like a `200` body, usually leaving every field `null`.
-- **Only the body is returned.** The status code and the response headers are not available to the caller.
-- **An empty body throws.** A response without a JSON body, such as `204 No Content`, cannot be deserialized.
+- **Only the body of a successful response is returned.** Its status code and headers are not available to the caller.
 - **Exceptions are not handled.** A `CalloutException` from `Http.send()`, such as a read timeout, reaches the caller unchanged. So does an exception from an org mock's `throwsException()`.
 
 :::
-
-Until status handling arrives, give the response type the fields of the error body too, when the system returns errors in JSON:
-
-```apex
-public class Response {
-    public Boolean success;
-    public String message; // set on success and on error
-    public Post data;      // null on error
-}
-```
 
 ## Limits
 

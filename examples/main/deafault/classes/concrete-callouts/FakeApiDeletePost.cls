@@ -5,7 +5,7 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
             .timeout(20000)
             .deleteOn('/posts/{postId}')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiDeletePost.Response.class);
+            .successResponseType(FakeApiDeletePost.Response.class);
     }
 
     public Callout.Api api() {

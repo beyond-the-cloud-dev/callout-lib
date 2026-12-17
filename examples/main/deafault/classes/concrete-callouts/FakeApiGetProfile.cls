@@ -5,7 +5,7 @@ public with sharing class FakeApiGetProfile implements Callout.Endpoint {
             .timeout(20000)
             .getOn('/auth/profile')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiGetProfile.Response.class);
+            .successResponseType(FakeApiGetProfile.Response.class);
     }
 
     public Callout.Api api() {

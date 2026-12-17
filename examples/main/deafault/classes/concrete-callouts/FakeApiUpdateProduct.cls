@@ -5,7 +5,7 @@ public with sharing class FakeApiUpdateProduct implements Callout.Endpoint, Call
             .timeout(20000)
             .putOn('/products/{productId}')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiUpdateProduct.Response.class)
+            .successResponseType(FakeApiUpdateProduct.Response.class)
             .requestType(FakeApiUpdateProduct.Request.class);
     }
 

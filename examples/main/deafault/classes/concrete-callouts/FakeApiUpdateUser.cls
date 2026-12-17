@@ -5,7 +5,7 @@ public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout
             .timeout(20000)
             .putOn('/users/{userId}')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiUpdateUser.Response.class)
+            .successResponseType(FakeApiUpdateUser.Response.class)
             .requestType(FakeApiUpdateUser.Request.class);
     }
 

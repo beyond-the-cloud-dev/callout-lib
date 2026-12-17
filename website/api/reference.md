@@ -67,31 +67,34 @@ public interface OrgMockable {
 
 Returned by `Callout.ApiConfig`.
 
-| Method                              | Description                                                                |
-| ----------------------------------- | -------------------------------------------------------------------------- |
-| `namedCredential(String name)`      | The Named Credential every endpoint of the system sends through. Required. |
-| `description(String text)`          | Describes the system. _Not used yet._                                      |
-| `timeout(Integer timeout)`          | Default timeout for the system. _Not used yet._                            |
-| `header(String name, String value)` | Default header for the system. _Not used yet._                             |
+| Method                                | Description                                                                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `namedCredential(String name)`        | The Named Credential every endpoint of the system sends through. Required.                                                    |
+| `description(String text)`            | Describes the system. _Not used yet._                                                                                         |
+| `timeout(Integer timeout)`            | Default timeout for the system. _Not used yet._                                                                               |
+| `header(String name, String value)`   | Default header for the system. _Not used yet._                                                                                |
+| `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](/guide/api#error-response-type). |
 
 ### Callout.EndpointConfig
 
 Returned by `Callout.EndpointConfig`.
 
-| Method                                          | Description                                                    |
-| ----------------------------------------------- | -------------------------------------------------------------- |
-| `getOn(String path)`                            | `GET` on the path.                                             |
-| `postOn(String path)`                           | `POST` on the path.                                            |
-| `putOn(String path)`                            | `PUT` on the path.                                             |
-| `patchOn(String path)`                          | `PATCH` on the path.                                           |
-| `deleteOn(String path)`                         | `DELETE` on the path.                                          |
-| `header(String name, String value)`             | Adds a request header. The same name replaces the value.       |
-| `timeout(Integer timeout)`                      | Request timeout in milliseconds.                               |
-| `compressed()`                                  | Sends the request body in gzip format.                         |
-| `clientCertificateName(String certificateName)` | Unique name of the client certificate sent for authentication. |
-| `responseType(System.Type type)`                | The type the response body is deserialized into. Required.     |
-| `description(String description)`               | Describes the endpoint. _Not used yet._                        |
-| `requestType(System.Type type)`                 | The type of the request body. _Not used yet._                  |
+| Method                                                      | Description                                                                                                     |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `getOn(String path)`                                        | `GET` on the path.                                                                                              |
+| `postOn(String path)`                                       | `POST` on the path.                                                                                             |
+| `putOn(String path)`                                        | `PUT` on the path.                                                                                              |
+| `patchOn(String path)`                                      | `PATCH` on the path.                                                                                            |
+| `deleteOn(String path)`                                     | `DELETE` on the path.                                                                                           |
+| `header(String name, String value)`                         | Adds a request header. The same name replaces the value.                                                        |
+| `timeout(Integer timeout)`                                  | Request timeout in milliseconds.                                                                                |
+| `compressed()`                                              | Sends the request body in gzip format.                                                                          |
+| `clientCertificateName(String certificateName)`             | Unique name of the client certificate sent for authentication.                                                  |
+| `successResponseType(System.Type type)`                     | The type the body of a status code below `400` is deserialized into.                                            |
+| `errorResponseType(System.Type type)`                       | The type the body of a status code of `400` and above is deserialized into. Replaces the one of the API config. |
+| `responseTypeForCode(Integer statusCode, System.Type type)` | The type the body of one status code is deserialized into. Replaces the success or error response type.         |
+| `description(String description)`                           | Describes the endpoint. _Not used yet._                                                                         |
+| `requestType(System.Type type)`                             | The type of the request body. _Not used yet._                                                                   |
 
 ### Callout.Params
 
@@ -121,3 +124,15 @@ Returned by `Callout.orgMock(String name)`. Starts with status `200` and no body
 | `header(String name, String value)` | Sets a response header.                                    |
 | `throwsException(Exception error)`  | Throws the exception instead of answering.                 |
 | `asDefault()`                       | Makes this org mock answer in scratch orgs.                |
+
+## Exceptions
+
+### Callout.ErrorResponseException
+
+Thrown by `Callout.send()` for a status code of `400` and above. See [Error Responses](/guide/send#error-responses).
+
+| Method         | Returns                                                                               |
+| -------------- | ------------------------------------------------------------------------------------- |
+| `statusCode()` | `Integer`: the status code of the response.                                           |
+| `error()`      | `Object`: the body deserialized into the response type of the status code, or `null`. |
+| `response()`   | `HttpResponse`: the response, with the raw body and the headers.                      |

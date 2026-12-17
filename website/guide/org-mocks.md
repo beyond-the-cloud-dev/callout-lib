@@ -51,7 +51,7 @@ The default org mock answers instead of the real callout when all of these are t
 
 Otherwise the real callout is made. When several org mocks are marked as default, the first one in the list answers.
 
-The request is built as usual, but not sent. The org mock's body then goes through the same [response handling](/guide/send#the-response) as a real body, so it must be JSON that fits the response type.
+The request is built as usual, but not sent. The org mock's body then goes through the same [response handling](/guide/send#the-response) as a real body, so it must be JSON that fits the response type of its status code. An org mock with a status code of `400` or above throws `Callout.ErrorResponseException`, like a real error response.
 
 ## Switch Scenarios
 
@@ -105,7 +105,7 @@ Callout.orgMock('Timeout').throwsException(new CalloutException('Read timed out'
 | `asDefault()`                       | Makes this org mock answer in scratch orgs.                |
 
 ::: info
-`Callout.send()` returns only the response body, so the status code and headers of an org mock are not visible to the caller yet. See [Send & Response](/guide/send#the-response).
+For a status code below `400`, `Callout.send()` returns only the response body, so the status code and headers of the org mock are not visible to the caller yet. For `400` and above, `Callout.ErrorResponseException` carries the whole response. See [Send & Response](/guide/send#the-response).
 :::
 
 ## Unit Tests

@@ -5,7 +5,7 @@ public with sharing class FakeApiRegister implements Callout.Endpoint {
             .timeout(20000)
             .postOn('/auth/register')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiRegister.Response.class)
+            .successResponseType(FakeApiRegister.Response.class)
             .requestType(FakeApiRegister.Request.class);
     }
 

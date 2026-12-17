@@ -14,7 +14,7 @@ public with sharing class FakeApiGetPosts implements Callout.Endpoint {
             .timeout(20000)
             .getOn('/posts')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiGetPosts.Response.class);
+            .successResponseType(FakeApiGetPosts.Response.class);
     }
 
     public Callout.Api api() {
@@ -53,7 +53,7 @@ public Callout.EndpointConfig config() {
     return Callout.EndpointConfig
         .getOn('/posts/{postId}')
         .header('Content-Type', 'application/json')
-        .responseType(FakeApiGetPost.Response.class);
+        .successResponseType(FakeApiGetPost.Response.class);
 }
 
 public Callout.Params params(Object postId) {
@@ -75,7 +75,7 @@ public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callou
         return Callout.EndpointConfig
             .getOn('/posts')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiSearchPosts.Response.class);
+            .successResponseType(FakeApiSearchPosts.Response.class);
     }
 
     public Callout.Api api() {
@@ -134,7 +134,7 @@ public with sharing class FakeApiCreatePost implements Callout.Endpoint {
         return Callout.EndpointConfig
             .postOn('/posts')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiCreatePost.Response.class)
+            .successResponseType(FakeApiCreatePost.Response.class)
             .requestType(FakeApiCreatePost.Request.class);
     }
 
@@ -178,7 +178,7 @@ public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout
         return Callout.EndpointConfig
             .putOn('/users/{userId}')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiUpdateUser.Response.class)
+            .successResponseType(FakeApiUpdateUser.Response.class)
             .requestType(FakeApiUpdateUser.Request.class);
     }
 
@@ -222,7 +222,7 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
         return Callout.EndpointConfig
             .deleteOn('/posts/{postId}')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiDeletePost.Response.class);
+            .successResponseType(FakeApiDeletePost.Response.class);
     }
 
     public Callout.Api api() {

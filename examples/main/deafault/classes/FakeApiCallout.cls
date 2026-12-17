@@ -1,6 +1,6 @@
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
     public Callout.ApiConfig config() {
-        return Callout.ApiConfig.namedCredential('FakeApi');
+        return Callout.ApiConfig.namedCredential('FakeApi').errorResponseType(FakeApiCallout.Error.class);
     }
 
     public static FakeApiGetPosts.Response getPosts() {
@@ -101,5 +101,10 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Api 
 
     public static FakeApiGetProfile.Response getProfile() {
         return (FakeApiGetProfile.Response) Callout.send(new FakeApiGetProfile());
+    }
+
+    public class Error {
+        public String error;
+        public String message;
     }
 }

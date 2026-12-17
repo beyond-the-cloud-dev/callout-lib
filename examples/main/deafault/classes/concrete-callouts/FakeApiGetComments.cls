@@ -5,7 +5,7 @@ public with sharing class FakeApiGetComments implements Callout.Endpoint, Callou
             .timeout(20000)
             .getOn('/comments')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiGetComments.Response.class);
+            .successResponseType(FakeApiGetComments.Response.class);
     }
 
     public Callout.Api api() {

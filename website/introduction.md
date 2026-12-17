@@ -20,7 +20,7 @@ Callout Lib is under development and not ready for production use. The API is no
 | Interface               | Role                                                                                  | Required | Example                     |
 | ----------------------- | ------------------------------------------------------------------------------------- | -------- | --------------------------- |
 | `Callout.Api`           | The facade of one external system. Returns the API config its endpoints share.        | Yes      | `FakeApiCallout`            |
-| `Callout.Endpoint`      | One endpoint: method, path, headers, timeout and response type.                       | Yes      | `FakeApiGetPost`            |
+| `Callout.Endpoint`      | One endpoint: method, path, headers, timeout and response types.                      | Yes      | `FakeApiGetPost`            |
 | `Callout.Parameterized` | Maps the caller's input to path placeholders, query parameters, headers and the body. | No       | `FakeApiGetPost.params()`   |
 | `Callout.OrgMockable`   | Org mocks that answer in scratch orgs.                                                | No       | `FakeApiGetPost.orgMocks()` |
 
@@ -40,7 +40,7 @@ public Callout.EndpointConfig config() {
     return Callout.EndpointConfig
         .getOn('/posts/{postId}')
         .header('Content-Type', 'application/json')
-        .responseType(FakeApiGetPost.Response.class);
+        .successResponseType(FakeApiGetPost.Response.class);
 }
 
 public Callout.Params params(Object postId) {
@@ -54,7 +54,7 @@ public Callout.Params params(Object postId) {
 2. Turns the input into [request params](/guide/params): through `params()` when the endpoint implements `Callout.Parameterized`, otherwise the input becomes the body.
 3. Builds the request: `callout:<Named Credential><path>?<query>`, the HTTP method, the body, the headers, the timeout, compression and the client certificate.
 4. Sends it, or lets the default [org mock](/guide/org-mocks) answer when the org is a scratch org.
-5. Deserializes the response body into the endpoint's response type and returns it. See [Send & Response](/guide/send).
+5. Deserializes the response body into the response type of its status code and returns it. A status code of `400` or above throws `Callout.ErrorResponseException` instead. See [Send & Response](/guide/send).
 
 ## Next Steps
 

@@ -5,7 +5,7 @@ public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callou
             .timeout(20000)
             .getOn('/posts')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiSearchPosts.Response.class);
+            .successResponseType(FakeApiSearchPosts.Response.class);
     }
 
     public Callout.Api api() {

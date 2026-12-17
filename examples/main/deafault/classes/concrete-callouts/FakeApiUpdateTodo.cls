@@ -5,7 +5,7 @@ public with sharing class FakeApiUpdateTodo implements Callout.Endpoint, Callout
             .timeout(20000)
             .putOn('/todos/{todoId}')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiUpdateTodo.Response.class)
+            .successResponseType(FakeApiUpdateTodo.Response.class)
             .requestType(FakeApiUpdateTodo.Request.class);
     }
 

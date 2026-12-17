@@ -66,7 +66,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
             .getOn('/posts/{postId}')
             .timeout(20000)
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiGetPost.Response.class);
+            .successResponseType(FakeApiGetPost.Response.class);
     }
 
     public Callout.Api api() {

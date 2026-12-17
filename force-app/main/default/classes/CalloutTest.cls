@@ -318,7 +318,7 @@ private class CalloutTest {
     }
 
     @IsTest
-    static void responseType() {
+    static void successResponseType() {
         // Setup
         Callout.mock(GetPostEndpoint.class).body('{"id":1,"title":"Hello"}');
 
@@ -331,7 +331,7 @@ private class CalloutTest {
     }
 
     @IsTest
-    static void responseTypeList() {
+    static void successResponseTypeList() {
         // Setup
         Callout.mock(GetPostsEndpoint.class).body('[{"id":1,"title":"First"},{"id":2,"title":"Second"}]');
 
@@ -344,16 +344,152 @@ private class CalloutTest {
     }
 
     @IsTest
-    static void errorResponseIsDeserialized() {
+    static void emptyResponseBody() {
         // Setup
-        Callout.mock(GetPostEndpoint.class).statusCodeNotFound().body('{"error":"Not Found"}');
+        Callout.mock(DeletePostEndpoint.class).statusCodeNoContent().body('');
 
         // Test
-        Post post = (Post) Callout.send(new GetPostEndpoint(), 1);
+        Object response = Callout.send(new DeletePostEndpoint(), 1);
 
         // Verify
-        Assert.isNotNull(post, 'The error response should be deserialized like a successful one.');
-        Assert.isNull(post.id, 'The fields missing from the error body should be null.');
+        Assert.isNull(response, 'An empty response body should be returned as null.');
+    }
+
+    @IsTest
+    static void withoutSuccessResponseType() {
+        // Setup
+        Callout.mock(UploadFileEndpoint.class).body('{"id":1}');
+
+        // Test
+        Object response = Callout.send(new UploadFileEndpoint(), Blob.valueOf('File content'));
+
+        // Verify
+        Assert.isNull(response, 'The response should be null when the endpoint has no success response type.');
+    }
+
+    @IsTest
+    static void errorResponseThrows() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).statusCodeNotFound().body('{"message":"Post not found."}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.areEqual(404, errorResponse?.statusCode(), 'The error response should be thrown with its status code.');
+    }
+
+    @IsTest
+    static void errorResponseExceptionMessage() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).statusCodeNotFound().body('{"message":"Post not found."}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isNotNull(errorResponse, 'The error response should be thrown.');
+        Assert.isTrue(errorResponse.getMessage().contains('404'), 'The exception message should contain the status code.');
+        Assert.isTrue(errorResponse.getMessage().contains('{"message":"Post not found."}'), 'The exception message should contain the response body.');
+    }
+
+    @IsTest
+    static void apiErrorResponseType() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).statusCodeInternalServerError().body('{"message":"Server Error"}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isInstanceOfType(errorResponse?.error(), ApiError.class, 'The error body should be deserialized into the error response type of the API.');
+        Assert.areEqual('Server Error', ((ApiError) errorResponse.error()).message, 'The error body fields should be deserialized.');
+    }
+
+    @IsTest
+    static void endpointErrorResponseTypeOverridesApi() {
+        // Setup
+        Callout.mock(CreatePostEndpoint.class).statusCodeBadRequest().body('{"errors":["Title is required."]}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new CreatePostEndpoint(), new Post());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isInstanceOfType(errorResponse?.error(), ValidationError.class, 'The error response type of the endpoint should replace the one of the API.');
+    }
+
+    @IsTest
+    static void responseTypeForErrorCode() {
+        // Setup
+        Callout.mock(CreatePostEndpoint.class).statusCode(409).body('{"existingPostId":7}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new CreatePostEndpoint(), new Post());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isInstanceOfType(errorResponse?.error(), DuplicatePost.class, 'The response type for the status code should replace the error response type.');
+    }
+
+    @IsTest
+    static void responseTypeForSuccessCode() {
+        // Setup
+        Callout.mock(CreatePostEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
+
+        // Test
+        Object response = Callout.send(new CreatePostEndpoint(), new Post());
+
+        // Verify
+        Assert.isInstanceOfType(response, Job.class, 'The response type for the status code should replace the success response type.');
+    }
+
+    @IsTest
+    static void errorResponseWithoutJsonBody() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).statusCodeBadGateway().contentTypeHtml().body('<html>Bad Gateway</html>');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isNotNull(errorResponse, 'The error response should be thrown, even when its body is not JSON.');
+        Assert.isNull(errorResponse.error(), 'The error should be null, because the body cannot be deserialized.');
+        Assert.areEqual('<html>Bad Gateway</html>', errorResponse.response().getBody(), 'The raw body should stay available on the response.');
     }
 
     @IsTest
@@ -423,13 +559,17 @@ private class CalloutTest {
 
     public class TestApi implements Callout.Api {
         public Callout.ApiConfig config() {
-            return Callout.ApiConfig.namedCredential('TestApi').description('Test API');
+            return Callout.ApiConfig.namedCredential('TestApi').description('Test API').errorResponseType(ApiError.class);
         }
     }
 
     public class GetPostEndpoint implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.description('Get Post').timeout(20000).getOn('/posts/{postId}').header('Content-Type', 'application/json').responseType(Post.class);
+            return Callout.EndpointConfig.description('Get Post')
+                .timeout(20000)
+                .getOn('/posts/{postId}')
+                .header('Content-Type', 'application/json')
+                .successResponseType(Post.class);
         }
 
         public Callout.Api api() {
@@ -447,7 +587,7 @@ private class CalloutTest {
 
     public class GetPostsEndpoint implements Callout.Endpoint {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/posts').responseType(List<Post>.class);
+            return Callout.EndpointConfig.getOn('/posts').successResponseType(List<Post>.class);
         }
 
         public Callout.Api api() {
@@ -457,7 +597,7 @@ private class CalloutTest {
 
     public class SearchPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/posts').header('Accept', 'application/json').responseType(List<Post>.class);
+            return Callout.EndpointConfig.getOn('/posts').header('Accept', 'application/json').successResponseType(List<Post>.class);
         }
 
         public Callout.Api api() {
@@ -477,7 +617,13 @@ private class CalloutTest {
 
     public class CreatePostEndpoint implements Callout.Endpoint {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/posts').header('Content-Type', 'application/json').requestType(Post.class).responseType(Post.class);
+            return Callout.EndpointConfig.postOn('/posts')
+                .header('Content-Type', 'application/json')
+                .requestType(Post.class)
+                .successResponseType(Post.class)
+                .errorResponseType(ValidationError.class)
+                .responseTypeForCode(202, Job.class)
+                .responseTypeForCode(409, DuplicatePost.class);
         }
 
         public Callout.Api api() {
@@ -487,7 +633,7 @@ private class CalloutTest {
 
     public class UpdatePostEndpoint implements Callout.Endpoint, Callout.Parameterized {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.putOn('/posts/{postId}').requestType(Post.class).responseType(Post.class);
+            return Callout.EndpointConfig.putOn('/posts/{postId}').requestType(Post.class).successResponseType(Post.class);
         }
 
         public Callout.Api api() {
@@ -502,7 +648,7 @@ private class CalloutTest {
 
     public class PatchPostEndpoint implements Callout.Endpoint, Callout.Parameterized {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.patchOn('/posts/{postId}').requestType(Post.class).responseType(Post.class);
+            return Callout.EndpointConfig.patchOn('/posts/{postId}').requestType(Post.class).successResponseType(Post.class);
         }
 
         public Callout.Api api() {
@@ -517,7 +663,7 @@ private class CalloutTest {
 
     public class DeletePostEndpoint implements Callout.Endpoint, Callout.Parameterized {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.deleteOn('/posts/{postId}').responseType(Post.class);
+            return Callout.EndpointConfig.deleteOn('/posts/{postId}').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
@@ -531,7 +677,7 @@ private class CalloutTest {
 
     public class SecuredEndpoint implements Callout.Endpoint {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/secured').clientCertificateName('TestCertificate').responseType(Post.class);
+            return Callout.EndpointConfig.getOn('/secured').clientCertificateName('TestCertificate').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
@@ -541,7 +687,7 @@ private class CalloutTest {
 
     public class UploadFileEndpoint implements Callout.Endpoint, Callout.Parameterized {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/files').compressed().responseType(Post.class);
+            return Callout.EndpointConfig.postOn('/files').compressed();
         }
 
         public Callout.Api api() {
@@ -555,7 +701,7 @@ private class CalloutTest {
 
     public class CreateXmlPostEndpoint implements Callout.Endpoint, Callout.Parameterized {
         public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/xml/posts').header('Content-Type', 'application/xml').responseType(Post.class);
+            return Callout.EndpointConfig.postOn('/xml/posts').header('Content-Type', 'application/xml').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
@@ -578,5 +724,21 @@ private class CalloutTest {
     public class Post {
         public Integer id;
         public String title;
+    }
+
+    public class ApiError {
+        public String message;
+    }
+
+    public class ValidationError {
+        public List<String> errors;
+    }
+
+    public class DuplicatePost {
+        public Integer existingPostId;
+    }
+
+    public class Job {
+        public String jobId;
     }
 }

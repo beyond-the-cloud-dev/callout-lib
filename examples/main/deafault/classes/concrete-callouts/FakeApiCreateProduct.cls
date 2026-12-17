@@ -5,7 +5,7 @@ public with sharing class FakeApiCreateProduct implements Callout.Endpoint {
             .timeout(20000)
             .postOn('/products')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiCreateProduct.Response.class)
+            .successResponseType(FakeApiCreateProduct.Response.class)
             .requestType(FakeApiCreateProduct.Request.class);
     }
 

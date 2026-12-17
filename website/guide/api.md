@@ -66,11 +66,12 @@ Facade methods are a convention. `Callout.send()` is public, so nothing stops co
 
 ## API Config
 
-The API config is shared by every endpoint of the facade. Besides the Named Credential, `Callout.ApiConfig` accepts a description, a timeout and headers:
+The API config is shared by every endpoint of the facade. Besides the Named Credential, `Callout.ApiConfig` accepts an error response type, a description, a timeout and headers:
 
 ```apex
 public Callout.ApiConfig config() {
     return Callout.ApiConfig.namedCredential('FakeApi')
+        .errorResponseType(FakeApiCallout.Error.class)
         .description('Public test API')
         .timeout(20000)
         .header('Accept', 'application/json');
@@ -78,12 +79,32 @@ public Callout.ApiConfig config() {
 ```
 
 ::: warning Not applied yet
-`Callout.send()` uses only the Named Credential name. The description, timeout and headers of the API config are stored but not applied to requests yet. Set the timeout and headers in each [endpoint config](/guide/endpoint-config).
+`Callout.send()` uses the Named Credential name and the error response type. The description, timeout and headers of the API config are stored but not applied to requests yet. Set the timeout and headers in each [endpoint config](/guide/endpoint-config).
 :::
 
-| Method                              | What it does                                               |
-| ----------------------------------- | ---------------------------------------------------------- |
-| `namedCredential(String name)`      | The Named Credential the endpoints send through. Required. |
-| `description(String text)`          | Stored, not used yet.                                      |
-| `timeout(Integer timeout)`          | Stored, not applied yet.                                   |
-| `header(String name, String value)` | Stored, not applied yet.                                   |
+| Method                                | What it does                                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `namedCredential(String name)`        | The Named Credential the endpoints send through. Required.                                                          |
+| `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](#error-response-type). |
+| `description(String text)`            | Stored, not used yet.                                                                                               |
+| `timeout(Integer timeout)`            | Stored, not applied yet.                                                                                            |
+| `header(String name, String value)`   | Stored, not applied yet.                                                                                            |
+
+### Error Response Type
+
+A system usually returns its errors in one format. Set it once in the API config, and the body of every status code of `400` and above is deserialized into it:
+
+```apex
+public with sharing class FakeApiCallout extends Callout implements Callout.Api {
+    public Callout.ApiConfig config() {
+        return Callout.ApiConfig.namedCredential('FakeApi').errorResponseType(FakeApiCallout.Error.class);
+    }
+
+    public class Error {
+        public String error;
+        public String message;
+    }
+}
+```
+
+An endpoint config replaces it with its own [`errorResponseType()` or `responseTypeForCode()`](/guide/endpoint-config#response-types). The deserialized error comes with `Callout.ErrorResponseException`. See [Error Responses](/guide/send#error-responses).

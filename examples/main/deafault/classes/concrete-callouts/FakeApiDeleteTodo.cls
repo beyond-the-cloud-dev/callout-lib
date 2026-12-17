@@ -5,7 +5,7 @@ public with sharing class FakeApiDeleteTodo implements Callout.Endpoint, Callout
             .timeout(20000)
             .deleteOn('/todos/{todoId}')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiDeleteTodo.Response.class);
+            .successResponseType(FakeApiDeleteTodo.Response.class);
     }
 
     public Callout.Api api() {

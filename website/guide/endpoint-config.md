@@ -9,7 +9,7 @@ public Callout.EndpointConfig config() {
         .description('Creates a post.')
         .timeout(20000)
         .header('Content-Type', 'application/json')
-        .responseType(FakeApiCreatePost.Response.class)
+        .successResponseType(FakeApiCreatePost.Response.class)
         .requestType(FakeApiCreatePost.Request.class);
 }
 ```
@@ -30,7 +30,7 @@ What every endpoint of the facade shares, such as the Named Credential, goes in 
 
 Every endpoint config needs one of them. When more than one is called, the last one wins.
 
-`HEAD` and `TRACE` are not available: their responses carry no JSON body, and `Callout.send()` deserializes every response body. See [Send & Response](/guide/send#the-response).
+`HEAD` and `TRACE` are not available: their responses carry no body, and `Callout.send()` returns only the body of a successful response. See [Send & Response](/guide/send#the-response).
 
 The path is relative to the URL of the Named Credential and starts with `/`. Placeholders in braces, such as `{postId}`, take their values from the [request params](/guide/params#path):
 
@@ -81,13 +81,27 @@ When the system requires a client certificate for authentication, pass the uniqu
 
 A Named Credential can hold a client certificate too, for every endpoint of the system. Use this option when only some endpoints need one.
 
-## Response Type
+## Response Types
 
 ```apex
-Callout.EndpointConfig.getOn('/posts/{postId}').responseType(FakeApiGetPost.Response.class);
+Callout.EndpointConfig
+    .postOn('/posts')
+    .successResponseType(FakeApiCreatePost.Response.class)
+    .errorResponseType(FakeApiCreatePost.Error.class)
+    .responseTypeForCode(409, FakeApiCreatePost.Conflict.class);
 ```
 
-The response body is deserialized into this type with `JSON.deserialize()`. Every endpoint config needs it. See [Send & Response](/guide/send).
+The response body is deserialized with `JSON.deserialize()` into the type of its status code:
+
+| Method                                                      | Status codes                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `successResponseType(System.Type type)`                     | Below `400`. `Callout.send()` returns the body.                                                                                                              |
+| `errorResponseType(System.Type type)`                       | `400` and above. The body comes with `Callout.ErrorResponseException`. Replaces the [error response type of the API config](/guide/api#error-response-type). |
+| `responseTypeForCode(Integer statusCode, System.Type type)` | The one status code. Replaces the success or error response type for it. Call it once per status code.                                                       |
+
+Every type is optional. Without a type, or with an empty body, the result is `null`, so an endpoint that answers without a body, such as `204 No Content`, needs no success response type. See [Send & Response](/guide/send#the-response).
+
+A success status code with a type of its own, such as `202 Accepted` with a job instead of the created record, returns that type from `Callout.send()`. A facade method that casts the result to the success response type fails on it, unless the two types share a parent class.
 
 ## Description and Request Type
 
@@ -102,17 +116,19 @@ Both describe the endpoint and are stored with the endpoint config. `Callout.sen
 
 ## Methods
 
-| Method                                          | Used when sending                                    |
-| ----------------------------------------------- | ---------------------------------------------------- |
-| `getOn(String path)`                            | Yes: `GET` and the path                              |
-| `postOn(String path)`                           | Yes: `POST` and the path                             |
-| `putOn(String path)`                            | Yes: `PUT` and the path                              |
-| `patchOn(String path)`                          | Yes: `PATCH` and the path                            |
-| `deleteOn(String path)`                         | Yes: `DELETE` and the path                           |
-| `header(String name, String value)`             | Yes: set on the request                              |
-| `timeout(Integer timeout)`                      | Yes: set on the request, in milliseconds             |
-| `compressed()`                                  | Yes: the request body is sent in gzip format         |
-| `clientCertificateName(String certificateName)` | Yes: set on the request                              |
-| `responseType(System.Type type)`                | Yes: the type the response body is deserialized into |
-| `description(String description)`               | Not yet                                              |
-| `requestType(System.Type type)`                 | Not yet                                              |
+| Method                                                      | Used when sending                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `getOn(String path)`                                        | Yes: `GET` and the path                                                         |
+| `postOn(String path)`                                       | Yes: `POST` and the path                                                        |
+| `putOn(String path)`                                        | Yes: `PUT` and the path                                                         |
+| `patchOn(String path)`                                      | Yes: `PATCH` and the path                                                       |
+| `deleteOn(String path)`                                     | Yes: `DELETE` and the path                                                      |
+| `header(String name, String value)`                         | Yes: set on the request                                                         |
+| `timeout(Integer timeout)`                                  | Yes: set on the request, in milliseconds                                        |
+| `compressed()`                                              | Yes: the request body is sent in gzip format                                    |
+| `clientCertificateName(String certificateName)`             | Yes: set on the request                                                         |
+| `successResponseType(System.Type type)`                     | Yes: the type the body of a status code below `400` is deserialized into        |
+| `errorResponseType(System.Type type)`                       | Yes: the type the body of a status code of `400` and above is deserialized into |
+| `responseTypeForCode(Integer statusCode, System.Type type)` | Yes: the type the body of one status code is deserialized into                  |
+| `description(String description)`                           | Not yet                                                                         |
+| `requestType(System.Type type)`                             | Not yet                                                                         |

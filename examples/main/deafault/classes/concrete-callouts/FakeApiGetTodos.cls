@@ -5,7 +5,7 @@ public with sharing class FakeApiGetTodos implements Callout.Endpoint, Callout.P
             .timeout(20000)
             .getOn('/todos')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiGetTodos.Response.class);
+            .successResponseType(FakeApiGetTodos.Response.class);
     }
 
     public Callout.Api api() {

@@ -4,7 +4,7 @@
  *
  * v0.1.0
  **/
-public abstract without sharing class Callout {
+public abstract without sharing class Callout implements Callable {
     public static ApiConfig ApiConfig {
         get {
             return new CalloutApiConfig();
@@ -29,6 +29,11 @@ public abstract without sharing class Callout {
         }
     }
 
+    private interface Callable {
+        Object send(Callout.Endpoint endpoint);
+        Object send(Callout.Endpoint endpoint, Object input);
+    }
+
     public interface Api {
         ApiConfig config();
     }
@@ -47,6 +52,7 @@ public abstract without sharing class Callout {
         ApiConfig description(String text);
         ApiConfig timeout(Integer timeout);
         ApiConfig header(String name, String value);
+        ApiConfig errorResponseType(System.Type type);
     }
 
     public interface EndpointConfig {
@@ -60,7 +66,9 @@ public abstract without sharing class Callout {
         EndpointConfig header(String name, String value);
         EndpointConfig compressed();
         EndpointConfig clientCertificateName(String certificateName);
-        EndpointConfig responseType(System.Type type);
+        EndpointConfig successResponseType(System.Type type);
+        EndpointConfig errorResponseType(System.Type type);
+        EndpointConfig responseTypeForCode(Integer statusCode, System.Type type);
         EndpointConfig requestType(System.Type type);
     }
 
@@ -99,6 +107,34 @@ public abstract without sharing class Callout {
         OrgMock header(String name, String value);
         OrgMock throwsException(Exception error);
         OrgMock asDefault();
+    }
+
+    public class ErrorResponseException extends Exception {
+        private HttpResponse response;
+        private Object error;
+
+        public ErrorResponseException(HttpResponse response, Object error) {
+            this.response = response;
+            this.error = error;
+            this.setMessage(this.messageOf(response));
+        }
+
+        public Integer statusCode() {
+            return this.response?.getStatusCode();
+        }
+
+        public Object error() {
+            return this.error;
+        }
+
+        public HttpResponse response() {
+            return this.response;
+        }
+
+        private String messageOf(HttpResponse response) {
+            String statusCode = 'Status code ' + response.getStatusCode();
+            return String.isBlank(response.getBody()) ? statusCode : statusCode + ': ' + response.getBody();
+        }
     }
 
     public static Object send(Callout.Endpoint endpoint) {
@@ -145,7 +181,7 @@ public abstract without sharing class Callout {
 
             HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
 
-            return JSON.deserialize(response.getBody(), endpointConfig.responseType);
+            return toResponseBody(response, responseType(apiConfig, endpointConfig, response.getStatusCode()));
         }
 
         private RequestParams toParams(Callout.Endpoint endpoint, Object input) {
@@ -237,11 +273,51 @@ public abstract without sharing class Callout {
                 throw e;
             }
 
-            if (response.getStatusCode() >= 400) {
+            if (isError(response.getStatusCode())) {
                 loggerLoader.logger?.log(new CalloutResult(endpoint).request(this.request).response(response));
             }
 
             return response;
+        }
+
+        private System.Type responseType(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, Integer statusCode) {
+            if (endpointConfig.responseTypeByStatusCode.containsKey(statusCode)) {
+                return endpointConfig.responseTypeByStatusCode.get(statusCode);
+            }
+
+            if (isError(statusCode)) {
+                return endpointConfig.errorResponseType ?? apiConfig.errorResponseType;
+            }
+
+            return endpointConfig.successResponseType;
+        }
+
+        private Object toResponseBody(HttpResponse response, System.Type responseType) {
+            if (isError(response.getStatusCode())) {
+                throw new ErrorResponseException(response, deserializeError(response.getBody(), responseType));
+            }
+
+            return deserialize(response.getBody(), responseType);
+        }
+
+        private Object deserializeError(String body, System.Type responseType) {
+            try {
+                return deserialize(body, responseType);
+            } catch (JSONException e) {
+                return null;
+            }
+        }
+
+        private Object deserialize(String body, System.Type responseType) {
+            if (String.isBlank(body) || responseType == null) {
+                return null;
+            }
+
+            return JSON.deserialize(body, responseType);
+        }
+
+        private Boolean isError(Integer statusCode) {
+            return statusCode >= 400;
         }
     }
 
@@ -349,7 +425,9 @@ public abstract without sharing class Callout {
         private Integer timeout;
         private Boolean isCompressed = false;
         private Map<String, String> headers = new Map<String, String>();
-        private System.Type responseType;
+        private System.Type successResponseType;
+        private System.Type errorResponseType;
+        private Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
         private System.Type requestType;
 
         public EndpointConfig description(String description) {
@@ -403,8 +481,18 @@ public abstract without sharing class Callout {
             return this;
         }
 
-        public EndpointConfig responseType(System.Type type) {
-            this.responseType = type;
+        public EndpointConfig successResponseType(System.Type type) {
+            this.successResponseType = type;
+            return this;
+        }
+
+        public EndpointConfig errorResponseType(System.Type type) {
+            this.errorResponseType = type;
+            return this;
+        }
+
+        public EndpointConfig responseTypeForCode(Integer statusCode, System.Type type) {
+            this.responseTypeByStatusCode.put(statusCode, type);
             return this;
         }
 
@@ -535,6 +623,7 @@ public abstract without sharing class Callout {
         private String description;
         private Integer timeout;
         private Map<String, String> headers = new Map<String, String>();
+        private System.Type errorResponseType;
 
         public ApiConfig namedCredential(String name) {
             this.namedCredential = name;
@@ -553,6 +642,11 @@ public abstract without sharing class Callout {
 
         public ApiConfig header(String name, String value) {
             this.headers.put(name, value);
+            return this;
+        }
+
+        public ApiConfig errorResponseType(System.Type type) {
+            this.errorResponseType = type;
             return this;
         }
     }

@@ -24,7 +24,7 @@ features:
   - title: Path, Query and Body
     details: Map the caller's input to path placeholders, query parameters, headers and the request body in one method. Values are URL-encoded for you.
   - title: Typed Responses
-    details: The response body is deserialized into the response type the endpoint declares, so callers work with Apex classes, not maps.
+    details: Success and error bodies are deserialized into the types the endpoint declares, so callers work with Apex classes, not maps.
   - title: Named Credentials
     details: The facade names the Named Credential once. Every endpoint of the system sends through it.
   - title: Org Mocks

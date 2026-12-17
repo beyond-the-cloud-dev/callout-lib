@@ -5,7 +5,7 @@ public with sharing class FakeApiGetUser implements Callout.Endpoint, Callout.Pa
             .timeout(20000)
             .getOn('/users/{userId}')
             .header('Content-Type', 'application/json')
-            .responseType(FakeApiGetUser.Response.class);
+            .successResponseType(FakeApiGetUser.Response.class);
     }
 
     public Callout.Api api() {
