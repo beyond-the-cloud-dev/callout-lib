@@ -28,11 +28,11 @@ What every endpoint of the facade shares, such as the Named Credential, goes in 
 | `patchOn(String path)`  | `PATCH`     |
 | `deleteOn(String path)` | `DELETE`    |
 
-Every endpoint config needs one of them. When more than one is called, the last one wins.
+Every endpoint config needs one of them: without it, `Callout.send()` throws an `IllegalArgumentException`. When more than one is called, the last one wins.
 
 `HEAD` and `TRACE` are not available.
 
-The path is relative to the URL of the Named Credential and starts with `/`. Placeholders in braces, such as `{postId}`, take their values from the [request params](/guide/params#path):
+The path is relative to the URL of the Named Credential and starts with `/`; Callout Lib adds the `/` when it is missing. Placeholders in braces, such as `{postId}`, take their values from the [request params](/guide/params#path):
 
 ```apex
 Callout.EndpointConfig.getOn('/posts/{postId}');
@@ -42,7 +42,7 @@ Callout.EndpointConfig.patchOn('/users/{userId}');
 
 A placeholder without a value throws an `IllegalArgumentException` before anything is sent. See [Request Params](/guide/params#path).
 
-Keep query strings out of the path. Callout Lib appends query parameters with `?`, so add them with [`query()`](/guide/params#query).
+A fixed query string can stay in the path, such as `getOn('/posts?status=published')`. The parameters of [`query()`](/guide/params#query) are appended to it with `&`.
 
 ## Headers
 
@@ -104,6 +104,8 @@ The response body is deserialized with `JSON.deserialize()` into the type of its
 | `successResponseType(System.Type type)`                     | Below `400`. [`body()`](/guide/send#the-response) returns it.                                                                                                |
 | `errorResponseType(System.Type type)`                       | `400` and above. The body comes with `Callout.ErrorResponseException`. Replaces the [error response type of the API config](/guide/api#error-response-type). |
 | `responseTypeForCode(Integer statusCode, System.Type type)` | The one status code. Replaces the success or error response type for it. Call it once per status code.                                                       |
+
+`Map<String, Object>`, `List<Object>` and `Object` are deserialized with `JSON.deserializeUntyped()` instead, because `JSON.deserialize()` does not accept them. Use them for a body without a fixed shape.
 
 Every type is optional. Without a type, or with an empty body, `body()` returns `null`, so an endpoint that answers without a body, such as `204 No Content`, needs no success response type. `bodyAsMap()`, `bodyAsBlob()` and `httpResponse()` need no type at all. See [Send & Response](/guide/send#the-response).
 

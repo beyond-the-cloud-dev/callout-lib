@@ -128,6 +128,194 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void pathParamWithEmptyValueThrows() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class);
+
+        IllegalArgumentException invalidValue = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), '');
+        } catch (IllegalArgumentException e) {
+            invalidValue = e;
+        }
+
+        // Verify
+        Assert.isNotNull(invalidValue, 'A path param with an empty value should throw.');
+        Assert.areEqual(
+            'Invalid value "" for the path placeholder {postId} in /posts/{postId}.',
+            invalidValue.getMessage(),
+            'The exception message should name the value and the placeholder.'
+        );
+        Assert.areEqual(0, HttpMock.requestsTo('callout:TestApi/posts/').get(), 'No request should be sent.');
+    }
+
+    @IsTest
+    static void pathParamWithBlankValueThrows() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class);
+
+        IllegalArgumentException invalidValue = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), '   ');
+        } catch (IllegalArgumentException e) {
+            invalidValue = e;
+        }
+
+        // Verify
+        Assert.isNotNull(invalidValue, 'A path param with a blank value should throw.');
+        Assert.areEqual(
+            'Invalid value "   " for the path placeholder {postId} in /posts/{postId}.',
+            invalidValue.getMessage(),
+            'The exception message should name the value and the placeholder.'
+        );
+    }
+
+    @IsTest
+    static void pathParamWithDotValueThrows() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class);
+
+        IllegalArgumentException invalidValue = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), '.');
+        } catch (IllegalArgumentException e) {
+            invalidValue = e;
+        }
+
+        // Verify
+        Assert.isNotNull(invalidValue, 'A path param with the value . should throw, because it would point to the parent path.');
+        Assert.areEqual(
+            'Invalid value "." for the path placeholder {postId} in /posts/{postId}.',
+            invalidValue.getMessage(),
+            'The exception message should name the value and the placeholder.'
+        );
+    }
+
+    @IsTest
+    static void pathParamWithDoubleDotValueThrows() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class);
+
+        IllegalArgumentException invalidValue = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), '..');
+        } catch (IllegalArgumentException e) {
+            invalidValue = e;
+        }
+
+        // Verify
+        Assert.isNotNull(invalidValue, 'A path param with the value .. should throw, because it would point to another resource.');
+        Assert.areEqual(
+            'Invalid value ".." for the path placeholder {postId} in /posts/{postId}.',
+            invalidValue.getMessage(),
+            'The exception message should name the value and the placeholder.'
+        );
+    }
+
+    @IsTest
+    static void pathParamWithDots() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class);
+
+        // Test
+        Callout.send(new GetPostEndpoint(), 'v1.2');
+
+        // Verify
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/v1.2').get(), 'A path param that only contains dots should be sent.');
+    }
+
+    @IsTest
+    static void pathParamWithBlankValueThrowsWhenMuted() {
+        // Setup
+        Callout.mock(TrackPostViewEndpoint.class);
+
+        IllegalArgumentException invalidValue = null;
+
+        // Test
+        try {
+            Callout.send(new TrackPostViewEndpoint(), '');
+        } catch (IllegalArgumentException e) {
+            invalidValue = e;
+        }
+
+        // Verify
+        Assert.isNotNull(invalidValue, 'A path param with a blank value should throw, even when the endpoint mutes exceptions.');
+    }
+
+    @IsTest
+    static void pathParamWithoutPlaceholderIsIgnored() {
+        // Setup
+        Callout.mock(GetAuthorEndpoint.class);
+
+        AuthorRequest request = new AuthorRequest();
+        request.authorId = '7';
+        request.postId = '';
+
+        // Test
+        Callout.send(new GetAuthorEndpoint(), request);
+
+        // Verify
+        Assert.areEqual(
+            1,
+            HttpMock.requestsTo('callout:TestApi/authors/7').get(),
+            'A path param without a placeholder in the path should be ignored, even when its value is blank.'
+        );
+    }
+
+    @IsTest
+    static void pathParamNumberIsSentAsPlainDigits() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class);
+
+        // Test
+        Callout.send(new GetPostEndpoint(), Decimal.valueOf('1E+3'));
+
+        // Verify
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/1000').get(), 'A number in the path should be sent as plain digits, never in scientific notation.');
+    }
+
+    @IsTest
+    static void pathWithoutLeadingSlash() {
+        // Setup
+        Callout.mock(GetCategoriesEndpoint.class);
+
+        // Test
+        Callout.send(new GetCategoriesEndpoint());
+
+        // Verify
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/categories').get(), 'The leading slash should be added to the path.');
+    }
+
+    @IsTest
+    static void endpointWithoutMethodThrows() {
+        // Setup
+        IllegalArgumentException missingMethod = null;
+
+        // Test
+        try {
+            Callout.send(new GetDraftsEndpoint());
+        } catch (IllegalArgumentException e) {
+            missingMethod = e;
+        }
+
+        // Verify
+        Assert.isNotNull(missingMethod, 'An endpoint config without a method and path should throw.');
+        Assert.areEqual(
+            'Missing method and path in the endpoint config. Call getOn(), postOn(), putOn(), patchOn() or deleteOn().',
+            missingMethod.getMessage(),
+            'The exception message should say how to set the method and path.'
+        );
+    }
+
+    @IsTest
     static void queryParams() {
         // Setup
         Callout.mock(SearchPostsEndpoint.class).body('[]');
@@ -172,6 +360,52 @@ private class CalloutTest {
 
         // Verify
         Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts?search=apex').get(), 'The query params with null values should not be added to the endpoint.');
+    }
+
+    @IsTest
+    static void queryParamsWithQueryStringInPath() {
+        // Setup
+        Callout.mock(GetPublishedPostsEndpoint.class).body('[]');
+
+        // Test
+        Callout.send(new GetPublishedPostsEndpoint(), 'apex');
+
+        // Verify
+        Assert.areEqual(
+            1,
+            HttpMock.requestsTo('callout:TestApi/posts?status=published&search=apex').get(),
+            'The query params should be joined to the query string in the path with &.'
+        );
+    }
+
+    @IsTest
+    static void queryParamNumberIsSentAsPlainDigits() {
+        // Setup
+        Callout.mock(GetTopPostsEndpoint.class).body('[]');
+
+        Double minScore = 12345678.9;
+
+        // Test
+        Callout.send(new GetTopPostsEndpoint(), minScore);
+
+        // Verify
+        Assert.areEqual(
+            1,
+            HttpMock.requestsTo('callout:TestApi/posts/top?minScore=12345678.9').get(),
+            'A number in the query should be sent as plain digits, never in scientific notation.'
+        );
+    }
+
+    @IsTest
+    static void paramsReturningNull() {
+        // Setup
+        Callout.mock(GetFeedEndpoint.class);
+
+        // Test
+        Callout.send(new GetFeedEndpoint(), 'apex');
+
+        // Verify
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/feed').get(), 'The request should be sent without params when params() returns null.');
     }
 
     @IsTest
@@ -371,6 +605,32 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void bodyAsFormNumberIsSentAsPlainDigits() {
+        // Setup
+        Callout.mock(RequestTokenEndpoint.class);
+
+        // Test
+        Callout.send(new RequestTokenEndpoint(), new Map<String, Object>{ 'max_age' => Decimal.valueOf('3.6E+3') });
+
+        // Verify
+        HttpRequest request = HttpMock.requestsTo('callout:TestApi/oauth/token').lastPost();
+        Assert.areEqual('max_age=3600', request.getBody(), 'A number in the form should be sent as plain digits, never in scientific notation.');
+    }
+
+    @IsTest
+    static void bodyAsFormWithoutFields() {
+        // Setup
+        Callout.mock(RequestTokenEndpoint.class);
+
+        // Test
+        Callout.send(new RequestTokenEndpoint(), null);
+
+        // Verify
+        HttpRequest request = HttpMock.requestsTo('callout:TestApi/oauth/token').lastPost();
+        Assert.isTrue(String.isBlank(request.getBody()), 'A null form should be sent as an empty body.');
+    }
+
+    @IsTest
     static void compressed() {
         // Setup
         Callout.mock(UploadFileEndpoint.class);
@@ -443,6 +703,42 @@ private class CalloutTest {
         // Verify
         Assert.areEqual(2, posts.size(), 'The response should be deserialized to a list.');
         Assert.areEqual('Second', posts[1].title, 'The response list items should be deserialized.');
+    }
+
+    @IsTest
+    static void successResponseTypeMap() {
+        // Setup
+        Callout.mock(GetSettingsEndpoint.class).body('{"theme":"dark"}');
+
+        // Test
+        Map<String, Object> settings = (Map<String, Object>) Callout.send(new GetSettingsEndpoint()).body();
+
+        // Verify
+        Assert.areEqual('dark', settings?.get('theme'), 'The response should be deserialized into an untyped map.');
+    }
+
+    @IsTest
+    static void successResponseTypeListOfObjects() {
+        // Setup
+        Callout.mock(GetTagsEndpoint.class).body('["apex","lwc"]');
+
+        // Test
+        List<Object> tags = (List<Object>) Callout.send(new GetTagsEndpoint()).body();
+
+        // Verify
+        Assert.areEqual(new List<Object>{ 'apex', 'lwc' }, tags, 'The response should be deserialized into an untyped list.');
+    }
+
+    @IsTest
+    static void successResponseTypeObject() {
+        // Setup
+        Callout.mock(PingEndpoint.class).body('"pong"');
+
+        // Test
+        Object body = Callout.send(new PingEndpoint()).body();
+
+        // Verify
+        Assert.areEqual('pong', body, 'The response should be deserialized into an untyped value.');
     }
 
     @IsTest
@@ -607,6 +903,27 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void errorResponseExceptionMessageOfLongBody() {
+        // Setup
+        String body = 'x'.repeat(5000);
+        Callout.mock(GetPostEndpoint.class).statusCodeInternalServerError().body(body);
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isNotNull(errorResponse, 'The error response should be thrown.');
+        Assert.areEqual('Status code 500: ' + 'x'.repeat(997) + '...', errorResponse.getMessage(), 'The response body in the exception message should be cut to 1,000 characters.');
+        Assert.areEqual(body, errorResponse.response().getBody(), 'The full body should stay available on the response.');
+    }
+
+    @IsTest
     static void apiErrorResponseType() {
         // Setup
         Callout.mock(GetPostEndpoint.class).statusCodeInternalServerError().body('{"message":"Server Error"}');
@@ -641,6 +958,25 @@ private class CalloutTest {
 
         // Verify
         Assert.isInstanceOfType(errorResponse?.error(), ValidationError.class, 'The error response type of the endpoint should replace the one of the API.');
+    }
+
+    @IsTest
+    static void errorResponseTypeMap() {
+        // Setup
+        Callout.mock(GetSettingsEndpoint.class).statusCodeInternalServerError().body('{"code":"E42"}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetSettingsEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isInstanceOfType(errorResponse?.error(), Map<String, Object>.class, 'The error body should be deserialized into an untyped map.');
+        Assert.areEqual('E42', ((Map<String, Object>) errorResponse.error()).get('code'), 'The error body fields should be readable from the map.');
     }
 
     @IsTest
@@ -1333,6 +1669,132 @@ private class CalloutTest {
         public Callout.Params params(Object document) {
             return Callout.Params.bodyDocument((Dom.Document) document);
         }
+    }
+
+    public class TrackPostViewEndpoint implements Callout.Endpoint, Callout.Parameterized {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.postOn('/posts/{postId}/views').muteExceptions();
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Callout.Params params(Object postId) {
+            return Callout.Params.path('postId', postId);
+        }
+    }
+
+    public class GetAuthorEndpoint implements Callout.Endpoint, Callout.Parameterized {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/authors/{authorId}');
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Callout.Params params(Object input) {
+            AuthorRequest request = (AuthorRequest) input;
+            return Callout.Params.path('authorId', request.authorId).path('postId', request.postId);
+        }
+    }
+
+    public class GetCategoriesEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('categories');
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+    }
+
+    public class GetDraftsEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.description('Get Drafts').successResponseType(List<Post>.class);
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+    }
+
+    public class GetPublishedPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/posts?status=published').successResponseType(List<Post>.class);
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Callout.Params params(Object keyword) {
+            return Callout.Params.query('search', keyword);
+        }
+    }
+
+    public class GetTopPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/posts/top').successResponseType(List<Post>.class);
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Callout.Params params(Object minScore) {
+            return Callout.Params.query('minScore', minScore);
+        }
+    }
+
+    public class GetFeedEndpoint implements Callout.Endpoint, Callout.Parameterized {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/feed');
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Callout.Params params(Object input) {
+            return null;
+        }
+    }
+
+    public class GetSettingsEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/settings').successResponseType(Map<String, Object>.class).errorResponseType(Map<String, Object>.class);
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+    }
+
+    public class GetTagsEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/tags').successResponseType(List<Object>.class);
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+    }
+
+    public class PingEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.EndpointConfig.getOn('/ping').successResponseType(Object.class);
+        }
+
+        public Callout.Api api() {
+            return new TestApi();
+        }
+    }
+
+    public class AuthorRequest {
+        public String authorId;
+        public String postId;
     }
 
     public class SearchRequest {

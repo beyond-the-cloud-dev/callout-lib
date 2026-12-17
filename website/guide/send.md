@@ -42,7 +42,7 @@ The status code decides what `Callout.send()` does with the response:
 
 | Status code     | Result                                                                                                                                                                                                                                |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Below `400`     | A `Callout.Response` is returned.                                                                                                                                                                                                     |
+| Below `400`     | A `Callout.Response` is returned. Salesforce does not follow redirects: a `301` or `302` comes back as it is, usually without a body, so `body()` returns `null`. The new URL is in the `location` header of `httpResponse()`.        |
 | `400` and above | `Callout.ErrorResponseException` is thrown, with the body deserialized into the response type. See [Error Responses](#error-responses). With [`muteExceptions()`](#mute-exceptions), an empty `Callout.Response` is returned instead. |
 
 `Callout.Response` gives the body in the form the caller asks for:
@@ -93,7 +93,7 @@ try {
 | `statusCode()` | The status code of the response.                                                                                                                                                               |
 | `error()`      | The body deserialized into the response type of the status code. `null` when the body is empty, no type is set, or the body cannot be deserialized, such as an HTML error page from a gateway. |
 | `response()`   | The `HttpResponse`, with the raw body and the headers.                                                                                                                                         |
-| `getMessage()` | `Status code 404: ` followed by the body, or only `Status code 404` when the body is empty.                                                                                                    |
+| `getMessage()` | `Status code 404: ` followed by the body, cut to 1,000 characters, or only `Status code 404` when the body is empty. `response()` keeps the whole body.                                        |
 
 A facade method can turn an expected status code into a return value:
 

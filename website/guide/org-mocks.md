@@ -49,9 +49,13 @@ The default org mock answers instead of the real callout when all of these are t
 2. The code does not run in an Apex test.
 3. The endpoint implements `Callout.OrgMockable`, and one of its org mocks is marked with `asDefault()`.
 
-Otherwise the real callout is made. When several org mocks are marked as default, the first one in the list answers.
+Otherwise the real callout is made, also when `orgMocks()` returns `null`. When several org mocks are marked as default, the first one in the list answers; a `null` in the list is skipped.
 
 The request is built as usual, but not sent, and not [logged](/guide/logging). The org mock's body then goes through the same [response handling](/guide/send#the-response) as a real body, so it must be JSON that fits the response type of its status code. An org mock with a status code of `400` or above throws `Callout.ErrorResponseException`, like a real error response.
+
+::: warning DML before the callout
+Salesforce allows no callout after uncommitted DML in the same transaction. An org mock does not check this: the code works in a scratch org and fails with `You have uncommitted work pending` against the real system. Test the order of DML and callouts in a sandbox.
+:::
 
 ## Switch Scenarios
 

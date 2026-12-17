@@ -34,7 +34,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 }
 ```
 
-The input is an `Object`. Cast it to the type the facade method passes in, such as the endpoint's `Request` class.
+The input is an `Object`. Cast it to the type the facade method passes in, such as the endpoint's `Request` class. When `params()` returns `null`, the request is sent without params.
 
 ## Path
 
@@ -51,6 +51,7 @@ public Callout.Params params(Object postId) {
 
 - The value is converted to text, see [Values](#values), and URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, with a space as `%20`: `John Smith` becomes `John%20Smith`.
 - A placeholder without a value, or with a `null` value, throws an `IllegalArgumentException` before anything is sent: `Missing value for the path placeholder {postId} in /posts/{postId}.`
+- A blank value, `.` or `..` throws an `IllegalArgumentException` too, because it would send the request somewhere else: `/users/../orders` reaches the server as `/orders`, and `/posts/` with an empty Id as the list of posts.
 - A path param without a placeholder is ignored.
 
 ## Query
@@ -80,7 +81,7 @@ FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 - A `null` value is skipped, so optional filters need no `if`.
 - Names and values are URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`: `filter[name]` is sent as `filter%5Bname%5D`, which servers read as `filter[name]`. Values are converted to text first, see [Values](#values).
 - A name is sent once. A second `query()` with the same name replaces the value, so `tag=a&tag=b` cannot be built.
-- The parameters are joined with `&` and appended to the path after `?`.
+- The parameters are joined with `&` and appended to the path after `?`, or after `&` when the path has a query string of its own.
 
 ::: info Spaces
 In a query string, a space is encoded as `+`, which servers read as a space. In a path, most servers read `+` as a plus sign, so a space in a path value is encoded as `%20` instead.
@@ -90,11 +91,12 @@ In a query string, a space is encoded as `+`, which servers read as a space. In 
 
 Path params, query parameters and [form fields](#form) take any value and convert it to text before it is URL-encoded:
 
-| Value         | Sent as                                                                    |
-| ------------- | -------------------------------------------------------------------------- |
-| `Date`        | `2026-12-17`                                                               |
-| `Datetime`    | `2026-12-17T10:05:07.000Z`, in GMT: the format `JSON.serialize()` uses too |
-| Anything else | `String.valueOf()`: `12.50` for a `Decimal`, `true` for a `Boolean`        |
+| Value         | Sent as                                                                     |
+| ------------- | --------------------------------------------------------------------------- |
+| `Date`        | `2026-12-17`                                                                |
+| `Datetime`    | `2026-12-17T10:05:07.000Z`, in GMT: the format `JSON.serialize()` uses too  |
+| A number      | Plain digits, never scientific notation: `12345678.9`, `0.0000001`, `12.50` |
+| Anything else | `String.valueOf()`: `true` for a `Boolean`                                  |
 
 A list becomes `(1, 2)`, which no API expects. Join it yourself, in the format the API reads:
 
@@ -120,6 +122,7 @@ public Callout.Params params(Object input) {
 - A header set here replaces the [endpoint config](/guide/endpoint-config#headers) header of the same name. Names are compared without regard to case, as HTTP compares them: `content-type` replaces `Content-Type`, and the request carries the name as it was given last.
 - A `null` value replaces nothing: the endpoint config header of the same name is still sent.
 - Headers that are the same on every call, such as `Content-Type`, belong in the endpoint config.
+- On a Named Credential that allows formulas in headers, keep text from users out of headers. See [Formulas and User Input](/guide/api#formulas-and-user-input).
 
 ## Body
 
@@ -127,6 +130,7 @@ public Callout.Params params(Object input) {
 
 - A `String` is sent as it is.
 - Any other value is serialized with `JSON.serialize()`, `null` fields included.
+- On a Named Credential that allows formulas in the body, text from users in the body can read its credentials. See [Formulas and User Input](/guide/api#formulas-and-user-input).
 
 When the input is only the body, skip `Callout.Parameterized`: the input [becomes the body](#input-as-the-body) by the same rules. Call `body()` when the input also fills the path or the query.
 
@@ -162,7 +166,7 @@ public Callout.Params params(Object scope) {
 With the scope `read write`, the body is `grant_type=client_credentials&scope=read+write`.
 
 - Names and values are URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, so a space becomes `+`. Values are converted to text first, see [Values](#values).
-- A `null` value is skipped.
+- A `null` value is skipped. A `null` map sends an empty body.
 - Named Credential merge fields, such as `{!$Credential.TokenApi.clientSecret}`, are URL-encoded like any other value, so Salesforce does not replace them. Let the Named Credential send the client credentials in a header instead.
 
 ### Binary and XML

@@ -80,7 +80,7 @@ public Callout.ApiConfig config() {
 
 | Method                                | What it does                                                                                                                 |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `namedCredential(String name)`        | The Named Credential the endpoints send through. Required.                                                                   |
+| `namedCredential(String name)`        | The Named Credential the endpoints send through. Required. Its URL must not end with a query string, see the note below.     |
 | `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](#error-response-type).          |
 | `logAll()`                            | Logs every callout of the system. See [Logging](#logging).                                                                   |
 | `logErrors()`                         | Logs only errors. The default.                                                                                               |
@@ -109,7 +109,21 @@ public Callout.ApiConfig config() {
 Keep API keys and tokens out of the code. Put them in the Named Credential, as a custom header that reads them from its External Credential. Salesforce adds that header when it sends the request, so the key is not in the source, and the [logger](/guide/logging) does not see it.
 
 Write the header value as a formula in `{!...}`, such as `{!'Bearer ' & $Credential.FakeApi.apiKey}`, and turn on **Allow Formulas in HTTP Header** on the Named Credential (`allowMergeFieldsInHeader` in its metadata). Without either, Salesforce sends the formula as plain text.
+
+A header named `Authorization` in the API config, the endpoint config or the request params replaces the one the Named Credential adds.
 :::
+
+::: warning Named Credential URL
+Keep the query string out of the URL of the Named Credential. Salesforce adds the path after the whole URL, so `https://api.example.com?key=abc` and the path `/posts` become `https://api.example.com?key=abc/posts`.
+:::
+
+### Formulas and User Input
+
+With **Allow Formulas in HTTP Header** on, Salesforce evaluates `{!...}` in every header of the request, not only in the ones of the Named Credential. With **Allow Formulas in HTTP Body**, it does so in the body. Text that a user typed, such as a comment that contains `{!$Credential.FakeApi.apiKey}`, is then sent with the key in its place.
+
+- Path, query and form values are safe: URL encoding breaks the formula.
+- Headers from `Params.header()` and bodies from `body()`, a `String` or an object serialized to JSON, are not. Keep text from users out of them on such a Named Credential.
+- Turn on formulas in the body only when the body needs one.
 
 ### Error Response Type
 

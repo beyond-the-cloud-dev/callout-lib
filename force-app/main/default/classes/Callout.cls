@@ -149,7 +149,7 @@ public abstract without sharing class Callout implements Callable {
 
         private String messageOf(HttpResponse response) {
             String statusCode = 'Status code ' + response.getStatusCode();
-            return String.isBlank(response.getBody()) ? statusCode : statusCode + ': ' + response.getBody();
+            return String.isBlank(response.getBody()) ? statusCode : statusCode + ': ' + response.getBody().abbreviate(MESSAGE_BODY_MAX_LENGTH);
         }
     }
 
@@ -169,6 +169,9 @@ public abstract without sharing class Callout implements Callable {
     }
 
     // Implementation
+
+    private static final Integer MESSAGE_BODY_MAX_LENGTH = 1000;
+    private static final Set<System.Type> UNTYPED_RESPONSE_TYPES = new Set<System.Type>{ Map<String, Object>.class, List<Object>.class, Object.class };
 
     private static CurrentOrg currentOrg = new CurrentOrg();
     @TestVisible
@@ -227,21 +230,30 @@ public abstract without sharing class Callout implements Callable {
 
         private RequestParams toParams(Callout.Endpoint endpoint, Object input) {
             if (endpoint instanceof Parameterized) {
-                return (RequestParams) ((Parameterized) endpoint).params(input);
+                return (RequestParams) (((Parameterized) endpoint).params(input) ?? Callout.Params);
             }
 
             return (RequestParams) Callout.Params.body(input);
         }
 
         private void setEndpoint(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, RequestParams params) {
-            this.request.setEndpoint('callout:' + apiConfig.namedCredential + path(endpointConfig, params) + queryString(params));
+            String path = path(endpointConfig, params);
+            this.request.setEndpoint('callout:' + apiConfig.namedCredential + path + queryString(path, params));
         }
 
         private String path(CalloutEndpointConfig endpointConfig, RequestParams params) {
+            if (endpointConfig.path == null) {
+                throw new IllegalArgumentException('Missing method and path in the endpoint config. Call getOn(), postOn(), putOn(), patchOn() or deleteOn().');
+            }
+
             String path = endpointConfig.path;
 
             for (String name : params.pathParams.keySet()) {
-                path = path.replace('{' + name + '}', pathEncode(params.pathParams.get(name)));
+                String placeholder = '{' + name + '}';
+
+                if (path.contains(placeholder)) {
+                    path = path.replace(placeholder, pathSegment(endpointConfig, name, params.pathParams.get(name)));
+                }
             }
 
             if (path.contains('{')) {
@@ -251,18 +263,28 @@ public abstract without sharing class Callout implements Callable {
             return path;
         }
 
-        private String pathEncode(Object value) {
-            return urlEncode(value).replace('+', '%20');
+        private String pathSegment(CalloutEndpointConfig endpointConfig, String name, Object value) {
+            String text = toText(value);
+
+            if (String.isBlank(text) || text == '.' || text == '..') {
+                throw new IllegalArgumentException('Invalid value "' + text + '" for the path placeholder {' + name + '} in ' + endpointConfig.path + '.');
+            }
+
+            return urlEncode(text).replace('+', '%20');
         }
 
-        private String queryString(RequestParams params) {
+        private String queryString(String path, RequestParams params) {
             List<String> queryParts = new List<String>();
 
             for (String name : params.queryParams.keySet()) {
                 queryParts.add(urlEncode(name) + '=' + urlEncode(params.queryParams.get(name)));
             }
 
-            return queryParts.isEmpty() ? '' : '?' + String.join(queryParts, '&');
+            if (queryParts.isEmpty()) {
+                return '';
+            }
+
+            return (path.contains('?') ? '&' : '?') + String.join(queryParts, '&');
         }
 
         private void setMethod(CalloutEndpointConfig endpointConfig) {
@@ -383,6 +405,10 @@ public abstract without sharing class Callout implements Callable {
             return ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
         }
 
+        if (value instanceof Decimal) {
+            return ((Decimal) value).toPlainString();
+        }
+
         return String.valueOf(value);
     }
 
@@ -411,6 +437,10 @@ public abstract without sharing class Callout implements Callable {
             return null;
         }
 
+        if (UNTYPED_RESPONSE_TYPES.contains(responseType)) {
+            return JSON.deserializeUntyped(body);
+        }
+
         return JSON.deserialize(body, responseType);
     }
 
@@ -419,9 +449,9 @@ public abstract without sharing class Callout implements Callable {
             return null;
         }
 
-        for (OrgMock orgMock : ((OrgMockable) endpoint).orgMocks()) {
+        for (OrgMock orgMock : ((OrgMockable) endpoint).orgMocks() ?? new List<OrgMock>()) {
             OrgMockResponse orgMockResponse = (OrgMockResponse) orgMock;
-            if (orgMockResponse.isDefault) {
+            if (orgMockResponse?.isDefault == true) {
                 return orgMockResponse;
             }
         }
@@ -561,7 +591,7 @@ public abstract without sharing class Callout implements Callable {
 
         private EndpointConfig methodOn(String method, String path) {
             this.method = method;
-            this.path = path;
+            this.path = path == null || path.startsWith('/') ? path : '/' + path;
             return this;
         }
 
@@ -664,7 +694,7 @@ public abstract without sharing class Callout implements Callable {
         public Params bodyAsForm(Map<String, Object> fields) {
             List<String> formFields = new List<String>();
 
-            for (String name : fields.keySet()) {
+            for (String name : (fields ?? new Map<String, Object>()).keySet()) {
                 Object value = fields.get(name);
 
                 if (value != null) {

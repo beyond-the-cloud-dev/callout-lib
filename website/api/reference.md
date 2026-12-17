@@ -142,15 +142,15 @@ Returned by `Callout.EndpointConfig`.
 
 Returned by `Callout.Params`.
 
-| Method                                   | Description                                                                                                                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `path(String name, Object value)`        | Fills the `{name}` placeholder of the path, URL-encoded with a space as `%20`. A placeholder without a value throws `IllegalArgumentException`. |
-| `query(String name, Object value)`       | Adds a query parameter, name and value URL-encoded. Skips `null` values. See [Values](/guide/params#values).                                    |
-| `header(String name, String value)`      | Request header for this call. Replaces the endpoint config header of the same name, in any case. Skips `null` values.                           |
-| `body(Object body)`                      | Request body: a `String` as it is, anything else as JSON.                                                                                       |
-| `bodyAsForm(Map<String, Object> fields)` | Form-urlencoded request body: names and values URL-encoded and joined with `&`. Skips `null` values. See [Form](/guide/params#form).            |
-| `bodyAsBlob(Blob body)`                  | Binary request body, sent with `setBodyAsBlob()`.                                                                                               |
-| `bodyDocument(Dom.Document body)`        | XML request body, sent with `setBodyDocument()`.                                                                                                |
+| Method                                   | Description                                                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `path(String name, Object value)`        | Fills the `{name}` placeholder of the path, URL-encoded with a space as `%20`. A placeholder without a value, or with a blank, `.` or `..` value, throws `IllegalArgumentException`. |
+| `query(String name, Object value)`       | Adds a query parameter, name and value URL-encoded. Skips `null` values. See [Values](/guide/params#values).                                                                         |
+| `header(String name, String value)`      | Request header for this call. Replaces the endpoint config header of the same name, in any case. Skips `null` values.                                                                |
+| `body(Object body)`                      | Request body: a `String` as it is, anything else as JSON.                                                                                                                            |
+| `bodyAsForm(Map<String, Object> fields)` | Form-urlencoded request body: names and values URL-encoded and joined with `&`. Skips `null` values. See [Form](/guide/params#form).                                                 |
+| `bodyAsBlob(Blob body)`                  | Binary request body, sent with `setBodyAsBlob()`.                                                                                                                                    |
+| `bodyDocument(Dom.Document body)`        | XML request body, sent with `setBodyDocument()`.                                                                                                                                     |
 
 ### Callout.OrgMock
 
