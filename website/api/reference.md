@@ -106,7 +106,7 @@ Returned by `Callout.ApiConfig`.
 | `namedCredential(String name)`        | The Named Credential every endpoint of the system sends through. Required.                                                                                                                                 |
 | `description(String text)`            | Describes the system. _Not used yet._                                                                                                                                                                      |
 | `timeout(Integer timeout)`            | Timeout of every endpoint of the system, in milliseconds. The `timeout()` of an endpoint config replaces it. See [Timeout and Headers](/guide/api#timeout-and-headers).                                    |
-| `header(String name, String value)`   | Header on every request of the system. A header with the same name in the endpoint config or the request params replaces it.                                                                               |
+| `header(String name, String value)`   | Header on every request of the system. A header with the same name, in any case, in the endpoint config or the request params replaces it. Skips `null` values.                                            |
 | `errorResponseType(System.Type type)` | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](/guide/api#error-response-type).                                                                              |
 | `logAll()`                            | Logs every callout of the system. See [Logging](/guide/logging).                                                                                                                                           |
 | `logErrors()`                         | Logs only errors: a status code of `400` and above, and an exception from `Http.send()`. The default.                                                                                                      |
@@ -124,7 +124,7 @@ Returned by `Callout.EndpointConfig`.
 | `putOn(String path)`                                        | `PUT` on the path.                                                                                                                 |
 | `patchOn(String path)`                                      | `PATCH` on the path.                                                                                                               |
 | `deleteOn(String path)`                                     | `DELETE` on the path.                                                                                                              |
-| `header(String name, String value)`                         | Adds a request header. The same name replaces the value.                                                                           |
+| `header(String name, String value)`                         | Adds a request header. The same name, in any case, replaces the value. Skips `null` values.                                        |
 | `timeout(Integer timeout)`                                  | Request timeout in milliseconds.                                                                                                   |
 | `compressed()`                                              | Sends the request body in gzip format.                                                                                             |
 | `clientCertificateName(String certificateName)`             | Unique name of the client certificate sent for authentication.                                                                     |
@@ -145,8 +145,8 @@ Returned by `Callout.Params`.
 | Method                                   | Description                                                                                                                                     |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `path(String name, Object value)`        | Fills the `{name}` placeholder of the path, URL-encoded with a space as `%20`. A placeholder without a value throws `IllegalArgumentException`. |
-| `query(String name, Object value)`       | Adds a query parameter, URL-encoded. Skips `null` values.                                                                                       |
-| `header(String name, String value)`      | Request header for this call. Replaces the endpoint config header of the same name. Skips `null` values.                                        |
+| `query(String name, Object value)`       | Adds a query parameter, name and value URL-encoded. Skips `null` values. See [Values](/guide/params#values).                                    |
+| `header(String name, String value)`      | Request header for this call. Replaces the endpoint config header of the same name, in any case. Skips `null` values.                           |
 | `body(Object body)`                      | Request body: a `String` as it is, anything else as JSON.                                                                                       |
 | `bodyAsForm(Map<String, Object> fields)` | Form-urlencoded request body: names and values URL-encoded and joined with `&`. Skips `null` values. See [Form](/guide/params#form).            |
 | `bodyAsBlob(Blob body)`                  | Binary request body, sent with `setBodyAsBlob()`.                                                                                               |

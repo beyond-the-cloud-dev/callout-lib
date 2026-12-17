@@ -22,15 +22,15 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 
 ## The Request
 
-| Part               | Source                                                                                                                                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Endpoint           | `callout:` + the Named Credential of the [facade](/guide/api) + the path with placeholders filled + the query string                                                                                                      |
-| Method             | `getOn()`, `postOn()`, `putOn()`, `patchOn()` or `deleteOn()` of the [endpoint config](/guide/endpoint-config)                                                                                                            |
-| Body               | The body param: from `body()`, a `String` as it is and anything else as JSON; from `bodyAsForm()`, form-urlencoded fields; from `bodyAsBlob()`, binary; from `bodyDocument()`, XML. No body when none is set.             |
-| Headers            | The headers of the [API config](/guide/api#timeout-and-headers), then those of the endpoint config, then those of the [request params](/guide/params#headers). A later header replaces an earlier one with the same name. |
-| Timeout            | The timeout of the endpoint config, or else of the API config, when set                                                                                                                                                   |
-| Compression        | gzip, when the endpoint config is `compressed()`                                                                                                                                                                          |
-| Client certificate | The certificate named by `clientCertificateName()`, when set                                                                                                                                                              |
+| Part               | Source                                                                                                                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint           | `callout:` + the Named Credential of the [facade](/guide/api) + the path with placeholders filled + the query string                                                                                                                   |
+| Method             | `getOn()`, `postOn()`, `putOn()`, `patchOn()` or `deleteOn()` of the [endpoint config](/guide/endpoint-config)                                                                                                                         |
+| Body               | The body param: from `body()`, a `String` as it is and anything else as JSON; from `bodyAsForm()`, form-urlencoded fields; from `bodyAsBlob()`, binary; from `bodyDocument()`, XML. No body when none is set.                          |
+| Headers            | The headers of the [API config](/guide/api#timeout-and-headers), then those of the endpoint config, then those of the [request params](/guide/params#headers). A later header replaces an earlier one with the same name, in any case. |
+| Timeout            | The timeout of the endpoint config, or else of the API config, when set                                                                                                                                                                |
+| Compression        | gzip, when the endpoint config is `compressed()`                                                                                                                                                                                       |
+| Client certificate | The certificate named by `clientCertificateName()`, when set                                                                                                                                                                           |
 
 The request goes out with `new Http().send(request)`. In a scratch org, when the endpoint has a default [org mock](/guide/org-mocks), the org mock answers instead and nothing is sent.
 
@@ -61,7 +61,11 @@ Integer statusCode = response.httpResponse().getStatusCode();
 FakeApiCreatePost.Response post = (FakeApiCreatePost.Response) response.body();
 ```
 
-The body is read when a method is called, not in `Callout.send()`. A body that does not fit the response type, such as an HTML page, throws a `JSONException` from `body()`, while `bodyAsBlob()` and `httpResponse()` still return it.
+The body is read when a method is called, not in `Callout.send()`. A body that does not fit the response type, such as an HTML page, throws a `JSONException` from `body()` and `bodyAsMap()`, while `bodyAsBlob()` and `httpResponse()` still return it.
+
+::: warning Response header names
+`HttpResponse.getHeader()` is case-sensitive, and many servers send header names in lower case, as HTTP/2 does: `getHeader('Location')` returns `null` when the server sent `location`. When the case is not known, find the name in `getHeaderKeys()` with `equalsIgnoreCase()`. An [org mock](/guide/org-mocks) keeps the case it is given, so check the lookup against the real system too.
+:::
 
 The response type of a status code is the first one set of:
 
@@ -133,6 +137,7 @@ Use it for a callout whose failure must not stop the caller, such as sending an 
 - **The error is still logged.** Muting does not change the [logging](/guide/logging#muted-exceptions). With the default `logErrors()`, the logger receives every muted error.
 - **`body()` alone cannot tell a muted error from a success.** An empty body and a status code without a response type give `null` too. `httpResponse()` can: it returns `null` only for a muted error.
 - **The endpoint cannot opt out.** When the API config mutes exceptions, every endpoint of the system is muted.
+- **Setup errors are muted too.** A Named Credential that does not exist, or that the user has no access to, fails with a `CalloutException`, so a muted endpoint returns an empty response. Only the logger sees the error.
 
 To turn only some status codes into `null`, catch `Callout.ErrorResponseException` instead, as in `findPost()` above.
 

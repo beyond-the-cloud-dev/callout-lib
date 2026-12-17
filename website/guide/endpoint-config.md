@@ -53,7 +53,11 @@ Callout.EndpointConfig
     .header('Accept', 'application/json');
 ```
 
-Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()` once per header; a second call with the same name replaces the value. The endpoint config headers come after the [API config headers](/guide/api#timeout-and-headers) and replace those with the same name. For a header that changes from call to call, use [`header()` of the request params](/guide/params#headers). It replaces the endpoint config header of the same name.
+Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()` once per header; a second call with the same name replaces the value. Names are compared without regard to case, so `accept` replaces `Accept`. A `null` value is skipped. The endpoint config headers come after the [API config headers](/guide/api#timeout-and-headers) and replace those with the same name. For a header that changes from call to call, use [`header()` of the request params](/guide/params#headers). It replaces the endpoint config header of the same name.
+
+::: tip Accept and Content-Type
+Without these headers, Salesforce sends `Accept: text/html, image/gif, image/jpeg, */*; q=0.2` and no `Content-Type`, even for a JSON body. An API that picks the format from `Accept` can answer with HTML or XML, and one that checks `Content-Type` can reject the body. For a JSON API, set `Accept: application/json` in the [API config](/guide/api#timeout-and-headers) and `Content-Type: application/json` on the endpoints that send a body.
+:::
 
 ## Timeout
 

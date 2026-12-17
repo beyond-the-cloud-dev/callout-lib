@@ -103,10 +103,12 @@ public Callout.ApiConfig config() {
 ```
 
 - **Timeout:** in milliseconds. An endpoint config with its own [`timeout()`](/guide/endpoint-config#timeout) replaces it for that endpoint.
-- **Headers:** the request gets the headers of the API config, then those of the [endpoint config](/guide/endpoint-config#headers), then those of the [request params](/guide/params#headers). A later header replaces an earlier one with the same name.
+- **Headers:** the request gets the headers of the API config, then those of the [endpoint config](/guide/endpoint-config#headers), then those of the [request params](/guide/params#headers). A later header replaces an earlier one with the same name; names are compared without regard to case. A header with a `null` value is skipped and replaces nothing.
 
 ::: tip Secrets
 Keep API keys and tokens out of the code. Put them in the Named Credential, as a custom header that reads them from its External Credential. Salesforce adds that header when it sends the request, so the key is not in the source, and the [logger](/guide/logging) does not see it.
+
+Write the header value as a formula in `{!...}`, such as `{!'Bearer ' & $Credential.FakeApi.apiKey}`, and turn on **Allow Formulas in HTTP Header** on the Named Credential (`allowMergeFieldsInHeader` in its metadata). Without either, Salesforce sends the formula as plain text.
 :::
 
 ### Error Response Type

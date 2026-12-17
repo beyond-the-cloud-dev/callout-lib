@@ -49,7 +49,7 @@ public Callout.Params params(Object postId) {
 
 `FakeApiCallout.deletePost(42)` sends `DELETE callout:FakeApi/posts/42`.
 
-- The value is converted with `String.valueOf()` and URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, with a space as `%20`: `John Smith` becomes `John%20Smith`.
+- The value is converted to text, see [Values](#values), and URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, with a space as `%20`: `John Smith` becomes `John%20Smith`.
 - A placeholder without a value, or with a `null` value, throws an `IllegalArgumentException` before anything is sent: `Missing value for the path placeholder {postId} in /posts/{postId}.`
 - A path param without a placeholder is ignored.
 
@@ -78,12 +78,29 @@ FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 ```
 
 - A `null` value is skipped, so optional filters need no `if`.
-- Values are URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`; names are not encoded.
+- Names and values are URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`: `filter[name]` is sent as `filter%5Bname%5D`, which servers read as `filter[name]`. Values are converted to text first, see [Values](#values).
+- A name is sent once. A second `query()` with the same name replaces the value, so `tag=a&tag=b` cannot be built.
 - The parameters are joined with `&` and appended to the path after `?`.
 
 ::: info Spaces
 In a query string, a space is encoded as `+`, which servers read as a space. In a path, most servers read `+` as a plus sign, so a space in a path value is encoded as `%20` instead.
 :::
+
+## Values
+
+Path params, query parameters and [form fields](#form) take any value and convert it to text before it is URL-encoded:
+
+| Value         | Sent as                                                                    |
+| ------------- | -------------------------------------------------------------------------- |
+| `Date`        | `2026-12-17`                                                               |
+| `Datetime`    | `2026-12-17T10:05:07.000Z`, in GMT: the format `JSON.serialize()` uses too |
+| Anything else | `String.valueOf()`: `12.50` for a `Decimal`, `true` for a `Boolean`        |
+
+A list becomes `(1, 2)`, which no API expects. Join it yourself, in the format the API reads:
+
+```apex
+Callout.Params.query('ids', String.join(request.ids, ','));
+```
 
 ## Headers
 
@@ -100,7 +117,8 @@ public Callout.Params params(Object input) {
 ```
 
 - A `null` value is skipped, like a query parameter.
-- A header set here replaces the [endpoint config](/guide/endpoint-config#headers) header of the same name. Header names are case-sensitive in Apex: `content-type` does not replace `Content-Type`, and both are sent.
+- A header set here replaces the [endpoint config](/guide/endpoint-config#headers) header of the same name. Names are compared without regard to case, as HTTP compares them: `content-type` replaces `Content-Type`, and the request carries the name as it was given last.
+- A `null` value replaces nothing: the endpoint config header of the same name is still sent.
 - Headers that are the same on every call, such as `Content-Type`, belong in the endpoint config.
 
 ## Body
@@ -132,7 +150,7 @@ public class Request {
 
 ### Form
 
-`bodyAsForm(Map<String, Object> fields)` encodes the fields as `application/x-www-form-urlencoded`, the format of OAuth token endpoints and many older APIs. Callout Lib sets no `Content-Type` header, so set it in the [endpoint config](/guide/endpoint-config):
+`bodyAsForm(Map<String, Object> fields)` encodes the fields as `application/x-www-form-urlencoded`, the format of OAuth token endpoints and many older APIs. Callout Lib sets no `Content-Type` header, so set it in the [endpoint config](/guide/endpoint-config). Without it, the server does not read the body as form fields:
 
 ```apex
 // Endpoint config: postOn('/oauth/token').header('Content-Type', 'application/x-www-form-urlencoded')
@@ -143,7 +161,7 @@ public Callout.Params params(Object scope) {
 
 With the scope `read write`, the body is `grant_type=client_credentials&scope=read+write`.
 
-- Names and values are URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, so a space becomes `+`. Values are converted with `String.valueOf()` first.
+- Names and values are URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, so a space becomes `+`. Values are converted to text first, see [Values](#values).
 - A `null` value is skipped.
 - Named Credential merge fields, such as `{!$Credential.TokenApi.clientSecret}`, are URL-encoded like any other value, so Salesforce does not replace them. Let the Named Credential send the client credentials in a header instead.
 

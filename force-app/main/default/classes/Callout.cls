@@ -70,10 +70,10 @@ public abstract without sharing class Callout implements Callable {
         EndpointConfig header(String name, String value);
         EndpointConfig compressed();
         EndpointConfig clientCertificateName(String certificateName);
+        EndpointConfig requestType(System.Type type);
         EndpointConfig successResponseType(System.Type type);
         EndpointConfig errorResponseType(System.Type type);
         EndpointConfig responseTypeForCode(Integer statusCode, System.Type type);
-        EndpointConfig requestType(System.Type type);
         EndpointConfig logAll();
         EndpointConfig logErrors();
         EndpointConfig logNothing();
@@ -259,7 +259,7 @@ public abstract without sharing class Callout implements Callable {
             List<String> queryParts = new List<String>();
 
             for (String name : params.queryParams.keySet()) {
-                queryParts.add(name + '=' + urlEncode(params.queryParams.get(name)));
+                queryParts.add(urlEncode(name) + '=' + urlEncode(params.queryParams.get(name)));
             }
 
             return queryParts.isEmpty() ? '' : '?' + String.join(queryParts, '&');
@@ -282,12 +282,12 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private void setHeaders(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, RequestParams params) {
-            setHeaders(apiConfig.headers);
-            setHeaders(endpointConfig.headers);
-            setHeaders(params.headers);
-        }
+            Map<String, String> headers = new Map<String, String>();
 
-        private void setHeaders(Map<String, String> headers) {
+            putHeaders(headers, apiConfig.headers);
+            putHeaders(headers, endpointConfig.headers);
+            putHeaders(headers, params.headers);
+
             for (String name : headers.keySet()) {
                 this.request.setHeader(name, headers.get(name));
             }
@@ -371,7 +371,39 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private static String urlEncode(Object value) {
-        return EncodingUtil.urlEncode(String.valueOf(value), 'UTF-8');
+        return EncodingUtil.urlEncode(toText(value), 'UTF-8');
+    }
+
+    private static String toText(Object value) {
+        if (value instanceof Date) {
+            return String.valueOf((Date) value);
+        }
+
+        if (value instanceof Datetime) {
+            return ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
+        }
+
+        return String.valueOf(value);
+    }
+
+    private static void putHeaders(Map<String, String> headers, Map<String, String> newHeaders) {
+        for (String name : newHeaders.keySet()) {
+            putHeader(headers, name, newHeaders.get(name));
+        }
+    }
+
+    private static void putHeader(Map<String, String> headers, String name, String value) {
+        if (value == null) {
+            return;
+        }
+
+        for (String existingName : new Set<String>(headers.keySet())) {
+            if (existingName.equalsIgnoreCase(name)) {
+                headers.remove(existingName);
+            }
+        }
+
+        headers.put(name, value);
     }
 
     private static Object deserialize(String body, System.Type responseType) {
@@ -534,7 +566,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public EndpointConfig header(String name, String value) {
-            this.headers.put(name, value);
+            putHeader(this.headers, name, value);
             return this;
         }
 
@@ -610,9 +642,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public Params header(String name, String value) {
-            if (value != null) {
-                this.headers.put(name, value);
-            }
+            putHeader(this.headers, name, value);
             return this;
         }
 
@@ -747,7 +777,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public ApiConfig header(String name, String value) {
-            this.headers.put(name, value);
+            putHeader(this.headers, name, value);
             return this;
         }
 
