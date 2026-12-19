@@ -255,7 +255,13 @@ public abstract without sharing class Callout implements Callable {
                 return '';
             }
 
-            return (path.contains('?') ? '&' : '?') + String.join(queryParts, '&');
+            String query = String.join(queryParts, '&');
+
+            if (path.contains('?')) {
+                return '&' + query;
+            }
+
+            return '?' + query;
         }
 
         private String urlEncode(Object value) {
@@ -432,7 +438,12 @@ public abstract without sharing class Callout implements Callable {
         private String messageOf(HttpResponse response) {
             String statusCodeText = 'Status code ' + response.getStatusCode();
             final Integer MAX_BODY_LENGTH_IN_ERROR_MESSAGE = 1000;
-            return String.isBlank(response.getBody()) ? statusCodeText : statusCodeText + ': ' + response.getBody().abbreviate(MAX_BODY_LENGTH_IN_ERROR_MESSAGE);
+
+            if (String.isBlank(response.getBody())) {
+                return statusCodeText;
+            }
+
+            return statusCodeText + ': ' + response.getBody().abbreviate(MAX_BODY_LENGTH_IN_ERROR_MESSAGE);
         }
     }
 
@@ -765,9 +776,9 @@ public abstract without sharing class Callout implements Callable {
 
     private class OrgMockResponse implements OrgMock {
         private String name;
-        private HttpResponse mockedResponse = new HttpResponse();
-        private Exception exceptionToThrow;
         private Boolean isDefault = false;
+        private Exception exceptionToThrow;
+        private HttpResponse mockedResponse = new HttpResponse();
 
         public OrgMockResponse() {
             this.statusCodeOk();
