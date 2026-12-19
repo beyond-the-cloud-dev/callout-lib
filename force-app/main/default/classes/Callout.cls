@@ -258,6 +258,26 @@ public abstract without sharing class Callout implements Callable {
             return (path.contains('?') ? '&' : '?') + String.join(queryParts, '&');
         }
 
+        private String urlEncode(Object value) {
+            return EncodingUtil.urlEncode(toText(value), 'UTF-8');
+        }
+
+        private String toText(Object value) {
+            if (value instanceof Date) {
+                return String.valueOf((Date) value);
+            }
+
+            if (value instanceof Datetime) {
+                return ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
+            }
+
+            if (value instanceof Decimal) {
+                return ((Decimal) value).toPlainString();
+            }
+
+            return String.valueOf(value);
+        }
+
         private void setMethod(CalloutEndpointConfig endpointConfig) {
             this.request.setMethod(endpointConfig.method);
         }
@@ -286,6 +306,26 @@ public abstract without sharing class Callout implements Callable {
             }
         }
 
+        private void putHeaders(Map<String, String> headers, Map<String, String> newHeaders) {
+            for (String name : newHeaders.keySet()) {
+                putHeader(headers, name, newHeaders.get(name));
+            }
+        }
+
+        private void putHeader(Map<String, String> headers, String name, String value) {
+            if (value == null) {
+                return;
+            }
+
+            for (String existingName : new Set<String>(headers.keySet())) {
+                if (existingName.equalsIgnoreCase(name)) {
+                    headers.remove(existingName);
+                }
+            }
+
+            headers.put(name, value);
+        }
+
         private void setTimeout(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig) {
             Integer timeout = endpointConfig.timeout ?? apiConfig.timeout;
 
@@ -302,6 +342,21 @@ public abstract without sharing class Callout implements Callable {
             if (endpointConfig.clientCertificateName != null) {
                 this.request.setClientCertificateName(endpointConfig.clientCertificateName);
             }
+        }
+
+        private OrgMockResponse activeOrgMock(Callout.Endpoint endpoint) {
+            if (currentOrg.orgType != OrgType.SCRATCH || Test.isRunningTest() || !(endpoint instanceof OrgMockable)) {
+                return null;
+            }
+
+            for (OrgMock orgMock : ((OrgMockable) endpoint).orgMocks() ?? new List<OrgMock>()) {
+                OrgMockResponse orgMockResponse = (OrgMockResponse) orgMock;
+                if (orgMockResponse?.isDefault == true) {
+                    return orgMockResponse;
+                }
+            }
+
+            return null;
         }
 
         private HttpResponse sendRequest(Callout.Endpoint endpoint) {
@@ -344,15 +399,15 @@ public abstract without sharing class Callout implements Callable {
 
         private Response toResponse(HttpResponse response, System.Type responseType) {
             if (isError(response.getStatusCode())) {
-                throw new ErrorResponseException(response, deserializeError(response.getBody(), responseType));
+                throw new ErrorResponseException(response, deserializeError(response, responseType));
             }
 
             return new CalloutResponse(response, responseType);
         }
 
-        private Object deserializeError(String body, System.Type responseType) {
+        private Object deserializeError(HttpResponse response, System.Type responseType) {
             try {
-                return deserialize(body, responseType);
+                return new CalloutResponse(response, responseType).body();
             } catch (JSONException e) {
                 return null;
             }
@@ -361,75 +416,6 @@ public abstract without sharing class Callout implements Callable {
         private Boolean isError(Integer statusCode) {
             return statusCode >= 400;
         }
-    }
-
-    private static String urlEncode(Object value) {
-        return EncodingUtil.urlEncode(toText(value), 'UTF-8');
-    }
-
-    private static String toText(Object value) {
-        if (value instanceof Date) {
-            return String.valueOf((Date) value);
-        }
-
-        if (value instanceof Datetime) {
-            return ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
-        }
-
-        if (value instanceof Decimal) {
-            return ((Decimal) value).toPlainString();
-        }
-
-        return String.valueOf(value);
-    }
-
-    private static void putHeaders(Map<String, String> headers, Map<String, String> newHeaders) {
-        for (String name : newHeaders.keySet()) {
-            putHeader(headers, name, newHeaders.get(name));
-        }
-    }
-
-    private static void putHeader(Map<String, String> headers, String name, String value) {
-        if (value == null) {
-            return;
-        }
-
-        for (String existingName : new Set<String>(headers.keySet())) {
-            if (existingName.equalsIgnoreCase(name)) {
-                headers.remove(existingName);
-            }
-        }
-
-        headers.put(name, value);
-    }
-
-    private static Object deserialize(String body, System.Type responseType) {
-        if (String.isBlank(body) || responseType == null) {
-            return null;
-        }
-
-        final Set<System.Type> UNTYPED_RESPONSE_TYPES = new Set<System.Type>{ Map<String, Object>.class, List<Object>.class, Object.class };
-
-        if (UNTYPED_RESPONSE_TYPES.contains(responseType)) {
-            return JSON.deserializeUntyped(body);
-        }
-
-        return JSON.deserialize(body, responseType);
-    }
-
-    private static OrgMockResponse activeOrgMock(Endpoint endpoint) {
-        if (currentOrg.orgType != OrgType.SCRATCH || Test.isRunningTest() || !(endpoint instanceof OrgMockable)) {
-            return null;
-        }
-
-        for (OrgMock orgMock : ((OrgMockable) endpoint).orgMocks() ?? new List<OrgMock>()) {
-            OrgMockResponse orgMockResponse = (OrgMockResponse) orgMock;
-            if (orgMockResponse?.isDefault == true) {
-                return orgMockResponse;
-            }
-        }
-
-        return null;
     }
 
      public class ErrorResponseException extends Exception {
@@ -564,6 +550,20 @@ public abstract without sharing class Callout implements Callable {
             return this;
         }
 
+        private void putHeader(Map<String, String> headers, String name, String value) {
+            if (value == null) {
+                return;
+            }
+
+            for (String existingName : new Set<String>(headers.keySet())) {
+                if (existingName.equalsIgnoreCase(name)) {
+                    headers.remove(existingName);
+                }
+            }
+
+            headers.put(name, value);
+        }
+
         public ApiConfig errorResponseType(System.Type type) {
             this.errorResponseType = type;
             return this;
@@ -648,6 +648,20 @@ public abstract without sharing class Callout implements Callable {
             return this;
         }
 
+        private void putHeader(Map<String, String> headers, String name, String value) {
+            if (value == null) {
+                return;
+            }
+
+            for (String existingName : new Set<String>(headers.keySet())) {
+                if (existingName.equalsIgnoreCase(name)) {
+                    headers.remove(existingName);
+                }
+            }
+
+            headers.put(name, value);
+        }
+
         public EndpointConfig compressed() {
             this.isCompressed = true;
             return this;
@@ -726,6 +740,20 @@ public abstract without sharing class Callout implements Callable {
             return this;
         }
 
+        private void putHeader(Map<String, String> headers, String name, String value) {
+            if (value == null) {
+                return;
+            }
+
+            for (String existingName : new Set<String>(headers.keySet())) {
+                if (existingName.equalsIgnoreCase(name)) {
+                    headers.remove(existingName);
+                }
+            }
+
+            headers.put(name, value);
+        }
+
         public Params body(Object body) {
             this.body = body == null || body instanceof String ? body : JSON.serialize(body);
             return this;
@@ -753,6 +781,26 @@ public abstract without sharing class Callout implements Callable {
             }
 
             return body(String.join(formFields, '&'));
+        }
+
+        private String urlEncode(Object value) {
+            return EncodingUtil.urlEncode(toText(value), 'UTF-8');
+        }
+
+        private String toText(Object value) {
+            if (value instanceof Date) {
+                return String.valueOf((Date) value);
+            }
+
+            if (value instanceof Datetime) {
+                return ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
+            }
+
+            if (value instanceof Decimal) {
+                return ((Decimal) value).toPlainString();
+            }
+
+            return String.valueOf(value);
         }
     }
 
@@ -835,6 +883,20 @@ public abstract without sharing class Callout implements Callable {
 
         public Object body() {
             return deserialize(this.response?.getBody(), this.responseType);
+        }
+
+        private Object deserialize(String body, System.Type responseType) {
+            if (String.isBlank(body) || responseType == null) {
+                return null;
+            }
+
+            final Set<System.Type> UNTYPED_RESPONSE_TYPES = new Set<System.Type>{ Map<String, Object>.class, List<Object>.class, Object.class };
+
+            if (UNTYPED_RESPONSE_TYPES.contains(responseType)) {
+                return JSON.deserializeUntyped(body);
+            }
+
+            return JSON.deserialize(body, responseType);
         }
 
         public Map<String, Object> bodyAsMap() {
