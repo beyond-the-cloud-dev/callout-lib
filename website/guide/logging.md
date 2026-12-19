@@ -39,7 +39,7 @@ The logger needs no registration. Callout Lib finds it:
 - Inner classes are not found: `ApexTypeImplementor` lists top-level classes only.
 - Keep one logger in the org. With several, Callout Lib takes the first one the query returns, and that order is not defined.
 - Without a logger, nothing is logged and `Callout.send()` works as usual.
-- The query runs once per transaction, the first time a callout is logged. A transaction that logs nothing does not run it.
+- The query runs once per transaction, on the first `Callout.send()`, also when nothing is logged.
 
 ## What Is Logged
 

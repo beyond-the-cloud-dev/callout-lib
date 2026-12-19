@@ -143,5 +143,5 @@ To turn only some status codes into `null`, catch `Callout.ErrorResponseExceptio
 
 ## Limits
 
-- **Up to two SOQL queries per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and caches the answer. The query runs in every org and in Apex tests, also for endpoints without org mocks. The first logged callout of a transaction queries `ApexTypeImplementor` to [find the logger](/guide/logging#create-a-logger).
+- **Two SOQL queries per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and `ApexTypeImplementor` to [find the logger](/guide/logging#create-a-logger), and caches both answers. The queries run in every org and in Apex tests, also for endpoints without org mocks and when nothing is logged.
 - **Salesforce callout limits apply.** At most 100 callouts per transaction and 120 seconds of total callout time, and no callout after uncommitted DML in the same transaction.

@@ -126,34 +126,6 @@ public abstract without sharing class Callout implements Callable {
         OrgMock asDefault();
     }
 
-    public class ErrorResponseException extends Exception {
-        private HttpResponse response;
-        private Object error;
-
-        public ErrorResponseException(HttpResponse response, Object error) {
-            this.response = response;
-            this.error = error;
-            this.setMessage(this.messageOf(response));
-        }
-
-        public Integer statusCode() {
-            return this.response?.getStatusCode();
-        }
-
-        public Object error() {
-            return this.error;
-        }
-
-        public HttpResponse response() {
-            return this.response;
-        }
-
-        private String messageOf(HttpResponse response) {
-            String statusCodeText = 'Status code ' + response.getStatusCode();
-            return String.isBlank(response.getBody()) ? statusCodeText : statusCodeText + ': ' + response.getBody().abbreviate(MAX_BODY_LENGTH_IN_ERROR_MESSAGE);
-        }
-    }
-
     public static Response send(Callout.Endpoint endpoint) {
         return send(endpoint, null);
     }
@@ -172,12 +144,9 @@ public abstract without sharing class Callout implements Callable {
 
     // Implementation
 
-    private static final Integer MAX_BODY_LENGTH_IN_ERROR_MESSAGE = 1000;
-    private static final Set<System.Type> UNTYPED_RESPONSE_TYPES = new Set<System.Type>{ Map<String, Object>.class, List<Object>.class, Object.class };
-
-    private static CurrentOrg currentOrg = new CurrentOrg();
     @TestVisible
     private static LoggerLoader loggerLoader = new LoggerLoader();
+    private static CurrentOrg currentOrg = new CurrentOrg();
 
     private enum LogScope {
         ALL,
@@ -439,6 +408,8 @@ public abstract without sharing class Callout implements Callable {
             return null;
         }
 
+        final Set<System.Type> UNTYPED_RESPONSE_TYPES = new Set<System.Type>{ Map<String, Object>.class, List<Object>.class, Object.class };
+
         if (UNTYPED_RESPONSE_TYPES.contains(responseType)) {
             return JSON.deserializeUntyped(body);
         }
@@ -459,6 +430,35 @@ public abstract without sharing class Callout implements Callable {
         }
 
         return null;
+    }
+
+     public class ErrorResponseException extends Exception {
+        private HttpResponse response;
+        private Object error;
+
+        public ErrorResponseException(HttpResponse response, Object error) {
+            this.response = response;
+            this.error = error;
+            this.setMessage(this.messageOf(response));
+        }
+
+        public Integer statusCode() {
+            return this.response?.getStatusCode();
+        }
+
+        public Object error() {
+            return this.error;
+        }
+
+        public HttpResponse response() {
+            return this.response;
+        }
+
+        private String messageOf(HttpResponse response) {
+            String statusCodeText = 'Status code ' + response.getStatusCode();
+            final Integer MAX_BODY_LENGTH_IN_ERROR_MESSAGE = 1000;
+            return String.isBlank(response.getBody()) ? statusCodeText : statusCodeText + ': ' + response.getBody().abbreviate(MAX_BODY_LENGTH_IN_ERROR_MESSAGE);
+        }
     }
 
     private class CurrentOrg {
@@ -532,6 +532,63 @@ public abstract without sharing class Callout implements Callable {
             when else {
                 return httpMock.whenGetOn(path);
             }
+        }
+    }
+
+    private class CalloutApiConfig implements ApiConfig {
+        private String namedCredential;
+        private String description;
+        private Integer timeout;
+        private Map<String, String> headers = new Map<String, String>();
+        private System.Type errorResponseType;
+        private LogScope logScope;
+        private Boolean areExceptionsMuted = false;
+
+        public ApiConfig namedCredential(String name) {
+            this.namedCredential = name;
+            return this;
+        }
+
+        public ApiConfig description(String text) {
+            this.description = text;
+            return this;
+        }
+
+        public ApiConfig timeout(Integer timeout) {
+            this.timeout = timeout;
+            return this;
+        }
+
+        public ApiConfig header(String name, String value) {
+            putHeader(this.headers, name, value);
+            return this;
+        }
+
+        public ApiConfig errorResponseType(System.Type type) {
+            this.errorResponseType = type;
+            return this;
+        }
+
+        public ApiConfig logAll() {
+            return logScope(Callout.LogScope.ALL);
+        }
+
+        public ApiConfig logErrors() {
+            return logScope(Callout.LogScope.ERRORS);
+        }
+
+        public ApiConfig logNothing() {
+            return logScope(Callout.LogScope.NOTHING);
+        }
+
+        private ApiConfig logScope(LogScope scope) {
+            this.logScope = scope;
+            return this;
+        }
+
+        public ApiConfig muteExceptions() {
+            this.areExceptionsMuted = true;
+            return this;
         }
     }
 
@@ -761,63 +818,6 @@ public abstract without sharing class Callout implements Callable {
             }
 
             return this.mockedResponse;
-        }
-    }
-
-    private class CalloutApiConfig implements ApiConfig {
-        private String namedCredential;
-        private String description;
-        private Integer timeout;
-        private Map<String, String> headers = new Map<String, String>();
-        private System.Type errorResponseType;
-        private LogScope logScope;
-        private Boolean areExceptionsMuted = false;
-
-        public ApiConfig namedCredential(String name) {
-            this.namedCredential = name;
-            return this;
-        }
-
-        public ApiConfig description(String text) {
-            this.description = text;
-            return this;
-        }
-
-        public ApiConfig timeout(Integer timeout) {
-            this.timeout = timeout;
-            return this;
-        }
-
-        public ApiConfig header(String name, String value) {
-            putHeader(this.headers, name, value);
-            return this;
-        }
-
-        public ApiConfig errorResponseType(System.Type type) {
-            this.errorResponseType = type;
-            return this;
-        }
-
-        public ApiConfig logAll() {
-            return logScope(Callout.LogScope.ALL);
-        }
-
-        public ApiConfig logErrors() {
-            return logScope(Callout.LogScope.ERRORS);
-        }
-
-        public ApiConfig logNothing() {
-            return logScope(Callout.LogScope.NOTHING);
-        }
-
-        private ApiConfig logScope(LogScope scope) {
-            this.logScope = scope;
-            return this;
-        }
-
-        public ApiConfig muteExceptions() {
-            this.areExceptionsMuted = true;
-            return this;
         }
     }
 
