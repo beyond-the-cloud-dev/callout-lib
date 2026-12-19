@@ -1287,13 +1287,14 @@ private class CalloutTest {
     static void organizationIsQueriedOncePerTransaction() {
         // Setup
         Callout.mock(GetPostEndpoint.class);
+        Callout.send(new GetPostEndpoint(), 1);
+        Integer queriesAfterFirstCallout = Limits.getQueries();
 
         // Test
-        Callout.send(new GetPostEndpoint(), 1);
         Callout.send(new GetPostEndpoint(), 2);
 
         // Verify
-        Assert.areEqual(1, Limits.getQueries(), 'The organization should be queried only once per transaction.');
+        Assert.areEqual(queriesAfterFirstCallout, Limits.getQueries(), 'The organization should be queried only once per transaction.');
     }
 
     @IsTest

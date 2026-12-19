@@ -32,6 +32,7 @@ public abstract without sharing class Callout implements Callable {
     private interface Callable {
         Response send(Callout.Endpoint endpoint);
         Response send(Callout.Endpoint endpoint, Object input);
+        HttpMock.HttpStubbing mock(System.Type endpointType);
     }
 
     public interface Api {
@@ -161,7 +162,8 @@ public abstract without sharing class Callout implements Callable {
         return new Dispatcher().dispatch(endpoint, input);
     }
 
-    public static HttpMock.HttpStubbing mock(System.Type endpointType) {
+    @TestVisible
+    private static HttpMock.HttpStubbing mock(System.Type endpointType) {
         CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) ((Endpoint) endpointType.newInstance()).config();
         HttpMock.HttpStubbing stubbing = whenMethodOn(endpointConfig.method, endpointConfig.path.substringBefore('{'));
         stubbing.mock();
@@ -460,14 +462,10 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class CurrentOrg {
-        public OrgType orgType {
-            get {
-                if (orgType == null) {
-                    this.setOrgType(this.queryOrganization());
-                }
-                return orgType;
-            }
-            private set;
+        public OrgType orgType;
+
+        public CurrentOrg() {
+            this.setOrgType(this.queryOrganization());
         }
 
         private void setOrgType(Organization organization) {
@@ -487,17 +485,10 @@ public abstract without sharing class Callout implements Callable {
 
     @TestVisible
     private class LoggerLoader {
-        private Boolean isQueried = false;
+        public Logger logger;
 
-        public Logger logger {
-            get {
-                if (logger == null && !this.isQueried) {
-                    this.isQueried = true;
-                    this.setLogger(this.queryImplementors());
-                }
-                return logger;
-            }
-            set;
+        public LoggerLoader() {
+            this.setLogger(this.queryImplementors());
         }
 
         private void setLogger(List<ApexTypeImplementor> implementors) {
