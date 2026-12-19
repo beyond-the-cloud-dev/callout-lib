@@ -149,8 +149,8 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private String messageOf(HttpResponse response) {
-            String statusCode = 'Status code ' + response.getStatusCode();
-            return String.isBlank(response.getBody()) ? statusCode : statusCode + ': ' + response.getBody().abbreviate(MESSAGE_BODY_MAX_LENGTH);
+            String statusCodeText = 'Status code ' + response.getStatusCode();
+            return String.isBlank(response.getBody()) ? statusCodeText : statusCodeText + ': ' + response.getBody().abbreviate(MAX_BODY_LENGTH_IN_ERROR_MESSAGE);
         }
     }
 
@@ -172,7 +172,7 @@ public abstract without sharing class Callout implements Callable {
 
     // Implementation
 
-    private static final Integer MESSAGE_BODY_MAX_LENGTH = 1000;
+    private static final Integer MAX_BODY_LENGTH_IN_ERROR_MESSAGE = 1000;
     private static final Set<System.Type> UNTYPED_RESPONSE_TYPES = new Set<System.Type>{ Map<String, Object>.class, List<Object>.class, Object.class };
 
     private static CurrentOrg currentOrg = new CurrentOrg();
@@ -194,7 +194,7 @@ public abstract without sharing class Callout implements Callable {
     private class Dispatcher {
         private HttpRequest request = new HttpRequest();
         private LogScope logScope;
-        private Boolean isMuted;
+        private Boolean areExceptionsMuted;
 
         public Response dispatch(Callout.Endpoint endpoint, Object input) {
             CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
@@ -210,7 +210,7 @@ public abstract without sharing class Callout implements Callable {
             setClientCertificateName(endpointConfig);
 
             this.logScope = endpointConfig.logScope ?? apiConfig.logScope ?? Callout.LogScope.ERRORS;
-            this.isMuted = endpointConfig.isMuted || apiConfig.isMuted;
+            this.areExceptionsMuted = endpointConfig.areExceptionsMuted || apiConfig.areExceptionsMuted;
 
             try {
                 HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
@@ -223,7 +223,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private Response muteOrRethrow(Exception error) {
-            if (this.isMuted) {
+            if (this.areExceptionsMuted) {
                 return new CalloutResponse();
             }
 
@@ -239,11 +239,11 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private void setEndpoint(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, RequestParams params) {
-            String path = path(endpointConfig, params);
-            this.request.setEndpoint('callout:' + apiConfig.namedCredential + path + queryString(path, params));
+            String resolvedPath = resolvedPath(endpointConfig, params);
+            this.request.setEndpoint('callout:' + apiConfig.namedCredential + resolvedPath + queryString(resolvedPath, params));
         }
 
-        private String path(CalloutEndpointConfig endpointConfig, RequestParams params) {
+        private String resolvedPath(CalloutEndpointConfig endpointConfig, RequestParams params) {
             if (endpointConfig.path == null) {
                 throw new IllegalArgumentException('Missing method and path in the endpoint config. Call getOn(), postOn(), putOn(), patchOn() or deleteOn().');
             }
@@ -254,7 +254,7 @@ public abstract without sharing class Callout implements Callable {
                 String placeholder = '{' + name + '}';
 
                 if (path.contains(placeholder)) {
-                    path = path.replace(placeholder, pathSegment(endpointConfig, name, params.pathParams.get(name)));
+                    path = path.replace(placeholder, encodedPathValue(endpointConfig, name, params.pathParams.get(name)));
                 }
             }
 
@@ -265,7 +265,7 @@ public abstract without sharing class Callout implements Callable {
             return path;
         }
 
-        private String pathSegment(CalloutEndpointConfig endpointConfig, String name, Object value) {
+        private String encodedPathValue(CalloutEndpointConfig endpointConfig, String name, Object value) {
             String text = toText(value);
 
             if (String.isBlank(text) || text == '.' || text == '..') {
@@ -351,12 +351,12 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private void log(CalloutResult result) {
-            if (isLogged(result)) {
+            if (shouldLog(result)) {
                 loggerLoader.logger?.log(result);
             }
         }
 
-        private Boolean isLogged(CalloutResult result) {
+        private Boolean shouldLog(CalloutResult result) {
             Boolean isFailure = result.exception() != null || isError(result.response().getStatusCode());
             return this.logScope == Callout.LogScope.ALL || (this.logScope == Callout.LogScope.ERRORS && isFailure);
         }
@@ -548,7 +548,7 @@ public abstract without sharing class Callout implements Callable {
         private Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
         private System.Type requestType;
         private LogScope logScope;
-        private Boolean isMuted = false;
+        private Boolean areExceptionsMuted = false;
 
         public EndpointConfig description(String description) {
             this.description = description;
@@ -639,7 +639,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public EndpointConfig muteExceptions() {
-            this.isMuted = true;
+            this.areExceptionsMuted = true;
             return this;
         }
     }
@@ -702,7 +702,7 @@ public abstract without sharing class Callout implements Callable {
     private class OrgMockResponse implements OrgMock {
         private String name;
         private HttpResponse mockedResponse = new HttpResponse();
-        private Exception error;
+        private Exception exceptionToThrow;
         private Boolean isDefault = false;
 
         public OrgMockResponse() {
@@ -746,7 +746,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public OrgMock throwsException(Exception error) {
-            this.error = error;
+            this.exceptionToThrow = error;
             return this;
         }
 
@@ -756,8 +756,8 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public HttpResponse respond() {
-            if (this.error != null) {
-                throw this.error;
+            if (this.exceptionToThrow != null) {
+                throw this.exceptionToThrow;
             }
 
             return this.mockedResponse;
@@ -771,7 +771,7 @@ public abstract without sharing class Callout implements Callable {
         private Map<String, String> headers = new Map<String, String>();
         private System.Type errorResponseType;
         private LogScope logScope;
-        private Boolean isMuted = false;
+        private Boolean areExceptionsMuted = false;
 
         public ApiConfig namedCredential(String name) {
             this.namedCredential = name;
@@ -816,7 +816,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public ApiConfig muteExceptions() {
-            this.isMuted = true;
+            this.areExceptionsMuted = true;
             return this;
         }
     }
