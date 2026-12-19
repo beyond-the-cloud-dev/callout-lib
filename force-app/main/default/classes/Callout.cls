@@ -622,17 +622,19 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public EndpointConfig logAll() {
-            this.logScope = Callout.LogScope.ALL;
-            return this;
+            return logScope(Callout.LogScope.ALL);
         }
 
         public EndpointConfig logErrors() {
-            this.logScope = Callout.LogScope.ERRORS;
-            return this;
+            return logScope(Callout.LogScope.ERRORS);
         }
 
         public EndpointConfig logNothing() {
-            this.logScope = Callout.LogScope.NOTHING;
+            return logScope(Callout.LogScope.NOTHING);
+        }
+
+        private EndpointConfig logScope(LogScope scope) {
+            this.logScope = scope;
             return this;
         }
 
@@ -693,18 +695,19 @@ public abstract without sharing class Callout implements Callable {
                 }
             }
 
-            this.body = String.join(formFields, '&');
-            return this;
+            return body(String.join(formFields, '&'));
         }
     }
 
     private class OrgMockResponse implements OrgMock {
         private String name;
-        private Integer statusCode = 200;
-        private Object body;
-        private Map<String, String> headers = new Map<String, String>();
+        private HttpResponse mockedResponse = new HttpResponse();
         private Exception error;
         private Boolean isDefault = false;
+
+        public OrgMockResponse() {
+            this.statusCodeOk();
+        }
 
         public OrgMock name(String name) {
             this.name = name;
@@ -712,7 +715,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public OrgMock statusCode(Integer statusCode) {
-            this.statusCode = statusCode;
+            this.mockedResponse.setStatusCode(statusCode);
             return this;
         }
 
@@ -733,12 +736,12 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public OrgMock body(Object body) {
-            this.body = body;
+            this.mockedResponse.setBody(body instanceof String ? (String) body : JSON.serialize(body));
             return this;
         }
 
         public OrgMock header(String name, String value) {
-            this.headers.put(name, value);
+            this.mockedResponse.setHeader(name, value);
             return this;
         }
 
@@ -757,19 +760,7 @@ public abstract without sharing class Callout implements Callable {
                 throw this.error;
             }
 
-            HttpResponse response = new HttpResponse();
-
-            response.setStatusCode(this.statusCode);
-
-            if (this.body != null) {
-                response.setBody(this.body instanceof String ? (String) this.body : JSON.serialize(this.body));
-            }
-
-            for (String headerName : this.headers.keySet()) {
-                response.setHeader(headerName, this.headers.get(headerName));
-            }
-
-            return response;
+            return this.mockedResponse;
         }
     }
 
@@ -808,17 +799,19 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public ApiConfig logAll() {
-            this.logScope = Callout.LogScope.ALL;
-            return this;
+            return logScope(Callout.LogScope.ALL);
         }
 
         public ApiConfig logErrors() {
-            this.logScope = Callout.LogScope.ERRORS;
-            return this;
+            return logScope(Callout.LogScope.ERRORS);
         }
 
         public ApiConfig logNothing() {
-            this.logScope = Callout.LogScope.NOTHING;
+            return logScope(Callout.LogScope.NOTHING);
+        }
+
+        private ApiConfig logScope(LogScope scope) {
+            this.logScope = scope;
             return this;
         }
 
