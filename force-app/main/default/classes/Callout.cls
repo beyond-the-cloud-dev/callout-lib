@@ -308,22 +308,14 @@ public abstract without sharing class Callout implements Callable {
 
         private void putHeaders(Map<String, String> headers, Map<String, String> newHeaders) {
             for (String name : newHeaders.keySet()) {
-                putHeader(headers, name, newHeaders.get(name));
-            }
-        }
-
-        private void putHeader(Map<String, String> headers, String name, String value) {
-            if (value == null) {
-                return;
-            }
-
-            for (String existingName : new Set<String>(headers.keySet())) {
-                if (existingName.equalsIgnoreCase(name)) {
-                    headers.remove(existingName);
+                for (String existingName : new Set<String>(headers.keySet())) {
+                    if (existingName.equalsIgnoreCase(name)) {
+                        headers.remove(existingName);
+                    }
                 }
-            }
 
-            headers.put(name, value);
+                headers.put(name, newHeaders.get(name));
+            }
         }
 
         private void setTimeout(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig) {
@@ -375,14 +367,11 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private void log(CalloutResult result) {
-            if (shouldLog(result)) {
+            Boolean isFailure = result.exception() != null || isError(result.response().getStatusCode());
+
+            if (this.logScope == Callout.LogScope.ALL || (this.logScope == Callout.LogScope.ERRORS && isFailure)) {
                 loggerLoader.logger?.log(result);
             }
-        }
-
-        private Boolean shouldLog(CalloutResult result) {
-            Boolean isFailure = result.exception() != null || isError(result.response().getStatusCode());
-            return this.logScope == Callout.LogScope.ALL || (this.logScope == Callout.LogScope.ERRORS && isFailure);
         }
 
         private System.Type responseType(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, Integer statusCode) {
@@ -451,10 +440,8 @@ public abstract without sharing class Callout implements Callable {
         public OrgType orgType;
 
         public CurrentOrg() {
-            this.setOrgType(this.queryOrganization());
-        }
+            Organization organization = [SELECT IsSandbox, TrialExpirationDate FROM Organization LIMIT 1];
 
-        private void setOrgType(Organization organization) {
             if (organization.IsSandbox && organization.TrialExpirationDate != null) {
                 this.orgType = Callout.OrgType.SCRATCH;
             } else if (organization.IsSandbox) {
@@ -463,10 +450,6 @@ public abstract without sharing class Callout implements Callable {
                 this.orgType = Callout.OrgType.PRODUCTION;
             }
         }
-
-        private Organization queryOrganization() {
-            return [SELECT IsSandbox, TrialExpirationDate FROM Organization LIMIT 1];
-        }
     }
 
     @TestVisible
@@ -474,28 +457,22 @@ public abstract without sharing class Callout implements Callable {
         public Logger logger;
 
         public LoggerLoader() {
-            this.setLogger(this.queryImplementors());
-        }
-
-        private void setLogger(List<ApexTypeImplementor> implementors) {
-            if (implementors.isEmpty()) {
-                return;
-            }
-
-            this.logger = (Callout.Logger) Type.forName(implementors[0].ClassNamespacePrefix, implementors[0].ClassName).newInstance();
-        }
-
-        private List<ApexTypeImplementor> queryImplementors() {
             String className = Callout.class.getName(); // 'Callout' or 'btcdev.Callout' when namespaced
             String namespacePrefix = className.contains('.') ? className.substringBefore('.') : null;
 
-            return [
+            List<ApexTypeImplementor> implementors = [
                 SELECT ClassName, ClassNamespacePrefix
                 FROM ApexTypeImplementor
                 WHERE InterfaceName = 'Callout.Logger' AND InterfaceNamespacePrefix = :namespacePrefix AND IsConcrete = TRUE
                 WITH SYSTEM_MODE
                 LIMIT 1
             ];
+
+            if (implementors.isEmpty()) {
+                return;
+            }
+
+            this.logger = (Callout.Logger) Type.forName(implementors[0].ClassNamespacePrefix, implementors[0].ClassName).newInstance();
         }
     }
 
@@ -546,22 +523,18 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public ApiConfig header(String name, String value) {
-            putHeader(this.headers, name, value);
-            return this;
-        }
-
-        private void putHeader(Map<String, String> headers, String name, String value) {
             if (value == null) {
-                return;
+                return this;
             }
 
-            for (String existingName : new Set<String>(headers.keySet())) {
+            for (String existingName : new Set<String>(this.headers.keySet())) {
                 if (existingName.equalsIgnoreCase(name)) {
-                    headers.remove(existingName);
+                    this.headers.remove(existingName);
                 }
             }
 
-            headers.put(name, value);
+            this.headers.put(name, value);
+            return this;
         }
 
         public ApiConfig errorResponseType(System.Type type) {
@@ -644,22 +617,18 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public EndpointConfig header(String name, String value) {
-            putHeader(this.headers, name, value);
-            return this;
-        }
-
-        private void putHeader(Map<String, String> headers, String name, String value) {
             if (value == null) {
-                return;
+                return this;
             }
 
-            for (String existingName : new Set<String>(headers.keySet())) {
+            for (String existingName : new Set<String>(this.headers.keySet())) {
                 if (existingName.equalsIgnoreCase(name)) {
-                    headers.remove(existingName);
+                    this.headers.remove(existingName);
                 }
             }
 
-            headers.put(name, value);
+            this.headers.put(name, value);
+            return this;
         }
 
         public EndpointConfig compressed() {
@@ -736,22 +705,18 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public Params header(String name, String value) {
-            putHeader(this.headers, name, value);
-            return this;
-        }
-
-        private void putHeader(Map<String, String> headers, String name, String value) {
             if (value == null) {
-                return;
+                return this;
             }
 
-            for (String existingName : new Set<String>(headers.keySet())) {
+            for (String existingName : new Set<String>(this.headers.keySet())) {
                 if (existingName.equalsIgnoreCase(name)) {
-                    headers.remove(existingName);
+                    this.headers.remove(existingName);
                 }
             }
 
-            headers.put(name, value);
+            this.headers.put(name, value);
+            return this;
         }
 
         public Params body(Object body) {
@@ -784,23 +749,17 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private String urlEncode(Object value) {
-            return EncodingUtil.urlEncode(toText(value), 'UTF-8');
-        }
+            String text = String.valueOf(value);
 
-        private String toText(Object value) {
             if (value instanceof Date) {
-                return String.valueOf((Date) value);
+                text = String.valueOf((Date) value);
+            } else if (value instanceof Datetime) {
+                text = ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
+            } else if (value instanceof Decimal) {
+                text = ((Decimal) value).toPlainString();
             }
 
-            if (value instanceof Datetime) {
-                return ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
-            }
-
-            if (value instanceof Decimal) {
-                return ((Decimal) value).toPlainString();
-            }
-
-            return String.valueOf(value);
+            return EncodingUtil.urlEncode(text, 'UTF-8');
         }
     }
 
@@ -882,21 +841,17 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public Object body() {
-            return deserialize(this.response?.getBody(), this.responseType);
-        }
+            String body = this.response?.getBody();
 
-        private Object deserialize(String body, System.Type responseType) {
-            if (String.isBlank(body) || responseType == null) {
+            if (String.isBlank(body) || this.responseType == null) {
                 return null;
             }
 
-            final Set<System.Type> UNTYPED_RESPONSE_TYPES = new Set<System.Type>{ Map<String, Object>.class, List<Object>.class, Object.class };
-
-            if (UNTYPED_RESPONSE_TYPES.contains(responseType)) {
+            if (new Set<System.Type>{ Map<String, Object>.class, List<Object>.class, Object.class }.contains(this.responseType)) {
                 return JSON.deserializeUntyped(body);
             }
 
-            return JSON.deserialize(body, responseType);
+            return JSON.deserialize(body, this.responseType);
         }
 
         public Map<String, Object> bodyAsMap() {
