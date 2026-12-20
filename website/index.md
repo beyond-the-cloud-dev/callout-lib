@@ -39,22 +39,18 @@ Callout Lib is under development and not ready for production use. The API is no
 
 ```apex
 // The facade: one per external system
-public with sharing class FakeApiCallout extends Callout implements Callout.Api {
-    public static FakeApiCallout call() {
-        return new FakeApiCallout();
+public with sharing class FakeApiCallout implements Callout.Api {
+    public Callout.ApiConfig config() {
+        return Callout.NamedCredential('FakeApi');
     }
 
-    public void config(Callout.ApiConfig config) {
-        config.namedCredential('FakeApi');
-    }
-
-    public FakeApiGetPost.Response getPost(Integer postId) {
-        return (FakeApiGetPost.Response) send(new FakeApiGetPost(), postId).body();
+    public static FakeApiGetPost.Response getPost(Integer postId) {
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
     }
 }
 
 // The caller
-FakeApiGetPost.Response post = FakeApiCallout.call().getPost(1);
+FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
 ```
 
 The endpoint itself lives in `FakeApiGetPost`. See [Getting Started](/getting-started) for the whole example.

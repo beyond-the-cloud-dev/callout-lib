@@ -1,9 +1,8 @@
 public with sharing class FakeApiUpdateTodo implements Callout.Endpoint, Callout.Parameterized {
-    public void config(Callout.EndpointConfig config) {
-        config
+    public Callout.EndpointConfig config() {
+        return Callout.PutOn('/todos/{todoId}')
             .description('Fake API Update Todo')
             .timeout(20000)
-            .putOn('/todos/{todoId}')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiUpdateTodo.Response.class)
             .requestType(FakeApiUpdateTodo.Request.class);
@@ -13,9 +12,9 @@ public with sharing class FakeApiUpdateTodo implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public void params(Callout.Params params, Object input) {
+    public Callout.Params params(Object input) {
         Request request = (Request) input;
-        params.path('todoId', request.todoId).body(JSON.serialize(request, true)); // skip nulls, so only the fields that changed are sent
+        return Callout.Params().path('todoId', request.todoId).body(JSON.serialize(request, true)); // skip nulls, so only the fields that changed are sent
     }
 
     public class Request {

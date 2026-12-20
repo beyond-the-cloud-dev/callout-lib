@@ -12,11 +12,11 @@ public static Callout.Response send(Endpoint endpoint, Object input);
 | `endpoint` | The [endpoint](/guide/endpoint) to send.                                                                                                    |
 | `input`    | Passed to `params()` when the endpoint implements `Callout.Parameterized`; otherwise sent as the body. See [Request Params](/guide/params). |
 
-Call it from a [facade method](/guide/api#facade-methods), and read and cast the body there. A facade that extends `Callout` calls it as `send()`:
+Call it from a [facade method](/guide/api#facade-methods), and read and cast the body there:
 
 ```apex
-public FakeApiGetPost.Response getPost(Integer postId) {
-    return (FakeApiGetPost.Response) send(new FakeApiGetPost(), postId).body();
+public static FakeApiGetPost.Response getPost(Integer postId) {
+    return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
 }
 ```
 
@@ -25,7 +25,7 @@ public FakeApiGetPost.Response getPost(Integer postId) {
 | Part               | Source                                                                                                                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Endpoint           | `callout:` + the Named Credential of the [facade](/guide/api) + the path with placeholders filled + the query string                                                                                                                   |
-| Method             | `getOn()`, `postOn()`, `putOn()`, `patchOn()` or `deleteOn()` of the [endpoint config](/guide/endpoint-config)                                                                                                                         |
+| Method             | `Callout.GetOn()`, `PostOn()`, `PutOn()`, `PatchOn()` or `DeleteOn()`, which starts the [endpoint config](/guide/endpoint-config)                                                                                                      |
 | Body               | The body param: from `body()`, a `String` as it is and anything else as JSON; from `bodyAsForm()`, form-urlencoded fields; from `bodyAsBlob()`, binary; from `bodyDocument()`, XML. No body when none is set.                          |
 | Headers            | The headers of the [API config](/guide/api#timeout-and-headers), then those of the endpoint config, then those of the [request params](/guide/params#headers). A later header replaces an earlier one with the same name, in any case. |
 | Timeout            | The timeout of the endpoint config, or else of the API config, when set                                                                                                                                                                |
@@ -81,7 +81,7 @@ Catch `Callout.ErrorResponseException` to handle a status code of `400` or above
 
 ```apex
 try {
-    FakeApiGetPost.Response post = FakeApiCallout.call().getPost(postId);
+    FakeApiGetPost.Response post = FakeApiCallout.getPost(postId);
 } catch (Callout.ErrorResponseException e) {
     FakeApiCallout.Error error = (FakeApiCallout.Error) e.error();
     System.debug(e.statusCode() + ': ' + error.message);
@@ -98,9 +98,9 @@ try {
 A facade method can turn an expected status code into a return value:
 
 ```apex
-public FakeApiGetPost.Response findPost(Integer postId) {
+public static FakeApiGetPost.Response findPost(Integer postId) {
     try {
-        return (FakeApiGetPost.Response) send(new FakeApiGetPost(), postId).body();
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
     } catch (Callout.ErrorResponseException e) {
         if (e.statusCode() == 404) {
             return null;
@@ -121,8 +121,8 @@ Exceptions are not handled yet. A `CalloutException` from `Http.send()`, such as
 `muteExceptions()` makes `Callout.send()` return an empty response instead of throwing: `body()`, `bodyAsMap()`, `bodyAsBlob()` and `httpResponse()` all return `null`. Call it in the [endpoint config](/guide/endpoint-config#mute-exceptions) for one endpoint, or in the [API config](/guide/api#mute-exceptions) for every endpoint of the system:
 
 ```apex
-public void config(Callout.EndpointConfig config) {
-    config.postOn('/events').muteExceptions();
+public Callout.EndpointConfig config() {
+    return Callout.PostOn('/events').muteExceptions();
 }
 ```
 

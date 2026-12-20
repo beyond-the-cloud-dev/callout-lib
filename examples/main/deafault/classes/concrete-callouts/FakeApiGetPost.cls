@@ -1,9 +1,8 @@
 public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
-    public void config(Callout.EndpointConfig config) {
-        config
+    public Callout.EndpointConfig config() {
+        return Callout.GetOn('/posts/{postId}')
             .description('Fake API Get Post')
             .timeout(20000)
-            .getOn('/posts/{postId}')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiGetPost.Response.class);
     }
@@ -12,16 +11,16 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
         return new FakeApiCallout();
     }
 
-    public void params(Callout.Params params, Object postId) {
-        params.path('postId', postId);
+    public Callout.Params params(Object postId) {
+        return Callout.Params().path('postId', postId);
     }
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.OrgMock.name('Found').statusCodeOk().body('{"id":1,"title":"Mocked post","author":"Callout Lib","created_at":"2026-12-13T10:00:00Z"}').asDefault(),
-            Callout.OrgMock.name('Not found').statusCodeNotFound().body('{"error":"Not Found","message":"Post not found."}'),
-            Callout.OrgMock.name('Server error').statusCodeInternalServerError().body('{"error":"Server Error"}'),
-            Callout.OrgMock.name('Timeout').throwsException(new CalloutException('Read timed out'))
+            Callout.OrgMock().name('Found').statusCodeOk().body('{"id":1,"title":"Mocked post","author":"Callout Lib","created_at":"2026-12-13T10:00:00Z"}').asDefault(),
+            Callout.OrgMock().name('Not found').statusCodeNotFound().body('{"error":"Not Found","message":"Post not found."}'),
+            Callout.OrgMock().name('Server error').statusCodeInternalServerError().body('{"error":"Server Error"}'),
+            Callout.OrgMock().name('Timeout').throwsException(new CalloutException('Read timed out'))
         };
     }
 

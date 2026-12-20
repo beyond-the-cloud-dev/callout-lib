@@ -1,11 +1,10 @@
 # Endpoint Config
 
-The endpoint config describes the request of one endpoint. Callout Lib passes it to `config()` of the [endpoint](/guide/endpoint), and the method fills it in:
+The endpoint config describes the request of one endpoint. `config()` of the [endpoint](/guide/endpoint) returns it:
 
 ```apex
-public void config(Callout.EndpointConfig config) {
-    config
-        .postOn('/posts')
+public Callout.EndpointConfig config() {
+    return Callout.PostOn('/posts')
         .description('Creates a post.')
         .timeout(20000)
         .header('Content-Type', 'application/json')
@@ -14,21 +13,21 @@ public void config(Callout.EndpointConfig config) {
 }
 ```
 
-The methods can be chained in any order. The examples below show only the body of `config()`, where `config` is its parameter.
+The [method and path](#method-and-path) come first, and the other methods can follow in any order. The examples below show only what `config()` returns.
 
 What every endpoint of the facade shares, such as the Named Credential, goes in the [API config](/guide/api#api-config).
 
 ## Method and Path
 
-| Method                  | HTTP method |
-| ----------------------- | ----------- |
-| `getOn(String path)`    | `GET`       |
-| `postOn(String path)`   | `POST`      |
-| `putOn(String path)`    | `PUT`       |
-| `patchOn(String path)`  | `PATCH`     |
-| `deleteOn(String path)` | `DELETE`    |
+| Method                          | HTTP method |
+| ------------------------------- | ----------- |
+| `Callout.GetOn(String path)`    | `GET`       |
+| `Callout.PostOn(String path)`   | `POST`      |
+| `Callout.PutOn(String path)`    | `PUT`       |
+| `Callout.PatchOn(String path)`  | `PATCH`     |
+| `Callout.DeleteOn(String path)` | `DELETE`    |
 
-Every endpoint config needs one of them: without it, `Callout.send()` throws an `IllegalArgumentException`. When more than one is called, the last one wins.
+Every endpoint config starts with one of them.
 
 `HEAD` and `TRACE` are not available.
 
@@ -36,21 +35,20 @@ The path is relative to the URL of the Named Credential and starts with `/`; Cal
 
 ```apex
 // FakeApiGetPost
-config.getOn('/posts/{postId}');
+Callout.GetOn('/posts/{postId}');
 
 // FakeApiUpdateUser
-config.putOn('/users/{userId}');
+Callout.PutOn('/users/{userId}');
 ```
 
 A placeholder without a value throws an `IllegalArgumentException` before anything is sent. See [Request Params](/guide/params#path).
 
-A fixed query string can stay in the path, such as `getOn('/posts?status=published')`. The parameters of [`query()`](/guide/params#query) are appended to it with `&`.
+A fixed query string can stay in the path, such as `Callout.GetOn('/posts?status=published')`. The parameters of [`query()`](/guide/params#query) are appended to it with `&`.
 
 ## Headers
 
 ```apex
-config
-    .getOn('/posts')
+Callout.GetOn('/posts')
     .header('Content-Type', 'application/json')
     .header('Accept', 'application/json');
 ```
@@ -64,7 +62,7 @@ Without these headers, Salesforce sends `Accept: text/html, image/gif, image/jpe
 ## Timeout
 
 ```apex
-config.getOn('/posts').timeout(20000);
+Callout.GetOn('/posts').timeout(20000);
 ```
 
 The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Salesforce accepts 1 to 120,000 milliseconds. Without it, the [timeout of the API config](/guide/api#timeout-and-headers) applies, and without that, the Salesforce default of 10 seconds.
@@ -72,7 +70,7 @@ The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Sale
 ## Compression
 
 ```apex
-config.postOn('/documents').compressed();
+Callout.PostOn('/documents').compressed();
 ```
 
 `compressed()` sends the request body in gzip format, through `HttpRequest.setCompressed(true)`. Without it, the body is not compressed. Use it only when the system accepts gzip request bodies.
@@ -82,7 +80,7 @@ Compressed responses need no option: Salesforce recognizes the format and uncomp
 ## Client Certificate
 
 ```apex
-config.postOn('/users').clientCertificateName('SAP_Client');
+Callout.PostOn('/users').clientCertificateName('SAP_Client');
 ```
 
 When the system requires a client certificate for authentication, pass the unique name of a certificate from **Certificate and Key Management** in Setup. Callout Lib passes it to `HttpRequest.setClientCertificateName()`.
@@ -92,8 +90,7 @@ A Named Credential can hold a client certificate too, for every endpoint of the 
 ## Response Types
 
 ```apex
-config
-    .postOn('/posts')
+Callout.PostOn('/posts')
     .successResponseType(FakeApiCreatePost.Response.class)
     .errorResponseType(FakeApiCreatePost.Error.class)
     .responseTypeForCode(409, FakeApiCreatePost.Conflict.class);
@@ -116,7 +113,7 @@ A success status code with a type of its own, such as `202 Accepted` with a job 
 ## Logging
 
 ```apex
-config.postOn('/oauth/token').logNothing();
+Callout.PostOn('/oauth/token').logNothing();
 ```
 
 | Method         | Logged                                                                 |
@@ -130,7 +127,7 @@ The setting replaces the [one of the API config](/guide/api#logging). Without ei
 ## Mute Exceptions
 
 ```apex
-config.postOn('/events').muteExceptions();
+Callout.PostOn('/events').muteExceptions();
 ```
 
 `Callout.send()` returns an empty response instead of throwing `Callout.ErrorResponseException` or a `CalloutException`: all its methods return `null`. See [Mute Exceptions](/guide/send#mute-exceptions).
@@ -138,8 +135,7 @@ config.postOn('/events').muteExceptions();
 ## Description and Request Type
 
 ```apex
-config
-    .postOn('/posts')
+Callout.PostOn('/posts')
     .description('Creates a post.')
     .requestType(FakeApiCreatePost.Request.class);
 ```
@@ -150,11 +146,11 @@ Both describe the endpoint and are stored with the endpoint config. `Callout.sen
 
 | Method                                                      | Used when sending                                                               |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `getOn(String path)`                                        | Yes: `GET` and the path                                                         |
-| `postOn(String path)`                                       | Yes: `POST` and the path                                                        |
-| `putOn(String path)`                                        | Yes: `PUT` and the path                                                         |
-| `patchOn(String path)`                                      | Yes: `PATCH` and the path                                                       |
-| `deleteOn(String path)`                                     | Yes: `DELETE` and the path                                                      |
+| `Callout.GetOn(String path)`                                | Yes: `GET` and the path                                                         |
+| `Callout.PostOn(String path)`                               | Yes: `POST` and the path                                                        |
+| `Callout.PutOn(String path)`                                | Yes: `PUT` and the path                                                         |
+| `Callout.PatchOn(String path)`                              | Yes: `PATCH` and the path                                                       |
+| `Callout.DeleteOn(String path)`                             | Yes: `DELETE` and the path                                                      |
 | `header(String name, String value)`                         | Yes: set on the request                                                         |
 | `timeout(Integer timeout)`                                  | Yes: set on the request, in milliseconds                                        |
 | `compressed()`                                              | Yes: the request body is sent in gzip format                                    |

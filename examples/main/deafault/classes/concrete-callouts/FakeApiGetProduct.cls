@@ -1,9 +1,8 @@
 public with sharing class FakeApiGetProduct implements Callout.Endpoint, Callout.Parameterized {
-    public void config(Callout.EndpointConfig config) {
-        config
+    public Callout.EndpointConfig config() {
+        return Callout.GetOn('/products/{productId}')
             .description('Fake API Get Product')
             .timeout(20000)
-            .getOn('/products/{productId}')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiGetProduct.Response.class);
     }
@@ -12,8 +11,8 @@ public with sharing class FakeApiGetProduct implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public void params(Callout.Params params, Object productId) {
-        params.path('productId', productId);
+    public Callout.Params params(Object productId) {
+        return Callout.Params().path('productId', productId);
     }
 
     public class Response {

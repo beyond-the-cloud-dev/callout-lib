@@ -18,34 +18,79 @@
     'PMD.ApexDoc,PMD.ExcessiveClassLength,PMD.CognitiveComplexity,PMD.PropertyNamingConventions,PMD.FieldDeclarationsShouldBeAtStart,PMD.LocalVariableNamingConventions,PMD.AvoidBooleanMethodParameters,PMD.EmptyStatementBlock'
 )
 public abstract without sharing class Callout implements Callable {
-    public static OrgMock OrgMock {
-        get {
-            return new OrgMockResponse();
-        }
+    private interface Callable {
+        // Api Config
+        ApiConfig NamedCredential(String name);
+        // Endpoint Config
+        EndpointConfig GetOn(String path);
+        EndpointConfig PostOn(String path);
+        EndpointConfig PutOn(String path);
+        EndpointConfig PatchOn(String path);
+        EndpointConfig DeleteOn(String path);
+        // Parameterized Callouts
+        Params Params();
+        // Execute Callouts
+        Response send(Callout.Endpoint endpoint);
+        Response send(Callout.Endpoint endpoint, Object input);
+        // unit tests
+        HttpMock.HttpStubbing mock(System.Type endpointType);
+    }
+
+    public static ApiConfig NamedCredential(String name) {
+        return new CalloutApiConfig().namedCredential(name);
+    }
+
+    public static EndpointConfig GetOn(String path) {
+        return new CalloutEndpointConfig().getOn(path);
+    }
+
+    public static EndpointConfig PostOn(String path) {
+        return new CalloutEndpointConfig().postOn(path);
+    }
+
+    public static EndpointConfig PutOn(String path) {
+        return new CalloutEndpointConfig().putOn(path);
+    }
+
+    public static EndpointConfig PatchOn(String path) {
+        return new CalloutEndpointConfig().patchOn(path);
+    }
+
+    public static EndpointConfig DeleteOn(String path) {
+        return new CalloutEndpointConfig().deleteOn(path);
+    }
+
+    public static Params Params() {
+        return new RequestParams();
+    }
+
+    public static OrgMock OrgMock() {
+        return new OrgMockResponse();
+    }
+
+    public static Response send(Callout.Endpoint endpoint) {
+        return send(endpoint, null);
+    }
+
+    public static Response send(Callout.Endpoint endpoint, Object input) {
+        return new Dispatcher().dispatch(endpoint, input);
     }
 
     public interface Api {
-        void call();
-        void config(ApiConfig config);
+        ApiConfig config();
     }
 
     public interface Endpoint {
         Api api();
-        void config(EndpointConfig config);
+        EndpointConfig config();
     }
 
     public interface Parameterized {
-        void params(Params params, Object input);
+        Params params(Object input);
     }
 
     public interface OrgMockable {
         List<OrgMock> orgMocks();
-    }
-
-    private interface Callable {
-        Response send(Callout.Endpoint endpoint);
-        Response send(Callout.Endpoint endpoint, Object input);
-        HttpMock.HttpStubbing mock(System.Type endpointType); // unit tests
     }
 
     public interface ApiConfig {
@@ -61,11 +106,6 @@ public abstract without sharing class Callout implements Callable {
     }
 
     public interface EndpointConfig {
-        EndpointConfig getOn(String path);
-        EndpointConfig postOn(String path);
-        EndpointConfig putOn(String path);
-        EndpointConfig patchOn(String path);
-        EndpointConfig deleteOn(String path);
         EndpointConfig description(String description);
         EndpointConfig timeout(Integer timeout);
         EndpointConfig header(String name, String value);
@@ -122,19 +162,10 @@ public abstract without sharing class Callout implements Callable {
         OrgMock asDefault();
     }
 
-    public static Response send(Callout.Endpoint endpoint) {
-        return send(endpoint, null);
-    }
-
-    public static Response send(Callout.Endpoint endpoint, Object input) {
-        return new Dispatcher().dispatch(endpoint, input);
-    }
-
     @TestVisible
     private static HttpMock.HttpStubbing mock(System.Type endpointType) {
-        RequestBuilder builder = new RequestBuilder();
-        ((Endpoint) endpointType.newInstance()).config(new CalloutEndpointConfig(builder));
-        HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(builder.method.name, builder.endpoint.path.substringBefore('{'));
+        CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) ((Endpoint) endpointType.newInstance()).config();
+        HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(endpointConfig.builder.method.name, endpointConfig.builder.endpoint.path.substringBefore('{'));
         stubbing.mock();
         return stubbing;
     }
@@ -158,21 +189,20 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class Dispatcher {
-        private RequestBuilder builder = new RequestBuilder();
-        private HttpRequest request;
+        private HttpRequest request = new HttpRequest();
         private LogScope logScope;
         private Boolean areExceptionsMuted;
 
         public Response dispatch(Callout.Endpoint endpoint, Object input) {
-            CalloutApiConfig apiConfig = new CalloutApiConfig(this.builder);
-            CalloutEndpointConfig endpointConfig = new CalloutEndpointConfig(this.builder);
+            CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
+            CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
+            RequestParams params = (RequestParams) params(endpoint, input);
 
-            endpoint.api().config(apiConfig);
-            endpoint.config(endpointConfig);
-            params(endpoint, input);
-
-            this.request = new HttpRequest();
-            this.builder.applyTo(this.request);
+            new RequestBuilder()
+                .mergeWith(apiConfig?.builder)
+                .mergeWith(endpointConfig?.builder)
+                .mergeWith(params?.builder)
+                .applyTo(this.request);
 
             this.logScope = endpointConfig.logScope ?? apiConfig.logScope ?? Callout.LogScope.ERRORS;
             this.areExceptionsMuted = endpointConfig.areExceptionsMuted || apiConfig.areExceptionsMuted;
@@ -195,14 +225,12 @@ public abstract without sharing class Callout implements Callable {
             throw error;
         }
 
-        private void params(Callout.Endpoint endpoint, Object input) {
-            RequestParams params = new RequestParams(this.builder);
-
+        private Params params(Callout.Endpoint endpoint, Object input) {
             if (endpoint instanceof Parameterized) {
-                ((Parameterized) endpoint).params(params, input);
-            } else {
-                params.body(input);
+                return ((Parameterized) endpoint).params(input);
             }
+
+            return Callout.Params().body(input);
         }
 
         private OrgMockResponse activeOrgMock(Callout.Endpoint endpoint) {
@@ -351,15 +379,11 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class CalloutApiConfig implements ApiConfig {
-        private RequestBuilder builder;
+        private RequestBuilder builder = new RequestBuilder();
         private String description;
         private System.Type errorResponseType;
         private LogScope logScope;
         private Boolean areExceptionsMuted = false;
-
-        public CalloutApiConfig(RequestBuilder builder) {
-            this.builder = builder;
-        }
 
         public ApiConfig namedCredential(String name) {
             this.builder.endpoint.namedCredential(name);
@@ -410,7 +434,7 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class CalloutEndpointConfig implements EndpointConfig {
-        private RequestBuilder builder;
+        private RequestBuilder builder = new RequestBuilder();
         private String description;
         private System.Type successResponseType;
         private System.Type errorResponseType;
@@ -418,10 +442,6 @@ public abstract without sharing class Callout implements Callable {
         private System.Type requestType;
         private LogScope logScope;
         private Boolean areExceptionsMuted = false;
-
-        public CalloutEndpointConfig(RequestBuilder builder) {
-            this.builder = builder;
-        }
 
         public EndpointConfig description(String description) {
             this.description = description;
@@ -518,11 +538,7 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class RequestParams implements Params {
-        private RequestBuilder builder;
-
-        public RequestParams(RequestBuilder builder) {
-            this.builder = builder;
-        }
+        private RequestBuilder builder = new RequestBuilder();
 
         public Params path(String name, Object value) {
             this.builder.endpoint.pathParam(name, value);
@@ -584,10 +600,20 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private interface RequestPart {
+        void mergeWith(RequestPart part);
         void applyTo(HttpRequest request);
     }
 
-    private class RequestBuilder implements RequestPart {
+    private class RequestBuilder {
+        private List<System.Type> partTypes = new List<System.Type>{
+            RequestEndpoint.class,
+            RequestMethod.class,
+            RequestHeaders.class,
+            RequestBody.class,
+            RequestTimeout.class,
+            RequestCompression.class,
+            RequestClientCertificate.class
+        };
         private List<RequestPart> parts = new RequestPart[7];
 
         public RequestBuilder() {
@@ -602,46 +628,60 @@ public abstract without sharing class Callout implements Callable {
 
         public RequestMethod method {
             get {
-                return (RequestMethod) this.getPart(1, RequestMethod.class);
+                return (RequestMethod) this.getPart(1);
             }
         }
 
         public RequestHeaders headers {
             get {
-                return (RequestHeaders) this.getPart(2, RequestHeaders.class);
+                return (RequestHeaders) this.getPart(2);
             }
         }
 
         public RequestBody body {
             get {
-                return (RequestBody) this.getPart(3, RequestBody.class);
+                return (RequestBody) this.getPart(3);
             }
         }
 
         public RequestTimeout timeout {
             get {
-                return (RequestTimeout) this.getPart(4, RequestTimeout.class);
+                return (RequestTimeout) this.getPart(4);
             }
         }
 
         public RequestCompression compression {
             get {
-                return (RequestCompression) this.getPart(5, RequestCompression.class);
+                return (RequestCompression) this.getPart(5);
             }
         }
 
         public RequestClientCertificate clientCertificate {
             get {
-                return (RequestClientCertificate) this.getPart(6, RequestClientCertificate.class);
+                return (RequestClientCertificate) this.getPart(6);
             }
         }
 
-        private RequestPart getPart(Integer position, System.Type partType) {
+        private RequestPart getPart(Integer position) {
             if (this.parts[position] == null) {
-                this.parts.set(position, (RequestPart) partType.newInstance());
+                this.parts.set(position, (RequestPart) this.partTypes[position].newInstance());
             }
 
             return this.parts[position];
+        }
+
+        public RequestBuilder mergeWith(RequestBuilder other) {
+            if (other == null) {
+                return this;
+            }
+
+            for (Integer position = 0; position < other.parts.size(); position++) {
+                if (other.parts[position] != null) {
+                    this.getPart(position).mergeWith(other.parts[position]);
+                }
+            }
+
+            return this;
         }
 
         public void applyTo(HttpRequest request) {
@@ -675,6 +715,14 @@ public abstract without sharing class Callout implements Callable {
             if (value != null) {
                 this.queryParams.put(name, this.urlEncode(name) + '=' + this.urlEncode(value));
             }
+        }
+
+        public void mergeWith(RequestPart part) {
+            RequestEndpoint other = (RequestEndpoint) part;
+            this.namedCredential = other.namedCredential ?? this.namedCredential;
+            this.path = other.path ?? this.path;
+            this.pathParams.putAll(other.pathParams);
+            this.queryParams.putAll(other.queryParams);
         }
 
         public void applyTo(HttpRequest request) {
@@ -745,6 +793,10 @@ public abstract without sharing class Callout implements Callable {
             this.name = name;
         }
 
+        public void mergeWith(RequestPart part) {
+            this.name = ((RequestMethod) part).name ?? this.name;
+        }
+
         public void applyTo(HttpRequest request) {
             request.setMethod(this.name);
         }
@@ -767,6 +819,14 @@ public abstract without sharing class Callout implements Callable {
             this.headers.put(name, value);
         }
 
+        public void mergeWith(RequestPart part) {
+            RequestHeaders other = (RequestHeaders) part;
+
+            for (String name : other.headers.keySet()) {
+                this.set(name, other.headers.get(name));
+            }
+        }
+
         public void applyTo(HttpRequest request) {
             for (String name : this.headers.keySet()) {
                 request.setHeader(name, this.headers.get(name));
@@ -779,6 +839,10 @@ public abstract without sharing class Callout implements Callable {
 
         public void set(Object body) {
             this.body = body;
+        }
+
+        public void mergeWith(RequestPart part) {
+            this.body = ((RequestBody) part).body ?? this.body;
         }
 
         public void applyTo(HttpRequest request) {
@@ -799,6 +863,10 @@ public abstract without sharing class Callout implements Callable {
             this.timeout = timeout ?? this.timeout;
         }
 
+        public void mergeWith(RequestPart part) {
+            this.timeout = ((RequestTimeout) part).timeout ?? this.timeout;
+        }
+
         public void applyTo(HttpRequest request) {
             if (this.timeout != null) {
                 request.setTimeout(this.timeout);
@@ -813,6 +881,10 @@ public abstract without sharing class Callout implements Callable {
             this.isCompressed = isCompressed;
         }
 
+        public void mergeWith(RequestPart part) {
+            this.isCompressed = ((RequestCompression) part).isCompressed;
+        }
+
         public void applyTo(HttpRequest request) {
             request.setCompressed(this.isCompressed);
         }
@@ -823,6 +895,10 @@ public abstract without sharing class Callout implements Callable {
 
         public void set(String name) {
             this.name = name;
+        }
+
+        public void mergeWith(RequestPart part) {
+            this.name = ((RequestClientCertificate) part).name ?? this.name;
         }
 
         public void applyTo(HttpRequest request) {

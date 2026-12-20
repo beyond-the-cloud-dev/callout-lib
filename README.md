@@ -28,7 +28,7 @@ Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/)
 
 ```apex
 // GET callout:FakeApi/posts/1
-FakeApiGetPost.Response post = FakeApiCallout.call().getPost(1);
+FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
 ```
 
 ```apex
@@ -36,27 +36,23 @@ FakeApiGetPost.Response post = FakeApiCallout.call().getPost(1);
 FakeApiCreatePost.Request request = new FakeApiCreatePost.Request();
 request.title = 'Callout Lib';
 
-FakeApiCreatePost.Response response = FakeApiCallout.call().createPost(request);
+FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
 ```
 
 ## Facade
 
 ```apex
-public with sharing class FakeApiCallout extends Callout implements Callout.Api {
-    public static FakeApiCallout call() {
-        return new FakeApiCallout();
+public with sharing class FakeApiCallout implements Callout.Api {
+    public Callout.ApiConfig config() {
+        return Callout.NamedCredential('FakeApi');
     }
 
-    public void config(Callout.ApiConfig config) {
-        config.namedCredential('FakeApi');
+    public static FakeApiGetPost.Response getPost(Integer postId) {
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
     }
 
-    public FakeApiGetPost.Response getPost(Integer postId) {
-        return (FakeApiGetPost.Response) send(new FakeApiGetPost(), postId).body();
-    }
-
-    public FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
-        return (FakeApiCreatePost.Response) send(new FakeApiCreatePost(), request).body();
+    public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
+        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request).body();
     }
 }
 ```
@@ -65,9 +61,8 @@ public with sharing class FakeApiCallout extends Callout implements Callout.Api 
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
-    public void config(Callout.EndpointConfig config) {
-        config
-            .getOn('/posts/{postId}')
+    public Callout.EndpointConfig config() {
+        return Callout.GetOn('/posts/{postId}')
             .timeout(20000)
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiGetPost.Response.class);
@@ -77,8 +72,8 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
         return new FakeApiCallout();
     }
 
-    public void params(Callout.Params params, Object postId) {
-        params.path('postId', postId);
+    public Callout.Params params(Object postId) {
+        return Callout.Params().path('postId', postId);
     }
 
     public class Response {
@@ -100,8 +95,8 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.OrgMock.name('Found').statusCodeOk().body('{"id":1,"title":"Mocked post"}').asDefault(),
-            Callout.OrgMock.name('Not found').statusCodeNotFound().body('{"error":"Not Found"}')
+            Callout.OrgMock().name('Found').statusCodeOk().body('{"id":1,"title":"Mocked post"}').asDefault(),
+            Callout.OrgMock().name('Not found').statusCodeNotFound().body('{"error":"Not Found"}')
         };
     }
 }

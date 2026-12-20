@@ -1,9 +1,8 @@
 public with sharing class FakeApiLogin implements Callout.Endpoint {
-    public void config(Callout.EndpointConfig config) {
-        config
+    public Callout.EndpointConfig config() {
+        return Callout.PostOn('/auth/login')
             .description('Fake API Login')
             .timeout(20000)
-            .postOn('/auth/login')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiLogin.Response.class)
             .requestType(FakeApiLogin.Request.class);

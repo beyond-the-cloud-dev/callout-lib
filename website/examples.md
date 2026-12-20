@@ -8,11 +8,10 @@ The endpoint takes no input, so it implements only `Callout.Endpoint`:
 
 ```apex
 public with sharing class FakeApiGetPosts implements Callout.Endpoint {
-    public void config(Callout.EndpointConfig config) {
-        config
+    public Callout.EndpointConfig config() {
+        return Callout.GetOn('/posts')
             .description('Fake API Get Posts')
             .timeout(20000)
-            .getOn('/posts')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiGetPosts.Response.class);
     }
@@ -35,13 +34,13 @@ public with sharing class FakeApiGetPosts implements Callout.Endpoint {
 
 ```apex
 // FakeApiCallout
-public FakeApiGetPosts.Response getPosts() {
-    return (FakeApiGetPosts.Response) send(new FakeApiGetPosts()).body();
+public static FakeApiGetPosts.Response getPosts() {
+    return (FakeApiGetPosts.Response) Callout.send(new FakeApiGetPosts()).body();
 }
 ```
 
 ```apex
-for (FakeApiGetPosts.Post post : FakeApiCallout.call().getPosts().data) {
+for (FakeApiGetPosts.Post post : FakeApiCallout.getPosts().data) {
     System.debug(post.title);
 }
 ```
@@ -49,20 +48,19 @@ for (FakeApiGetPosts.Post post : FakeApiCallout.call().getPosts().data) {
 ## GET with a Path Parameter
 
 ```apex
-public void config(Callout.EndpointConfig config) {
-    config
-        .getOn('/posts/{postId}')
+public Callout.EndpointConfig config() {
+    return Callout.GetOn('/posts/{postId}')
         .header('Content-Type', 'application/json')
         .successResponseType(FakeApiGetPost.Response.class);
 }
 
-public void params(Callout.Params params, Object postId) {
-    params.path('postId', postId);
+public Callout.Params params(Object postId) {
+    return Callout.Params().path('postId', postId);
 }
 ```
 
 ```apex
-FakeApiGetPost.Response post = FakeApiCallout.call().getPost(1); // GET callout:FakeApi/posts/1
+FakeApiGetPost.Response post = FakeApiCallout.getPost(1); // GET callout:FakeApi/posts/1
 ```
 
 ## GET with Query Parameters
@@ -71,9 +69,8 @@ The `Request` class collects the filters, and `params()` maps them to query para
 
 ```apex
 public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callout.Parameterized {
-    public void config(Callout.EndpointConfig config) {
-        config
-            .getOn('/posts')
+    public Callout.EndpointConfig config() {
+        return Callout.GetOn('/posts')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiSearchPosts.Response.class);
     }
@@ -82,9 +79,9 @@ public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callou
         return new FakeApiCallout();
     }
 
-    public void params(Callout.Params params, Object input) {
+    public Callout.Params params(Object input) {
         Request request = (Request) input;
-        params
+        return Callout.Params()
             .query('search', request.keyword) // search and limit are reserved words in Apex
             .query('author', request.author)
             .query('page', request.page)
@@ -112,15 +109,15 @@ FakeApiSearchPosts.Request request = new FakeApiSearchPosts.Request();
 request.keyword = 'apex';
 request.pageSize = 5;
 
-FakeApiSearchPosts.Response response = FakeApiCallout.call().searchPosts(request);
+FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
 // GET callout:FakeApi/posts?search=apex&limit=5
 ```
 
 A single value works too. `FakeApiGetComments` takes the post Id as its input:
 
 ```apex
-public void params(Callout.Params params, Object postId) {
-    params.query('post_id', postId);
+public Callout.Params params(Object postId) {
+    return Callout.Params().query('post_id', postId);
 }
 ```
 
@@ -130,9 +127,8 @@ The `Request` class is the body. The endpoint does not implement `Callout.Parame
 
 ```apex
 public with sharing class FakeApiCreatePost implements Callout.Endpoint {
-    public void config(Callout.EndpointConfig config) {
-        config
-            .postOn('/posts')
+    public Callout.EndpointConfig config() {
+        return Callout.PostOn('/posts')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiCreatePost.Response.class)
             .requestType(FakeApiCreatePost.Request.class);
@@ -165,7 +161,7 @@ request.title = 'Callout Lib';
 request.body = 'One facade per system.';
 request.author = 'Beyond The Cloud';
 
-FakeApiCreatePost.Response response = FakeApiCallout.call().createPost(request);
+FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
 ```
 
 ## PUT with a Path Parameter and a Body
@@ -174,9 +170,8 @@ One `Request` carries the Id for the path and the fields for the body. `transien
 
 ```apex
 public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout.Parameterized {
-    public void config(Callout.EndpointConfig config) {
-        config
-            .putOn('/users/{userId}')
+    public Callout.EndpointConfig config() {
+        return Callout.PutOn('/users/{userId}')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiUpdateUser.Response.class)
             .requestType(FakeApiUpdateUser.Request.class);
@@ -186,9 +181,9 @@ public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public void params(Callout.Params params, Object input) {
+    public Callout.Params params(Object input) {
         Request request = (Request) input;
-        params
+        return Callout.Params()
             .path('userId', request.userId)
             .body(JSON.serialize(request, true));
     }
@@ -209,7 +204,7 @@ FakeApiUpdateUser.Request request = new FakeApiUpdateUser.Request();
 request.userId = 3;
 request.role = 'admin';
 
-FakeApiCallout.call().updateUser(request);
+FakeApiCallout.updateUser(request);
 // PUT callout:FakeApi/users/3
 // {"role":"admin"}
 ```
@@ -218,9 +213,8 @@ FakeApiCallout.call().updateUser(request);
 
 ```apex
 public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
-    public void config(Callout.EndpointConfig config) {
-        config
-            .deleteOn('/posts/{postId}')
+    public Callout.EndpointConfig config() {
+        return Callout.DeleteOn('/posts/{postId}')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiDeletePost.Response.class);
     }
@@ -229,14 +223,14 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public void params(Callout.Params params, Object postId) {
-        params.path('postId', postId);
+    public Callout.Params params(Object postId) {
+        return Callout.Params().path('postId', postId);
     }
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.OrgMock.name('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
-            Callout.OrgMock.name('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
+            Callout.OrgMock().name('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
+            Callout.OrgMock().name('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
         };
     }
 
@@ -248,7 +242,7 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
 }
 ```
 
-In a scratch org, `FakeApiCallout.call().deletePost(1)` returns the `Deleted` org mock. See [Org Mocks](/guide/org-mocks).
+In a scratch org, `FakeApiCallout.deletePost(1)` returns the `Deleted` org mock. See [Org Mocks](/guide/org-mocks).
 
 ## All Endpoints
 

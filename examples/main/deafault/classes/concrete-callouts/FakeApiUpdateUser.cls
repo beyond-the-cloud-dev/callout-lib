@@ -1,9 +1,8 @@
 public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout.Parameterized {
-    public void config(Callout.EndpointConfig config) {
-        config
+    public Callout.EndpointConfig config() {
+        return Callout.PutOn('/users/{userId}')
             .description('Fake API Update User')
             .timeout(20000)
-            .putOn('/users/{userId}')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiUpdateUser.Response.class)
             .requestType(FakeApiUpdateUser.Request.class);
@@ -13,9 +12,9 @@ public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public void params(Callout.Params params, Object input) {
+    public Callout.Params params(Object input) {
         Request request = (Request) input;
-        params.path('userId', request.userId).body(JSON.serialize(request, true));
+        return Callout.Params().path('userId', request.userId).body(JSON.serialize(request, true));
     }
 
     public class Request {

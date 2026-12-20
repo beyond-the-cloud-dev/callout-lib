@@ -10,7 +10,7 @@ The first version is under development. The API can still change before it is re
 
 **Features**
 
-- **Facades** — `Callout.Api`: one facade per external system. Its `config()` names the Named Credential the endpoints send through, and can set a timeout and headers for all of them. A facade that extends `Callout` works like a SOQL Lib selector: `FakeApiCallout.call().getPost(1)`. See [API](/guide/api).
+- **Facades** — `Callout.Api`: one facade per external system. Its `config()` names the Named Credential the endpoints send through, and can set a timeout and headers for all of them. Its static methods, one per endpoint, return typed responses: `FakeApiCallout.getPost(1)`. See [API](/guide/api).
 - **One class per endpoint** — `Callout.Endpoint`: each endpoint describes its request in `config()` and names its facade in `api()`. See [Endpoint](/guide/endpoint).
 - **Endpoint config** — `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, with path placeholders, headers, timeout, gzip compression, client certificate and response types per endpoint. See [Endpoint Config](/guide/endpoint-config).
 - **Request params** — `Callout.Parameterized` and `Callout.Params`: map the caller's input to path placeholders, query parameters, per-call headers and the body: JSON or text, form-urlencoded (`bodyAsForm()`), binary (`bodyAsBlob()`) or XML (`bodyDocument()`). Names and values are URL-encoded, a `Date` or `Datetime` is sent in ISO 8601 and a number in plain digits, a path placeholder without a value or with a blank, `.` or `..` value throws, and `null` query and header values are skipped. Header names are compared without regard to case. See [Request Params](/guide/params).
