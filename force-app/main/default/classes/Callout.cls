@@ -32,7 +32,7 @@ public abstract without sharing class Callout implements Callable {
         // Execute Callouts
         Response send(Callout.Endpoint endpoint);
         Response send(Callout.Endpoint endpoint, Object input);
-        // unit tests
+        // Unit Tests
         HttpMock.HttpStubbing mock(System.Type endpointType);
     }
 
@@ -76,6 +76,8 @@ public abstract without sharing class Callout implements Callable {
         return new Dispatcher().dispatch(endpoint, input);
     }
 
+    // main
+
     public interface Api {
         ApiConfig config();
     }
@@ -85,6 +87,8 @@ public abstract without sharing class Callout implements Callable {
         EndpointConfig config();
     }
 
+    // secondary
+
     public interface Parameterized {
         Params params(Object input);
     }
@@ -92,6 +96,8 @@ public abstract without sharing class Callout implements Callable {
     public interface OrgMockable {
         List<OrgMock> orgMocks();
     }
+
+    // additional
 
     public interface ApiConfig {
         ApiConfig namedCredential(String name);
@@ -167,6 +173,7 @@ public abstract without sharing class Callout implements Callable {
         CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) ((Endpoint) endpointType.newInstance()).config();
         HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(endpointConfig.builder.method.name, endpointConfig.builder.endpoint.path.substringBefore('{'));
         stubbing.mock();
+
         return stubbing;
     }
 
@@ -190,39 +197,26 @@ public abstract without sharing class Callout implements Callable {
 
     private class Dispatcher {
         private HttpRequest request = new HttpRequest();
-        private LogScope logScope;
-        private Boolean areExceptionsMuted;
+        private ErrorHandler errorHandler = new ErrorHandler();
 
         public Response dispatch(Callout.Endpoint endpoint, Object input) {
             CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
             CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
             RequestParams params = (RequestParams) params(endpoint, input);
 
-            new RequestBuilder()
-                .mergeWith(apiConfig?.builder)
-                .mergeWith(endpointConfig?.builder)
-                .mergeWith(params?.builder)
-                .applyTo(this.request);
+            new RequestBuilder().mergeWith(apiConfig?.builder).mergeWith(endpointConfig?.builder).mergeWith(params?.builder).applyTo(this.request);
 
-            this.logScope = endpointConfig.logScope ?? apiConfig.logScope ?? Callout.LogScope.ERRORS;
-            this.areExceptionsMuted = endpointConfig.areExceptionsMuted || apiConfig.areExceptionsMuted;
+            this.errorHandler.setLogScope(endpointConfig, apiConfig);
+            this.errorHandler.setAreExceptionsMuted(endpointConfig, apiConfig);
 
             try {
                 HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
                 return toResponse(response, responseType(apiConfig, endpointConfig, response.getStatusCode()));
             } catch (CalloutException e) {
-                return muteOrRethrow(e);
+                return this.errorHandler.muteOrRethrow(e);
             } catch (ErrorResponseException e) {
-                return muteOrRethrow(e);
+                return this.errorHandler.muteOrRethrow(e);
             }
-        }
-
-        private Response muteOrRethrow(Exception error) {
-            if (this.areExceptionsMuted) {
-                return new CalloutResponse();
-            }
-
-            throw error;
         }
 
         private Params params(Callout.Endpoint endpoint, Object input) {
@@ -254,21 +248,13 @@ public abstract without sharing class Callout implements Callable {
             try {
                 response = new Http().send(this.request);
             } catch (Exception e) {
-                log(new CalloutResult(endpoint).request(this.request).exception(e));
+                this.errorHandler.log(new CalloutResult(endpoint).request(this.request).exception(e));
                 throw e;
             }
 
-            log(new CalloutResult(endpoint).request(this.request).response(response));
+            this.errorHandler.log(new CalloutResult(endpoint).request(this.request).response(response));
 
             return response;
-        }
-
-        private void log(CalloutResult result) {
-            Boolean isFailure = result.exception() != null || isError(result.response().getStatusCode());
-
-            if (this.logScope == Callout.LogScope.ALL || (this.logScope == Callout.LogScope.ERRORS && isFailure)) {
-                loggerLoader.logger?.log(result);
-            }
         }
 
         private System.Type responseType(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, Integer statusCode) {
@@ -284,11 +270,40 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private Response toResponse(HttpResponse response, System.Type responseType) {
+            this.errorHandler.validate(response, responseType);
+
+            return new CalloutResponse(response, responseType);
+        }
+
+        private Boolean isError(Integer statusCode) {
+            return statusCode >= 400;
+        }
+    }
+
+    private class ErrorHandler {
+        private LogScope logScope;
+        private Boolean areExceptionsMuted;
+
+        public void setLogScope(CalloutEndpointConfig endpointConfig, CalloutApiConfig apiConfig) {
+            this.logScope = endpointConfig.logScope ?? apiConfig.logScope ?? Callout.LogScope.ERRORS;
+        }
+
+        public void setAreExceptionsMuted(CalloutEndpointConfig endpointConfig, CalloutApiConfig apiConfig) {
+            this.areExceptionsMuted = endpointConfig.areExceptionsMuted || apiConfig.areExceptionsMuted;
+        }
+
+        public Response muteOrRethrow(Exception error) {
+            if (this.areExceptionsMuted) {
+                return new CalloutResponse();
+            }
+
+            throw error;
+        }
+
+        public void validate(HttpResponse response, System.Type responseType) {
             if (isError(response.getStatusCode())) {
                 throw new ErrorResponseException(response, deserializeError(response, responseType));
             }
-
-            return new CalloutResponse(response, responseType);
         }
 
         private Object deserializeError(HttpResponse response, System.Type responseType) {
@@ -296,6 +311,14 @@ public abstract without sharing class Callout implements Callable {
                 return new CalloutResponse(response, responseType).body();
             } catch (JSONException e) {
                 return null;
+            }
+        }
+
+        public void log(CalloutResult result) {
+            Boolean isFailure = result.exception() != null || isError(result.response().getStatusCode());
+
+            if (this.logScope == Callout.LogScope.ALL || (this.logScope == Callout.LogScope.ERRORS && isFailure)) {
+                loggerLoader.logger?.log(result);
             }
         }
 
@@ -435,6 +458,7 @@ public abstract without sharing class Callout implements Callable {
 
     private class CalloutEndpointConfig implements EndpointConfig {
         private RequestBuilder builder = new RequestBuilder();
+
         private String description;
         private System.Type successResponseType;
         private System.Type errorResponseType;
