@@ -1,6 +1,6 @@
 public with sharing class FakeApiCreateComment implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Create Comment')
             .timeout(20000)
             .postOn('/comments')

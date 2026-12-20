@@ -1,6 +1,6 @@
 public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Search Posts')
             .timeout(20000)
             .getOn('/posts')
@@ -12,9 +12,9 @@ public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callou
         return new FakeApiCallout();
     }
 
-    public Callout.Params params(Object input) {
+    public void params(Callout.Params params, Object input) {
         Request request = (Request) input;
-        return Callout.Params
+        params
             .query('search', request.keyword) // search and limit are reserved words in Apex
             .query('author', request.author)
             .query('page', request.page)

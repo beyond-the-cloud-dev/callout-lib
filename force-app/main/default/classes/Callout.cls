@@ -3,49 +3,49 @@
  * Licensed under the MIT License (https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/LICENSE)
  *
  * v0.1.0
+ *
+ * PMD False Positives:
+ * - ApexDoc: Variable names are self-documented.
+ * - ExcessiveClassLength: It is a library and we tried to put everything into ONE class
+ * - CognitiveComplexity: It is a library and we tried to put everything into ONE class
+ * - PropertyNamingConventions: It was intentional to make the lib more fluent and readable
+ * - FieldDeclarationsShouldBeAtStart: Developer who uses lib should see what's important at start
+ * - LocalVariableNamingConventions: Local constants are written in UPPER_CASE, the same as class constants
+ * - AvoidBooleanMethodParameters: RequestCompression.set(Boolean) mirrors HttpRequest.setCompressed(Boolean)
+ * - EmptyStatementBlock: CalloutResponse needs an empty constructor for a muted response
  **/
+@SuppressWarnings(
+    'PMD.ApexDoc,PMD.ExcessiveClassLength,PMD.CognitiveComplexity,PMD.PropertyNamingConventions,PMD.FieldDeclarationsShouldBeAtStart,PMD.LocalVariableNamingConventions,PMD.AvoidBooleanMethodParameters,PMD.EmptyStatementBlock'
+)
 public abstract without sharing class Callout implements Callable {
-    public static ApiConfig ApiConfig {
-        get {
-            return new CalloutApiConfig();
-        }
-    }
-
-    public static EndpointConfig EndpointConfig {
-        get {
-            return new CalloutEndpointConfig();
-        }
-    }
-
-    public static Params Params {
-        get {
-            return new RequestParams();
-        }
-    }
-
     public static OrgMock OrgMock {
         get {
             return new OrgMockResponse();
         }
     }
 
-    private interface Callable {
-        Response send(Callout.Endpoint endpoint);
-        Response send(Callout.Endpoint endpoint, Object input);
-        HttpMock.HttpStubbing mock(System.Type endpointType);
-    }
-
     public interface Api {
-        ApiConfig config();
+        void call();
+        void config(ApiConfig config);
     }
 
     public interface Endpoint {
         Api api();
-        EndpointConfig config();
+        void config(EndpointConfig config);
     }
 
     public interface Parameterized {
-        Params params(Object input);
+        void params(Params params, Object input);
+    }
+
+    public interface OrgMockable {
+        List<OrgMock> orgMocks();
+    }
+
+    private interface Callable {
+        Response send(Callout.Endpoint endpoint);
+        Response send(Callout.Endpoint endpoint, Object input);
+        HttpMock.HttpStubbing mock(System.Type endpointType); // unit tests
     }
 
     public interface ApiConfig {
@@ -109,10 +109,6 @@ public abstract without sharing class Callout implements Callable {
         Exception exception();
     }
 
-    public interface OrgMockable {
-        List<OrgMock> orgMocks();
-    }
-
     public interface OrgMock {
         OrgMock statusCode(Integer statusCode);
         OrgMock statusCodeOk();
@@ -136,8 +132,9 @@ public abstract without sharing class Callout implements Callable {
 
     @TestVisible
     private static HttpMock.HttpStubbing mock(System.Type endpointType) {
-        CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) ((Endpoint) endpointType.newInstance()).config();
-        HttpMock.HttpStubbing stubbing = whenMethodOn(endpointConfig.method, endpointConfig.path.substringBefore('{'));
+        RequestBuilder builder = new RequestBuilder();
+        ((Endpoint) endpointType.newInstance()).config(new CalloutEndpointConfig(builder));
+        HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(builder.method.name, builder.endpoint.path.substringBefore('{'));
         stubbing.mock();
         return stubbing;
     }
@@ -161,22 +158,21 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class Dispatcher {
-        private HttpRequest request = new HttpRequest();
+        private RequestBuilder builder = new RequestBuilder();
+        private HttpRequest request;
         private LogScope logScope;
         private Boolean areExceptionsMuted;
 
         public Response dispatch(Callout.Endpoint endpoint, Object input) {
-            CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
-            CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
-            RequestParams params = toParams(endpoint, input);
+            CalloutApiConfig apiConfig = new CalloutApiConfig(this.builder);
+            CalloutEndpointConfig endpointConfig = new CalloutEndpointConfig(this.builder);
 
-            setEndpoint(apiConfig, endpointConfig, params);
-            setMethod(endpointConfig);
-            setBody(params);
-            setHeaders(apiConfig, endpointConfig, params);
-            setTimeout(apiConfig, endpointConfig);
-            setCompressed(endpointConfig);
-            setClientCertificateName(endpointConfig);
+            endpoint.api().config(apiConfig);
+            endpoint.config(endpointConfig);
+            params(endpoint, input);
+
+            this.request = new HttpRequest();
+            this.builder.applyTo(this.request);
 
             this.logScope = endpointConfig.logScope ?? apiConfig.logScope ?? Callout.LogScope.ERRORS;
             this.areExceptionsMuted = endpointConfig.areExceptionsMuted || apiConfig.areExceptionsMuted;
@@ -199,146 +195,13 @@ public abstract without sharing class Callout implements Callable {
             throw error;
         }
 
-        private RequestParams toParams(Callout.Endpoint endpoint, Object input) {
+        private void params(Callout.Endpoint endpoint, Object input) {
+            RequestParams params = new RequestParams(this.builder);
+
             if (endpoint instanceof Parameterized) {
-                return (RequestParams) (((Parameterized) endpoint).params(input) ?? Callout.Params);
-            }
-
-            return (RequestParams) Callout.Params.body(input);
-        }
-
-        private void setEndpoint(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, RequestParams params) {
-            String resolvedPath = resolvedPath(endpointConfig, params);
-            this.request.setEndpoint('callout:' + apiConfig.namedCredential + resolvedPath + queryString(resolvedPath, params));
-        }
-
-        private String resolvedPath(CalloutEndpointConfig endpointConfig, RequestParams params) {
-            if (endpointConfig.path == null) {
-                throw new IllegalArgumentException('Missing method and path in the endpoint config. Call getOn(), postOn(), putOn(), patchOn() or deleteOn().');
-            }
-
-            String path = endpointConfig.path;
-
-            for (String name : params.pathParams.keySet()) {
-                String placeholder = '{' + name + '}';
-
-                if (path.contains(placeholder)) {
-                    path = path.replace(placeholder, encodedPathValue(endpointConfig, name, params.pathParams.get(name)));
-                }
-            }
-
-            if (path.contains('{')) {
-                throw new IllegalArgumentException('Missing value for the path placeholder {' + path.substringBetween('{', '}') + '} in ' + endpointConfig.path + '.');
-            }
-
-            return path;
-        }
-
-        private String encodedPathValue(CalloutEndpointConfig endpointConfig, String name, Object value) {
-            String text = toText(value);
-
-            if (String.isBlank(text) || text == '.' || text == '..') {
-                throw new IllegalArgumentException('Invalid value "' + text + '" for the path placeholder {' + name + '} in ' + endpointConfig.path + '.');
-            }
-
-            return urlEncode(text).replace('+', '%20');
-        }
-
-        private String queryString(String path, RequestParams params) {
-            List<String> queryParts = new List<String>();
-
-            for (String name : params.queryParams.keySet()) {
-                queryParts.add(urlEncode(name) + '=' + urlEncode(params.queryParams.get(name)));
-            }
-
-            if (queryParts.isEmpty()) {
-                return '';
-            }
-
-            String query = String.join(queryParts, '&');
-
-            if (path.contains('?')) {
-                return '&' + query;
-            }
-
-            return '?' + query;
-        }
-
-        private String urlEncode(Object value) {
-            return EncodingUtil.urlEncode(toText(value), 'UTF-8');
-        }
-
-        private String toText(Object value) {
-            if (value instanceof Date) {
-                return String.valueOf((Date) value);
-            }
-
-            if (value instanceof Datetime) {
-                return ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
-            }
-
-            if (value instanceof Decimal) {
-                return ((Decimal) value).toPlainString();
-            }
-
-            return String.valueOf(value);
-        }
-
-        private void setMethod(CalloutEndpointConfig endpointConfig) {
-            this.request.setMethod(endpointConfig.method);
-        }
-
-        private void setBody(RequestParams params) {
-            Object body = params.body;
-
-            if (body instanceof Blob) {
-                this.request.setBodyAsBlob((Blob) body);
-            } else if (body instanceof Dom.Document) {
-                this.request.setBodyDocument((Dom.Document) body);
-            } else if (body != null) {
-                this.request.setBody((String) body);
-            }
-        }
-
-        private void setHeaders(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, RequestParams params) {
-            Map<String, String> headers = new Map<String, String>();
-
-            putHeaders(headers, apiConfig.headers);
-            putHeaders(headers, endpointConfig.headers);
-            putHeaders(headers, params.headers);
-
-            for (String name : headers.keySet()) {
-                this.request.setHeader(name, headers.get(name));
-            }
-        }
-
-        private void putHeaders(Map<String, String> headers, Map<String, String> newHeaders) {
-            for (String name : newHeaders.keySet()) {
-                for (String existingName : new Set<String>(headers.keySet())) {
-                    if (existingName.equalsIgnoreCase(name)) {
-                        headers.remove(existingName);
-                    }
-                }
-
-                headers.put(name, newHeaders.get(name));
-            }
-        }
-
-        private void setTimeout(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig) {
-            Integer timeout = endpointConfig.timeout ?? apiConfig.timeout;
-
-            if (timeout != null) {
-                this.request.setTimeout(timeout);
-            }
-        }
-
-        private void setCompressed(CalloutEndpointConfig endpointConfig) {
-            this.request.setCompressed(endpointConfig.isCompressed);
-        }
-
-        private void setClientCertificateName(CalloutEndpointConfig endpointConfig) {
-            if (endpointConfig.clientCertificateName != null) {
-                this.request.setClientCertificateName(endpointConfig.clientCertificateName);
+                ((Parameterized) endpoint).params(params, input);
+            } else {
+                params.body(input);
             }
         }
 
@@ -413,7 +276,7 @@ public abstract without sharing class Callout implements Callable {
         }
     }
 
-     public class ErrorResponseException extends Exception {
+    public class ErrorResponseException extends Exception {
         private HttpResponse response;
         private Object error;
 
@@ -447,11 +310,11 @@ public abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class CurrentOrg {
+    private without sharing class CurrentOrg {
         public OrgType orgType;
 
         public CurrentOrg() {
-            Organization organization = [SELECT IsSandbox, TrialExpirationDate FROM Organization LIMIT 1];
+            Organization organization = [SELECT IsSandbox, TrialExpirationDate FROM Organization WITH SYSTEM_MODE LIMIT 1];
 
             if (organization.IsSandbox && organization.TrialExpirationDate != null) {
                 this.orgType = Callout.OrgType.SCRATCH;
@@ -464,7 +327,7 @@ public abstract without sharing class Callout implements Callable {
     }
 
     @TestVisible
-    private class LoggerLoader {
+    private without sharing class LoggerLoader {
         public Logger logger;
 
         public LoggerLoader() {
@@ -487,39 +350,19 @@ public abstract without sharing class Callout implements Callable {
         }
     }
 
-    private static HttpMock.HttpStubbing whenMethodOn(String method, String path) {
-        HttpMock httpMock = new HttpMock();
-
-        switch on method {
-            when 'POST' {
-                return httpMock.whenPostOn(path);
-            }
-            when 'PUT' {
-                return httpMock.whenPutOn(path);
-            }
-            when 'PATCH' {
-                return httpMock.whenPatchOn(path);
-            }
-            when 'DELETE' {
-                return httpMock.whenDeleteOn(path);
-            }
-            when else {
-                return httpMock.whenGetOn(path);
-            }
-        }
-    }
-
     private class CalloutApiConfig implements ApiConfig {
-        private String namedCredential;
+        private RequestBuilder builder;
         private String description;
-        private Integer timeout;
-        private Map<String, String> headers = new Map<String, String>();
         private System.Type errorResponseType;
         private LogScope logScope;
         private Boolean areExceptionsMuted = false;
 
+        public CalloutApiConfig(RequestBuilder builder) {
+            this.builder = builder;
+        }
+
         public ApiConfig namedCredential(String name) {
-            this.namedCredential = name;
+            this.builder.endpoint.namedCredential(name);
             return this;
         }
 
@@ -529,22 +372,12 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public ApiConfig timeout(Integer timeout) {
-            this.timeout = timeout;
+            this.builder.timeout.set(timeout);
             return this;
         }
 
         public ApiConfig header(String name, String value) {
-            if (value == null) {
-                return this;
-            }
-
-            for (String existingName : new Set<String>(this.headers.keySet())) {
-                if (existingName.equalsIgnoreCase(name)) {
-                    this.headers.remove(existingName);
-                }
-            }
-
-            this.headers.put(name, value);
+            this.builder.headers.set(name, value);
             return this;
         }
 
@@ -577,13 +410,8 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class CalloutEndpointConfig implements EndpointConfig {
-        private String path;
-        private String method;
+        private RequestBuilder builder;
         private String description;
-        private String clientCertificateName;
-        private Integer timeout;
-        private Boolean isCompressed = false;
-        private Map<String, String> headers = new Map<String, String>();
         private System.Type successResponseType;
         private System.Type errorResponseType;
         private Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
@@ -591,13 +419,17 @@ public abstract without sharing class Callout implements Callable {
         private LogScope logScope;
         private Boolean areExceptionsMuted = false;
 
+        public CalloutEndpointConfig(RequestBuilder builder) {
+            this.builder = builder;
+        }
+
         public EndpointConfig description(String description) {
             this.description = description;
             return this;
         }
 
         public EndpointConfig timeout(Integer timeout) {
-            this.timeout = timeout;
+            this.builder.timeout.set(timeout);
             return this;
         }
 
@@ -622,33 +454,23 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private EndpointConfig methodOn(String method, String path) {
-            this.method = method;
-            this.path = path == null || path.startsWith('/') ? path : '/' + path;
+            this.builder.method.set(method);
+            this.builder.endpoint.path(path);
             return this;
         }
 
         public EndpointConfig header(String name, String value) {
-            if (value == null) {
-                return this;
-            }
-
-            for (String existingName : new Set<String>(this.headers.keySet())) {
-                if (existingName.equalsIgnoreCase(name)) {
-                    this.headers.remove(existingName);
-                }
-            }
-
-            this.headers.put(name, value);
+            this.builder.headers.set(name, value);
             return this;
         }
 
         public EndpointConfig compressed() {
-            this.isCompressed = true;
+            this.builder.compression.set(true);
             return this;
         }
 
         public EndpointConfig clientCertificateName(String certificateName) {
-            this.clientCertificateName = certificateName;
+            this.builder.clientCertificate.set(certificateName);
             return this;
         }
 
@@ -696,52 +518,39 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class RequestParams implements Params {
-        private Map<String, Object> pathParams = new Map<String, Object>();
-        private Map<String, Object> queryParams = new Map<String, Object>();
-        private Map<String, String> headers = new Map<String, String>();
-        private Object body;
+        private RequestBuilder builder;
+
+        public RequestParams(RequestBuilder builder) {
+            this.builder = builder;
+        }
 
         public Params path(String name, Object value) {
-            if (value != null) {
-                this.pathParams.put(name, value);
-            }
+            this.builder.endpoint.pathParam(name, value);
             return this;
         }
 
         public Params query(String name, Object value) {
-            if (value != null) {
-                this.queryParams.put(name, value);
-            }
+            this.builder.endpoint.queryParam(name, value);
             return this;
         }
 
         public Params header(String name, String value) {
-            if (value == null) {
-                return this;
-            }
-
-            for (String existingName : new Set<String>(this.headers.keySet())) {
-                if (existingName.equalsIgnoreCase(name)) {
-                    this.headers.remove(existingName);
-                }
-            }
-
-            this.headers.put(name, value);
+            this.builder.headers.set(name, value);
             return this;
         }
 
         public Params body(Object body) {
-            this.body = body == null || body instanceof String ? body : JSON.serialize(body);
+            this.builder.body.set(body == null || body instanceof String ? body : JSON.serialize(body));
             return this;
         }
 
         public Params bodyAsBlob(Blob body) {
-            this.body = body;
+            this.builder.body.set(body);
             return this;
         }
 
         public Params bodyDocument(Dom.Document body) {
-            this.body = body;
+            this.builder.body.set(body);
             return this;
         }
 
@@ -771,6 +580,255 @@ public abstract without sharing class Callout implements Callable {
             }
 
             return EncodingUtil.urlEncode(text, 'UTF-8');
+        }
+    }
+
+    private interface RequestPart {
+        void applyTo(HttpRequest request);
+    }
+
+    private class RequestBuilder implements RequestPart {
+        private List<RequestPart> parts = new RequestPart[7];
+
+        public RequestBuilder() {
+            this.parts.set(0, new RequestEndpoint());
+        }
+
+        public RequestEndpoint endpoint {
+            get {
+                return (RequestEndpoint) this.parts[0];
+            }
+        }
+
+        public RequestMethod method {
+            get {
+                return (RequestMethod) this.getPart(1, RequestMethod.class);
+            }
+        }
+
+        public RequestHeaders headers {
+            get {
+                return (RequestHeaders) this.getPart(2, RequestHeaders.class);
+            }
+        }
+
+        public RequestBody body {
+            get {
+                return (RequestBody) this.getPart(3, RequestBody.class);
+            }
+        }
+
+        public RequestTimeout timeout {
+            get {
+                return (RequestTimeout) this.getPart(4, RequestTimeout.class);
+            }
+        }
+
+        public RequestCompression compression {
+            get {
+                return (RequestCompression) this.getPart(5, RequestCompression.class);
+            }
+        }
+
+        public RequestClientCertificate clientCertificate {
+            get {
+                return (RequestClientCertificate) this.getPart(6, RequestClientCertificate.class);
+            }
+        }
+
+        private RequestPart getPart(Integer position, System.Type partType) {
+            if (this.parts[position] == null) {
+                this.parts.set(position, (RequestPart) partType.newInstance());
+            }
+
+            return this.parts[position];
+        }
+
+        public void applyTo(HttpRequest request) {
+            for (RequestPart part : this.parts) {
+                part?.applyTo(request);
+            }
+        }
+    }
+
+    private class RequestEndpoint implements RequestPart {
+        private String namedCredential;
+        private String path;
+        private Map<String, String> pathParams = new Map<String, String>();
+        private Map<String, String> queryParams = new Map<String, String>();
+
+        public void namedCredential(String name) {
+            this.namedCredential = name;
+        }
+
+        public void path(String path) {
+            this.path = path == null || path.startsWith('/') ? path : '/' + path;
+        }
+
+        public void pathParam(String name, Object value) {
+            if (value != null) {
+                this.pathParams.put(name, this.toText(value));
+            }
+        }
+
+        public void queryParam(String name, Object value) {
+            if (value != null) {
+                this.queryParams.put(name, this.urlEncode(name) + '=' + this.urlEncode(value));
+            }
+        }
+
+        public void applyTo(HttpRequest request) {
+            String endpoint = 'callout:' + this.namedCredential + this.resolvedPath();
+
+            if (!this.queryParams.isEmpty()) {
+                String separator = endpoint.contains('?') ? '&' : '?';
+                endpoint += separator + String.join(this.queryParams.values(), '&');
+            }
+
+            request.setEndpoint(endpoint);
+        }
+
+        private String resolvedPath() {
+            if (this.path == null) {
+                throw new IllegalArgumentException('Missing method and path in the endpoint config. Call getOn(), postOn(), putOn(), patchOn() or deleteOn().');
+            }
+
+            String resolvedPath = this.path;
+
+            for (String name : this.pathParams.keySet()) {
+                String placeholder = '{' + name + '}';
+                String value = this.pathParams.get(name);
+
+                if (!resolvedPath.contains(placeholder)) {
+                    continue;
+                }
+
+                if (String.isBlank(value) || value == '.' || value == '..') {
+                    throw new IllegalArgumentException('Invalid value "' + value + '" for the path placeholder ' + placeholder + ' in ' + this.path + '.');
+                }
+
+                resolvedPath = resolvedPath.replace(placeholder, this.urlEncode(value).replace('+', '%20'));
+            }
+
+            if (resolvedPath.contains('{')) {
+                throw new IllegalArgumentException('Missing value for the path placeholder {' + resolvedPath.substringBetween('{', '}') + '} in ' + this.path + '.');
+            }
+
+            return resolvedPath;
+        }
+
+        private String urlEncode(Object value) {
+            return EncodingUtil.urlEncode(this.toText(value), 'UTF-8');
+        }
+
+        private String toText(Object value) {
+            if (value instanceof Date) {
+                return String.valueOf((Date) value);
+            }
+
+            if (value instanceof Datetime) {
+                return ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
+            }
+
+            if (value instanceof Decimal) {
+                return ((Decimal) value).toPlainString();
+            }
+
+            return String.valueOf(value);
+        }
+    }
+
+    private class RequestMethod implements RequestPart {
+        private String name;
+
+        public void set(String name) {
+            this.name = name;
+        }
+
+        public void applyTo(HttpRequest request) {
+            request.setMethod(this.name);
+        }
+    }
+
+    private class RequestHeaders implements RequestPart {
+        private Map<String, String> headers = new Map<String, String>();
+
+        public void set(String name, String value) {
+            if (value == null) {
+                return;
+            }
+
+            for (String existingName : new Set<String>(this.headers.keySet())) {
+                if (existingName.equalsIgnoreCase(name)) {
+                    this.headers.remove(existingName);
+                }
+            }
+
+            this.headers.put(name, value);
+        }
+
+        public void applyTo(HttpRequest request) {
+            for (String name : this.headers.keySet()) {
+                request.setHeader(name, this.headers.get(name));
+            }
+        }
+    }
+
+    private class RequestBody implements RequestPart {
+        private Object body;
+
+        public void set(Object body) {
+            this.body = body;
+        }
+
+        public void applyTo(HttpRequest request) {
+            if (this.body instanceof Blob) {
+                request.setBodyAsBlob((Blob) this.body);
+            } else if (this.body instanceof Dom.Document) {
+                request.setBodyDocument((Dom.Document) this.body);
+            } else if (this.body != null) {
+                request.setBody((String) this.body);
+            }
+        }
+    }
+
+    private class RequestTimeout implements RequestPart {
+        private Integer timeout;
+
+        public void set(Integer timeout) {
+            this.timeout = timeout ?? this.timeout;
+        }
+
+        public void applyTo(HttpRequest request) {
+            if (this.timeout != null) {
+                request.setTimeout(this.timeout);
+            }
+        }
+    }
+
+    private class RequestCompression implements RequestPart {
+        private Boolean isCompressed = false;
+
+        public void set(Boolean isCompressed) {
+            this.isCompressed = isCompressed;
+        }
+
+        public void applyTo(HttpRequest request) {
+            request.setCompressed(this.isCompressed);
+        }
+    }
+
+    private class RequestClientCertificate implements RequestPart {
+        private String name;
+
+        public void set(String name) {
+            this.name = name;
+        }
+
+        public void applyTo(HttpRequest request) {
+            if (this.name != null) {
+                request.setClientCertificateName(this.name);
+            }
         }
     }
 

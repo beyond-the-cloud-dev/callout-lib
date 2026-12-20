@@ -8,8 +8,8 @@ The facade is the single entry point to the external system. It implements `Call
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.ApiConfig.namedCredential('FakeApi');
+    public void config(Callout.ApiConfig config) {
+        config.namedCredential('FakeApi');
     }
 }
 ```
@@ -22,8 +22,8 @@ The endpoint is a small class that implements `Callout.Endpoint`. It describes t
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .getOn('/posts/{postId}')
             .description('Returns one post.')
             .timeout(20000)
@@ -35,8 +35,8 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
         return new FakeApiCallout();
     }
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params.path('postId', postId);
+    public void params(Callout.Params params, Object postId) {
+        params.path('postId', postId);
     }
 
     public class Response {
@@ -52,24 +52,30 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 
 ## 3. Add a Facade Method
 
-`Callout.send()` returns a `Callout.Response`. A static method on the facade reads the body with `body()` and casts it once, so callers get a typed response:
+`Callout.send()` returns a `Callout.Response`. A method on the facade sends the endpoint, reads the body with `body()` and casts it once, so callers get a typed response. A static `call()` returns a new facade to call the method on, like a SOQL Lib selector:
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.ApiConfig.namedCredential('FakeApi');
+    public static FakeApiCallout call() {
+        return new FakeApiCallout();
     }
 
-    public static FakeApiGetPost.Response getPost(Integer postId) {
-        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
+    public void config(Callout.ApiConfig config) {
+        config.namedCredential('FakeApi');
+    }
+
+    public FakeApiGetPost.Response getPost(Integer postId) {
+        return (FakeApiGetPost.Response) send(new FakeApiGetPost(), postId).body();
     }
 }
 ```
 
+The facade extends `Callout`, so `send()` is `Callout.send()` without the prefix. See [Facade Methods](/guide/api#facade-methods).
+
 ## 4. Make the Callout
 
 ```apex
-FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+FakeApiGetPost.Response post = FakeApiCallout.call().getPost(1);
 System.debug(post.title);
 ```
 
@@ -104,7 +110,7 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 }
 ```
 
-In a scratch org, `FakeApiCallout.getPost(1)` now returns the `Found` org mock. In sandboxes, production and Apex tests the real callout is made. See [Org Mocks](/guide/org-mocks).
+In a scratch org, `FakeApiCallout.call().getPost(1)` now returns the `Found` org mock. In sandboxes, production and Apex tests the real callout is made. See [Org Mocks](/guide/org-mocks).
 
 ## Next Steps
 

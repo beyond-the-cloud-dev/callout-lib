@@ -1,6 +1,6 @@
 public with sharing class FakeApiDeleteUser implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Delete User')
             .timeout(20000)
             .deleteOn('/users/{userId}')
@@ -12,8 +12,8 @@ public with sharing class FakeApiDeleteUser implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params params(Object userId) {
-        return Callout.Params.path('userId', userId);
+    public void params(Callout.Params params, Object userId) {
+        params.path('userId', userId);
     }
 
     public class Response {

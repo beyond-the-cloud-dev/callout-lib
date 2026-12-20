@@ -35,8 +35,8 @@ Callout Lib sends every request to `callout:<Named Credential><path>`, so each e
 The facade then names the Named Credential:
 
 ```apex
-public Callout.ApiConfig config() {
-    return Callout.ApiConfig.namedCredential('FakeApi');
+public void config(Callout.ApiConfig config) {
+    config.namedCredential('FakeApi');
 }
 ```
 
@@ -53,7 +53,7 @@ sf org assign permset --name FakeApi --target-org <your-org>
 
 ```apex
 // Anonymous Apex
-FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+FakeApiGetPost.Response post = FakeApiCallout.call().getPost(1);
 System.debug(post.title);
 ```
 

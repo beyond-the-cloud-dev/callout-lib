@@ -7,8 +7,8 @@ Request params carry the caller's input into the request: values for path placeh
 When the endpoint does not implement `Callout.Parameterized`, the input of `Callout.send()` becomes the request body:
 
 ```apex
-public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
-    return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request).body();
+public FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
+    return (FakeApiCreatePost.Response) send(new FakeApiCreatePost(), request).body();
 }
 ```
 
@@ -16,11 +16,11 @@ public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request re
 
 ## Parameterized Endpoints
 
-An endpoint that implements `Callout.Parameterized` builds the params itself. Its `params(Object input)` method receives the input of `Callout.send()` and returns the params built with `Callout.Params`:
+An endpoint that implements `Callout.Parameterized` builds the params itself. Callout Lib passes the request params and the input of `Callout.send()` to `params()`, and the method fills the params in:
 
 ```apex
 public interface Parameterized {
-    Params params(Object input);
+    void params(Params params, Object input);
 }
 ```
 
@@ -28,13 +28,13 @@ public interface Parameterized {
 public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
     // config() and api()
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params.path('postId', postId);
+    public void params(Callout.Params params, Object postId) {
+        params.path('postId', postId);
     }
 }
 ```
 
-The input is an `Object`. Cast it to the type the facade method passes in, such as the endpoint's `Request` class. When `params()` returns `null`, the request is sent without params.
+The input is an `Object`. Cast it to the type the facade method passes in, such as the endpoint's `Request` class. When `params()` sets nothing, the request is sent without params, and the input is not sent as the body.
 
 ## Path
 
@@ -42,12 +42,12 @@ The input is an `Object`. Cast it to the type the facade method passes in, such 
 
 ```apex
 // Endpoint config: deleteOn('/posts/{postId}')
-public Callout.Params params(Object postId) {
-    return Callout.Params.path('postId', postId);
+public void params(Callout.Params params, Object postId) {
+    params.path('postId', postId);
 }
 ```
 
-`FakeApiCallout.deletePost(42)` sends `DELETE callout:FakeApi/posts/42`.
+`FakeApiCallout.call().deletePost(42)` sends `DELETE callout:FakeApi/posts/42`.
 
 - The value is converted to text, see [Values](#values), and URL-encoded with `EncodingUtil.urlEncode(value, 'UTF-8')`, with a space as `%20`: `John Smith` becomes `John%20Smith`.
 - A placeholder without a value, or with a `null` value, throws an `IllegalArgumentException` before anything is sent: `Missing value for the path placeholder {postId} in /posts/{postId}.`
@@ -59,9 +59,9 @@ public Callout.Params params(Object postId) {
 `query(String name, Object value)` adds a query parameter:
 
 ```apex
-public Callout.Params params(Object input) {
+public void params(Callout.Params params, Object input) {
     Request request = (Request) input;
-    return Callout.Params
+    params
         .query('search', request.keyword) // search and limit are reserved words in Apex
         .query('author', request.author)
         .query('page', request.page)
@@ -74,7 +74,7 @@ FakeApiSearchPosts.Request request = new FakeApiSearchPosts.Request();
 request.keyword = 'apex';
 request.page = 1;
 
-FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
+FakeApiSearchPosts.Response response = FakeApiCallout.call().searchPosts(request);
 // GET callout:FakeApi/posts?search=apex&page=1
 ```
 
@@ -101,7 +101,7 @@ Path params, query parameters and [form fields](#form) take any value and conver
 A list becomes `(1, 2)`, which no API expects. Join it yourself, in the format the API reads:
 
 ```apex
-Callout.Params.query('ids', String.join(request.ids, ','));
+params.query('ids', String.join(request.ids, ','));
 ```
 
 ## Headers
@@ -110,9 +110,9 @@ Callout.Params.query('ids', String.join(request.ids, ','));
 
 ```apex
 // Endpoint config: deleteOn('/posts/{postId}')
-public Callout.Params params(Object input) {
+public void params(Callout.Params params, Object input) {
     Request request = (Request) input;
-    return Callout.Params
+    params
         .path('postId', request.postId)
         .header('If-Match', request.etag); // delete only if the post has not changed since it was read
 }
@@ -137,9 +137,9 @@ When the input is only the body, skip `Callout.Parameterized`: the input [become
 To control the JSON, serialize it yourself and pass the string. `FakeApiUpdateUser` takes the user Id for the path and the other fields for the body from one `Request`:
 
 ```apex
-public Callout.Params params(Object input) {
+public void params(Callout.Params params, Object input) {
     Request request = (Request) input;
-    return Callout.Params
+    params
         .path('userId', request.userId)
         .body(JSON.serialize(request, true)); // true: leave out null fields
 }
@@ -158,8 +158,8 @@ public class Request {
 
 ```apex
 // Endpoint config: postOn('/oauth/token').header('Content-Type', 'application/x-www-form-urlencoded')
-public Callout.Params params(Object scope) {
-    return Callout.Params.bodyAsForm(new Map<String, Object>{ 'grant_type' => 'client_credentials', 'scope' => scope });
+public void params(Callout.Params params, Object scope) {
+    params.bodyAsForm(new Map<String, Object>{ 'grant_type' => 'client_credentials', 'scope' => scope });
 }
 ```
 
@@ -175,15 +175,15 @@ With the scope `read write`, the body is `grant_type=client_credentials&scope=re
 
 ```apex
 // Endpoint config: postOn('/files').header('Content-Type', 'application/pdf')
-public Callout.Params params(Object file) {
-    return Callout.Params.bodyAsBlob((Blob) file);
+public void params(Callout.Params params, Object file) {
+    params.bodyAsBlob((Blob) file);
 }
 ```
 
 ```apex
 // Endpoint config: postOn('/orders').header('Content-Type', 'application/xml')
-public Callout.Params params(Object order) {
-    return Callout.Params.bodyDocument((Dom.Document) order);
+public void params(Callout.Params params, Object order) {
+    params.bodyDocument((Dom.Document) order);
 }
 ```
 
@@ -195,7 +195,6 @@ public Callout.Params params(Object order) {
 
 | Method                                   | What it does                                                                                   |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `Callout.Params`                         | Creates empty params.                                                                          |
 | `path(String name, Object value)`        | Fills the `{name}` placeholder of the path, URL-encoded. A placeholder without a value throws. |
 | `query(String name, Object value)`       | Adds a URL-encoded query parameter. Skips `null` values.                                       |
 | `header(String name, String value)`      | Sets a request header for this call. Skips `null` values.                                      |

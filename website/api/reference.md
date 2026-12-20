@@ -8,46 +8,43 @@ Every public type and method of the `Callout` class. Methods marked _not used ye
 
 ## Static Members
 
-| Member                                          | Returns                  | Description                                                                  |
-| ----------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------- |
-| `Callout.ApiConfig`                             | `Callout.ApiConfig`      | A new, empty API config. See [API](/guide/api#api-config).                   |
-| `Callout.EndpointConfig`                        | `Callout.EndpointConfig` | A new, empty endpoint config. See [Endpoint Config](/guide/endpoint-config). |
-| `Callout.Params`                                | `Callout.Params`         | New, empty request params. See [Request Params](/guide/params).              |
-| `Callout.OrgMock`                               | `Callout.OrgMock`        | A new org mock. See [Org Mocks](/guide/org-mocks).                           |
-| `Callout.mock(System.Type endpointType)`        | `HttpMock.HttpStubbing`  | Mocks the endpoint in tests. See [Unit Tests](/guide/org-mocks#unit-tests).  |
-| `Callout.send(Endpoint endpoint)`               | `Callout.Response`       | Sends the endpoint without input. See [Send & Response](/guide/send).        |
-| `Callout.send(Endpoint endpoint, Object input)` | `Callout.Response`       | Sends the endpoint with input. See [Send & Response](/guide/send).           |
+| Member                                          | Returns                 | Description                                                                 |
+| ----------------------------------------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `Callout.OrgMock`                               | `Callout.OrgMock`       | A new org mock. See [Org Mocks](/guide/org-mocks).                          |
+| `Callout.mock(System.Type endpointType)`        | `HttpMock.HttpStubbing` | Mocks the endpoint in tests. See [Unit Tests](/guide/org-mocks#unit-tests). |
+| `Callout.send(Endpoint endpoint)`               | `Callout.Response`      | Sends the endpoint without input. See [Send & Response](/guide/send).       |
+| `Callout.send(Endpoint endpoint, Object input)` | `Callout.Response`      | Sends the endpoint with input. See [Send & Response](/guide/send).          |
 
 ## Interfaces You Implement
 
 ### Callout.Api
 
-The facade of an external system. See [API](/guide/api).
+The facade of an external system. Callout Lib passes the API config to `config()`. See [API](/guide/api).
 
 ```apex
 public interface Api {
-    ApiConfig config();
+    void config(ApiConfig config);
 }
 ```
 
 ### Callout.Endpoint
 
-One endpoint. See [Endpoint](/guide/endpoint).
+One endpoint. Callout Lib passes the endpoint config to `config()`. See [Endpoint](/guide/endpoint).
 
 ```apex
 public interface Endpoint {
-    EndpointConfig config();
+    void config(EndpointConfig config);
     Api api();
 }
 ```
 
 ### Callout.Parameterized
 
-Optional. Maps the input of `Callout.send()` to request params. Without it, the input is the body. See [Request Params](/guide/params).
+Optional. Callout Lib passes the request params and the input of `Callout.send()` to `params()`, which maps the input to the params. Without it, the input is the body. See [Request Params](/guide/params).
 
 ```apex
 public interface Parameterized {
-    Params params(Object input);
+    void params(Params params, Object input);
 }
 ```
 
@@ -99,7 +96,7 @@ When the endpoint or its API [mutes exceptions](/guide/send#mute-exceptions), a 
 
 ### Callout.ApiConfig
 
-Returned by `Callout.ApiConfig`.
+Passed to `config()` of a `Callout.Api`. Every method returns the API config, so the calls can be chained.
 
 | Method                                | Description                                                                                                                                                                                                |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -115,7 +112,7 @@ Returned by `Callout.ApiConfig`.
 
 ### Callout.EndpointConfig
 
-Returned by `Callout.EndpointConfig`.
+Passed to `config()` of a `Callout.Endpoint`. Every method returns the endpoint config, so the calls can be chained.
 
 | Method                                                      | Description                                                                                                                        |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -140,7 +137,7 @@ Returned by `Callout.EndpointConfig`.
 
 ### Callout.Params
 
-Returned by `Callout.Params`.
+Passed to `params()` of a `Callout.Parameterized` endpoint. Every method returns the params, so the calls can be chained.
 
 | Method                                   | Description                                                                                                                                                                          |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

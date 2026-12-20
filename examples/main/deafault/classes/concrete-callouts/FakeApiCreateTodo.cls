@@ -1,6 +1,6 @@
 public with sharing class FakeApiCreateTodo implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Create Todo')
             .timeout(20000)
             .postOn('/todos')

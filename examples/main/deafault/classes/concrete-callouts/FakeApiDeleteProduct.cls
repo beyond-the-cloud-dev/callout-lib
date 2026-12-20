@@ -1,6 +1,6 @@
 public with sharing class FakeApiDeleteProduct implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Delete Product')
             .timeout(20000)
             .deleteOn('/products/{productId}')
@@ -12,8 +12,8 @@ public with sharing class FakeApiDeleteProduct implements Callout.Endpoint, Call
         return new FakeApiCallout();
     }
 
-    public Callout.Params params(Object productId) {
-        return Callout.Params.path('productId', productId);
+    public void params(Callout.Params params, Object productId) {
+        params.path('productId', productId);
     }
 
     public class Response {

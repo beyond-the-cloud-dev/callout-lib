@@ -1,11 +1,6 @@
 public with sharing class FakeApiGetPosts implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
-            .description('Fake API Get Posts')
-            .timeout(20000)
-            .getOn('/posts')
-            .header('Content-Type', 'application/json')
-            .successResponseType(FakeApiGetPosts.Response.class);
+    public void config(Callout.EndpointConfig config) {
+        config.description('Fake API Get Posts').timeout(20000).getOn('/posts').header('Content-Type', 'application/json').successResponseType(FakeApiGetPosts.Response.class);
     }
 
     public Callout.Api api() {

@@ -125,7 +125,7 @@ private class FakeApiCalloutTest {
         Callout.mock(FakeApiGetPost.class).body('{"id":1,"title":"Hello"}');
 
         Test.startTest();
-        FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+        FakeApiGetPost.Response post = FakeApiCallout.call().getPost(1);
         Test.stopTest();
 
         Assert.areEqual('Hello', post.title, 'Title should come from the response body');

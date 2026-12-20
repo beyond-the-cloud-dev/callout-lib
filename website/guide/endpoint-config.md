@@ -1,10 +1,10 @@
 # Endpoint Config
 
-The endpoint config describes the request of one endpoint. `config()` of an [endpoint](/guide/endpoint) builds it with `Callout.EndpointConfig`:
+The endpoint config describes the request of one endpoint. Callout Lib passes it to `config()` of the [endpoint](/guide/endpoint), and the method fills it in:
 
 ```apex
-public Callout.EndpointConfig config() {
-    return Callout.EndpointConfig
+public void config(Callout.EndpointConfig config) {
+    config
         .postOn('/posts')
         .description('Creates a post.')
         .timeout(20000)
@@ -14,7 +14,7 @@ public Callout.EndpointConfig config() {
 }
 ```
 
-`Callout.EndpointConfig` returns a new endpoint config on every access. The methods can be chained in any order.
+The methods can be chained in any order. The examples below show only the body of `config()`, where `config` is its parameter.
 
 What every endpoint of the facade shares, such as the Named Credential, goes in the [API config](/guide/api#api-config).
 
@@ -35,9 +35,11 @@ Every endpoint config needs one of them: without it, `Callout.send()` throws an 
 The path is relative to the URL of the Named Credential and starts with `/`; Callout Lib adds the `/` when it is missing. Placeholders in braces, such as `{postId}`, take their values from the [request params](/guide/params#path):
 
 ```apex
-Callout.EndpointConfig.getOn('/posts/{postId}');
-Callout.EndpointConfig.putOn('/users/{userId}');
-Callout.EndpointConfig.patchOn('/users/{userId}');
+// FakeApiGetPost
+config.getOn('/posts/{postId}');
+
+// FakeApiUpdateUser
+config.putOn('/users/{userId}');
 ```
 
 A placeholder without a value throws an `IllegalArgumentException` before anything is sent. See [Request Params](/guide/params#path).
@@ -47,7 +49,7 @@ A fixed query string can stay in the path, such as `getOn('/posts?status=publish
 ## Headers
 
 ```apex
-Callout.EndpointConfig
+config
     .getOn('/posts')
     .header('Content-Type', 'application/json')
     .header('Accept', 'application/json');
@@ -62,7 +64,7 @@ Without these headers, Salesforce sends `Accept: text/html, image/gif, image/jpe
 ## Timeout
 
 ```apex
-Callout.EndpointConfig.getOn('/posts').timeout(20000);
+config.getOn('/posts').timeout(20000);
 ```
 
 The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Salesforce accepts 1 to 120,000 milliseconds. Without it, the [timeout of the API config](/guide/api#timeout-and-headers) applies, and without that, the Salesforce default of 10 seconds.
@@ -70,7 +72,7 @@ The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Sale
 ## Compression
 
 ```apex
-Callout.EndpointConfig.postOn('/documents').compressed();
+config.postOn('/documents').compressed();
 ```
 
 `compressed()` sends the request body in gzip format, through `HttpRequest.setCompressed(true)`. Without it, the body is not compressed. Use it only when the system accepts gzip request bodies.
@@ -80,7 +82,7 @@ Compressed responses need no option: Salesforce recognizes the format and uncomp
 ## Client Certificate
 
 ```apex
-Callout.EndpointConfig.postOn('/users').clientCertificateName('SAP_Client');
+config.postOn('/users').clientCertificateName('SAP_Client');
 ```
 
 When the system requires a client certificate for authentication, pass the unique name of a certificate from **Certificate and Key Management** in Setup. Callout Lib passes it to `HttpRequest.setClientCertificateName()`.
@@ -90,7 +92,7 @@ A Named Credential can hold a client certificate too, for every endpoint of the 
 ## Response Types
 
 ```apex
-Callout.EndpointConfig
+config
     .postOn('/posts')
     .successResponseType(FakeApiCreatePost.Response.class)
     .errorResponseType(FakeApiCreatePost.Error.class)
@@ -114,7 +116,7 @@ A success status code with a type of its own, such as `202 Accepted` with a job 
 ## Logging
 
 ```apex
-Callout.EndpointConfig.postOn('/oauth/token').logNothing();
+config.postOn('/oauth/token').logNothing();
 ```
 
 | Method         | Logged                                                                 |
@@ -128,7 +130,7 @@ The setting replaces the [one of the API config](/guide/api#logging). Without ei
 ## Mute Exceptions
 
 ```apex
-Callout.EndpointConfig.postOn('/events').muteExceptions();
+config.postOn('/events').muteExceptions();
 ```
 
 `Callout.send()` returns an empty response instead of throwing `Callout.ErrorResponseException` or a `CalloutException`: all its methods return `null`. See [Mute Exceptions](/guide/send#mute-exceptions).
@@ -136,7 +138,7 @@ Callout.EndpointConfig.postOn('/events').muteExceptions();
 ## Description and Request Type
 
 ```apex
-Callout.EndpointConfig
+config
     .postOn('/posts')
     .description('Creates a post.')
     .requestType(FakeApiCreatePost.Request.class);

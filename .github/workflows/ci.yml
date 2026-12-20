@@ -8,6 +8,14 @@ on:
   workflow_dispatch:
 
 jobs:
+  code-quality:
+    uses: beyond-the-cloud-dev/cicd-template/.github/workflows/salesforce-pmd-scanner.yml@main
+    with:
+      node-version: "22"
+      pmd-version: "7.16.0"
+      ruleset: "ruleset.xml"
+      source-path: "force-app"
+
   salesforce-ci:
     uses: beyond-the-cloud-dev/cicd-template/.github/workflows/salesforce-ci.yml@main
     with:

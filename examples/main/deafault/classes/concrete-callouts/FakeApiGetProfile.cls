@@ -1,6 +1,6 @@
 public with sharing class FakeApiGetProfile implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Get Profile')
             .timeout(20000)
             .getOn('/auth/profile')

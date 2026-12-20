@@ -1,6 +1,6 @@
 public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Get Post')
             .timeout(20000)
             .getOn('/posts/{postId}')
@@ -12,8 +12,8 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
         return new FakeApiCallout();
     }
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params.path('postId', postId);
+    public void params(Callout.Params params, Object postId) {
+        params.path('postId', postId);
     }
 
     public List<Callout.OrgMock> orgMocks() {

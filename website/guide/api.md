@@ -1,10 +1,10 @@
 # API
 
-The API is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the API config that all endpoints of the system share, and its static methods are the only way the rest of the code calls the system.
+The API is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the API config that all endpoints of the system share, and its methods are the only way the rest of the code calls the system.
 
 ```apex
 public interface Api {
-    ApiConfig config();
+    void config(ApiConfig config);
 }
 ```
 
@@ -12,65 +12,71 @@ public interface Api {
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.ApiConfig.namedCredential('FakeApi');
+    public void config(Callout.ApiConfig config) {
+        config.namedCredential('FakeApi');
     }
 }
 ```
 
-`Callout.send()` needs only the `Callout.Api` interface. The examples also extend the abstract `Callout` class, which marks the class as a facade.
+Callout Lib passes the API config to `config()`, and the method fills it in. `Callout.send()` needs only the `Callout.Api` interface. Extending the abstract `Callout` class lets the [facade methods](#facade-methods) call `send()` without the `Callout.` prefix.
 
 ## Named Credential
 
-`Callout.ApiConfig` creates the API config of the facade, and `namedCredential(String name)` names the Named Credential. Every endpoint of the facade sends its request to:
+`namedCredential(String name)` of the API config names the Named Credential. Every endpoint of the facade sends its request to:
 
 ```text
 callout:<name><path of the endpoint>
 ```
 
-With `Callout.ApiConfig.namedCredential('FakeApi')` and an endpoint on `/posts/{postId}`, the request goes to `callout:FakeApi/posts/1`. See [Installation](/installation#named-credentials) for the Named Credential setup.
+With `config.namedCredential('FakeApi')` and an endpoint on `/posts/{postId}`, the request goes to `callout:FakeApi/posts/1`. See [Installation](/installation#named-credentials) for the Named Credential setup.
 
 ## Facade Methods
 
-Give the facade one static method per endpoint. The method sends the endpoint and casts the body, so callers get a typed response and never see `Callout.send()`:
+Give the facade a static `call()` that returns a new instance, and one method per endpoint, like a SOQL Lib selector. The method sends the endpoint and casts the body, so callers get a typed response and never see `Callout.send()`:
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.ApiConfig.namedCredential('FakeApi');
+    public static FakeApiCallout call() {
+        return new FakeApiCallout();
     }
 
-    public static FakeApiGetPosts.Response getPosts() {
-        return (FakeApiGetPosts.Response) Callout.send(new FakeApiGetPosts()).body();
+    public void config(Callout.ApiConfig config) {
+        config.namedCredential('FakeApi');
     }
 
-    public static FakeApiGetPost.Response getPost(Integer postId) {
-        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
+    public FakeApiGetPosts.Response getPosts() {
+        return (FakeApiGetPosts.Response) send(new FakeApiGetPosts()).body();
     }
 
-    public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
-        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request).body();
+    public FakeApiGetPost.Response getPost(Integer postId) {
+        return (FakeApiGetPost.Response) send(new FakeApiGetPost(), postId).body();
+    }
+
+    public FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
+        return (FakeApiCreatePost.Response) send(new FakeApiCreatePost(), request).body();
     }
 }
 ```
 
 ```apex
-FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+FakeApiGetPost.Response post = FakeApiCallout.call().getPost(1);
 ```
+
+`send()` is the static `Callout.send()`, which the facade inherits from `Callout`. Call it without `this.`: `this.send()` does not compile. One instance can send any number of callouts.
 
 The facade then lists every endpoint of the system in one place.
 
 ::: tip
-Facade methods are a convention. `Callout.send()` is public, so nothing stops code from calling it directly. Keep every call in the facade so that a search for `FakeApiCallout.` finds every callout to the system.
+Facade methods are a convention. `Callout.send()` is public, so code can also send an endpoint directly, such as `Callout.send(new FakeApiGetPost(), 1)`. Keep every call in the facade so that a search for `FakeApiCallout.` finds every callout to the system.
 :::
 
 ## API Config
 
-The API config is shared by every endpoint of the facade. Besides the Named Credential, `Callout.ApiConfig` accepts an error response type, a logging setting, `muteExceptions()`, a description, a timeout and headers:
+The API config is shared by every endpoint of the facade. Besides the Named Credential, the API config accepts an error response type, a logging setting, `muteExceptions()`, a description, a timeout and headers:
 
 ```apex
-public Callout.ApiConfig config() {
-    return Callout.ApiConfig.namedCredential('FakeApi')
+public void config(Callout.ApiConfig config) {
+    config.namedCredential('FakeApi')
         .errorResponseType(FakeApiCallout.Error.class)
         .description('Public test API')
         .timeout(20000)
@@ -95,8 +101,8 @@ public Callout.ApiConfig config() {
 Set the timeout and the headers every endpoint of the system shares once, in the API config:
 
 ```apex
-public Callout.ApiConfig config() {
-    return Callout.ApiConfig.namedCredential('FakeApi')
+public void config(Callout.ApiConfig config) {
+    config.namedCredential('FakeApi')
         .timeout(20000)
         .header('Accept', 'application/json');
 }
@@ -131,8 +137,8 @@ A system usually returns its errors in one format. Set it once in the API config
 
 ```apex
 public with sharing class FakeApiCallout extends Callout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.ApiConfig.namedCredential('FakeApi').errorResponseType(FakeApiCallout.Error.class);
+    public void config(Callout.ApiConfig config) {
+        config.namedCredential('FakeApi').errorResponseType(FakeApiCallout.Error.class);
     }
 
     public class Error {
@@ -149,8 +155,8 @@ An endpoint config replaces it with its own [`errorResponseType()` or `responseT
 `logAll()`, `logErrors()` and `logNothing()` set which callouts of the system reach the [logger](/guide/logging). By default, only errors do.
 
 ```apex
-public Callout.ApiConfig config() {
-    return Callout.ApiConfig.namedCredential('FakeApi').logAll();
+public void config(Callout.ApiConfig config) {
+    config.namedCredential('FakeApi').logAll();
 }
 ```
 
@@ -159,8 +165,8 @@ An endpoint config replaces the setting for its endpoint with its own [`logAll()
 ### Mute Exceptions
 
 ```apex
-public Callout.ApiConfig config() {
-    return Callout.ApiConfig.namedCredential('FakeApi').muteExceptions();
+public void config(Callout.ApiConfig config) {
+    config.namedCredential('FakeApi').muteExceptions();
 }
 ```
 

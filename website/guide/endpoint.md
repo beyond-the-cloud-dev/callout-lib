@@ -4,22 +4,22 @@ An endpoint is one method and path of an external system, such as `GET /posts/{p
 
 ```apex
 public interface Endpoint {
-    EndpointConfig config();
+    void config(EndpointConfig config);
     Api api();
 }
 ```
 
-| Method     | Returns                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------- |
-| `config()` | The [endpoint config](/guide/endpoint-config): method, path, headers, timeout, response types. |
-| `api()`    | The [facade](/guide/api) the endpoint belongs to. Its API config names the Named Credential.   |
+| Method     | What it does                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `config()` | Fills in the [endpoint config](/guide/endpoint-config) that Callout Lib passes in: method, path, headers, timeout, response types. |
+| `api()`    | Returns the [facade](/guide/api) the endpoint belongs to. Its API config names the Named Credential.                               |
 
 ## Example
 
 ```apex
 public with sharing class FakeApiGetPosts implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Get Posts')
             .timeout(20000)
             .getOn('/posts')
@@ -53,10 +53,10 @@ public with sharing class FakeApiGetPosts implements Callout.Endpoint {
 
 An endpoint can implement two more interfaces:
 
-| Interface               | Method                        | Purpose                                                                               |
-| ----------------------- | ----------------------------- | ------------------------------------------------------------------------------------- |
-| `Callout.Parameterized` | `Params params(Object input)` | Maps the caller's input to path, query and body. See [Request Params](/guide/params). |
-| `Callout.OrgMockable`   | `List<OrgMock> orgMocks()`    | Org mocks for scratch orgs. See [Org Mocks](/guide/org-mocks).                        |
+| Interface               | Method                                     | Purpose                                                                               |
+| ----------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `Callout.Parameterized` | `void params(Params params, Object input)` | Maps the caller's input to path, query and body. See [Request Params](/guide/params). |
+| `Callout.OrgMockable`   | `List<OrgMock> orgMocks()`                 | Org mocks for scratch orgs. See [Org Mocks](/guide/org-mocks).                        |
 
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {

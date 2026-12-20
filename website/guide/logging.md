@@ -60,16 +60,16 @@ Only callouts are logged. An [org mock](/guide/org-mocks) answer is not, because
 Set the logging of every endpoint of a system in the [API config](/guide/api#logging):
 
 ```apex
-public Callout.ApiConfig config() {
-    return Callout.ApiConfig.namedCredential('FakeApi').logAll();
+public void config(Callout.ApiConfig config) {
+    config.namedCredential('FakeApi').logAll();
 }
 ```
 
 Set it for one endpoint in the [endpoint config](/guide/endpoint-config#logging):
 
 ```apex
-public Callout.EndpointConfig config() {
-    return Callout.EndpointConfig.postOn('/oauth/token').logNothing();
+public void config(Callout.EndpointConfig config) {
+    config.postOn('/oauth/token').logNothing();
 }
 ```
 

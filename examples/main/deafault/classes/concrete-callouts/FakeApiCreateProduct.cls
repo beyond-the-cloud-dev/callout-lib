@@ -1,6 +1,6 @@
 public with sharing class FakeApiCreateProduct implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Create Product')
             .timeout(20000)
             .postOn('/products')

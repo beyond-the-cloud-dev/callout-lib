@@ -12,11 +12,11 @@ public static Callout.Response send(Endpoint endpoint, Object input);
 | `endpoint` | The [endpoint](/guide/endpoint) to send.                                                                                                    |
 | `input`    | Passed to `params()` when the endpoint implements `Callout.Parameterized`; otherwise sent as the body. See [Request Params](/guide/params). |
 
-Call it from a [facade method](/guide/api#facade-methods), and read and cast the body there:
+Call it from a [facade method](/guide/api#facade-methods), and read and cast the body there. A facade that extends `Callout` calls it as `send()`:
 
 ```apex
-public static FakeApiGetPost.Response getPost(Integer postId) {
-    return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
+public FakeApiGetPost.Response getPost(Integer postId) {
+    return (FakeApiGetPost.Response) send(new FakeApiGetPost(), postId).body();
 }
 ```
 
@@ -81,7 +81,7 @@ Catch `Callout.ErrorResponseException` to handle a status code of `400` or above
 
 ```apex
 try {
-    FakeApiGetPost.Response post = FakeApiCallout.getPost(postId);
+    FakeApiGetPost.Response post = FakeApiCallout.call().getPost(postId);
 } catch (Callout.ErrorResponseException e) {
     FakeApiCallout.Error error = (FakeApiCallout.Error) e.error();
     System.debug(e.statusCode() + ': ' + error.message);
@@ -98,9 +98,9 @@ try {
 A facade method can turn an expected status code into a return value:
 
 ```apex
-public static FakeApiGetPost.Response findPost(Integer postId) {
+public FakeApiGetPost.Response findPost(Integer postId) {
     try {
-        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
+        return (FakeApiGetPost.Response) send(new FakeApiGetPost(), postId).body();
     } catch (Callout.ErrorResponseException e) {
         if (e.statusCode() == 404) {
             return null;
@@ -121,8 +121,8 @@ Exceptions are not handled yet. A `CalloutException` from `Http.send()`, such as
 `muteExceptions()` makes `Callout.send()` return an empty response instead of throwing: `body()`, `bodyAsMap()`, `bodyAsBlob()` and `httpResponse()` all return `null`. Call it in the [endpoint config](/guide/endpoint-config#mute-exceptions) for one endpoint, or in the [API config](/guide/api#mute-exceptions) for every endpoint of the system:
 
 ```apex
-public Callout.EndpointConfig config() {
-    return Callout.EndpointConfig.postOn('/events').muteExceptions();
+public void config(Callout.EndpointConfig config) {
+    config.postOn('/events').muteExceptions();
 }
 ```
 

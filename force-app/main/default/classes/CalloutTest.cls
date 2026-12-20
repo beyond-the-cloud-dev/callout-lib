@@ -4,7 +4,14 @@
  * Licensed under the MIT License (https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/LICENSE)
  *
  * v0.1.0
+ *
+ * PMD False Positives:
+ * - ApexDoc: Test endpoints and APIs are self-documented.
+ * - CyclomaticComplexity: It is a library and we tried to put everything into ONE test class
+ * - ApexUnitTestClassShouldHaveRunAs: Callouts do not depend on the running user
+ * - EmptyStatementBlock: Test endpoints implement interface methods they do not need
  **/
+@SuppressWarnings('PMD.ApexDoc,PMD.CyclomaticComplexity,PMD.ApexUnitTestClassShouldHaveRunAs,PMD.EmptyStatementBlock')
 @IsTest(IsParallel=true)
 private class CalloutTest {
     @IsTest
@@ -397,7 +404,7 @@ private class CalloutTest {
     }
 
     @IsTest
-    static void paramsReturningNull() {
+    static void paramsSettingNothing() {
         // Setup
         Callout.mock(GetFeedEndpoint.class);
 
@@ -405,7 +412,7 @@ private class CalloutTest {
         Callout.send(new GetFeedEndpoint(), 'apex');
 
         // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/feed').get(), 'The request should be sent without params when params() returns null.');
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/feed').get(), 'The request should be sent without params when params() sets nothing.');
     }
 
     @IsTest
@@ -1345,44 +1352,44 @@ private class CalloutTest {
     }
 
     public class TestApi implements Callout.Api {
-        public Callout.ApiConfig config() {
-            return Callout.ApiConfig.namedCredential('TestApi').description('Test API').errorResponseType(ApiError.class);
+        public void config(Callout.ApiConfig config) {
+            config.namedCredential('TestApi').description('Test API').errorResponseType(ApiError.class);
         }
     }
 
     public class AuditedApi implements Callout.Api {
-        public Callout.ApiConfig config() {
-            return Callout.ApiConfig.namedCredential('TestApi').logAll();
+        public void config(Callout.ApiConfig config) {
+            config.namedCredential('TestApi').logAll();
         }
     }
 
     public class MutedApi implements Callout.Api {
-        public Callout.ApiConfig config() {
-            return Callout.ApiConfig.namedCredential('TestApi').muteExceptions();
+        public void config(Callout.ApiConfig config) {
+            config.namedCredential('TestApi').muteExceptions();
         }
     }
 
     public class ReportsApi implements Callout.Api {
-        public Callout.ApiConfig config() {
-            return Callout.ApiConfig.namedCredential('TestApi').logErrors();
+        public void config(Callout.ApiConfig config) {
+            config.namedCredential('TestApi').logErrors();
         }
     }
 
     public class HealthApi implements Callout.Api {
-        public Callout.ApiConfig config() {
-            return Callout.ApiConfig.namedCredential('TestApi').logNothing();
+        public void config(Callout.ApiConfig config) {
+            config.namedCredential('TestApi').logNothing();
         }
     }
 
     public class ProfileApi implements Callout.Api {
-        public Callout.ApiConfig config() {
-            return Callout.ApiConfig.namedCredential('TestApi').timeout(5000).header('Accept', 'application/json').header('X-Client-Id', 'client-42');
+        public void config(Callout.ApiConfig config) {
+            config.namedCredential('TestApi').timeout(5000).header('Accept', 'application/json').header('X-Client-Id', 'client-42');
         }
     }
 
     public class GetProfileEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/profile');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/profile');
         }
 
         public Callout.Api api() {
@@ -1391,8 +1398,8 @@ private class CalloutTest {
     }
 
     public class GetXmlProfileEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/profile.xml').header('Accept', 'application/xml');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/profile.xml').header('Accept', 'application/xml');
         }
 
         public Callout.Api api() {
@@ -1401,8 +1408,8 @@ private class CalloutTest {
     }
 
     public class GetAuditEntriesEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/audit-entries');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/audit-entries');
         }
 
         public Callout.Api api() {
@@ -1411,8 +1418,8 @@ private class CalloutTest {
     }
 
     public class GetAuditSummaryEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/audit-summary').logErrors();
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/audit-summary').logErrors();
         }
 
         public Callout.Api api() {
@@ -1421,8 +1428,8 @@ private class CalloutTest {
     }
 
     public class GetStatsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/stats');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/stats');
         }
 
         public Callout.Api api() {
@@ -1431,8 +1438,8 @@ private class CalloutTest {
     }
 
     public class GetReportEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/report');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/report');
         }
 
         public Callout.Api api() {
@@ -1441,8 +1448,8 @@ private class CalloutTest {
     }
 
     public class GetHealthEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/health');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/health');
         }
 
         public Callout.Api api() {
@@ -1451,8 +1458,8 @@ private class CalloutTest {
     }
 
     public class GetCommentsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/comments').logAll();
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/comments').logAll();
         }
 
         public Callout.Api api() {
@@ -1461,8 +1468,8 @@ private class CalloutTest {
     }
 
     public class LoginEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/auth/login').logNothing();
+        public void config(Callout.EndpointConfig config) {
+            config.postOn('/auth/login').logNothing();
         }
 
         public Callout.Api api() {
@@ -1471,8 +1478,8 @@ private class CalloutTest {
     }
 
     public class TrackEventEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/events').successResponseType(Job.class).muteExceptions();
+        public void config(Callout.EndpointConfig config) {
+            config.postOn('/events').successResponseType(Job.class).muteExceptions();
         }
 
         public Callout.Api api() {
@@ -1489,20 +1496,16 @@ private class CalloutTest {
     }
 
     public class GetPostEndpoint implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.description('Get Post')
-                .timeout(20000)
-                .getOn('/posts/{postId}')
-                .header('Content-Type', 'application/json')
-                .successResponseType(Post.class);
+        public void config(Callout.EndpointConfig config) {
+            config.description('Get Post').timeout(20000).getOn('/posts/{postId}').header('Content-Type', 'application/json').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object postId) {
-            return Callout.Params.path('postId', postId);
+        public void params(Callout.Params params, Object postId) {
+            params.path('postId', postId);
         }
 
         public List<Callout.OrgMock> orgMocks() {
@@ -1511,8 +1514,8 @@ private class CalloutTest {
     }
 
     public class GetPostCommentsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/posts/{postId}/comments');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/posts/{postId}/comments');
         }
 
         public Callout.Api api() {
@@ -1521,8 +1524,8 @@ private class CalloutTest {
     }
 
     public class GetPostsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/posts').successResponseType(List<Post>.class);
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/posts').successResponseType(List<Post>.class);
         }
 
         public Callout.Api api() {
@@ -1531,17 +1534,17 @@ private class CalloutTest {
     }
 
     public class SearchPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/posts').header('Accept', 'application/json').successResponseType(List<Post>.class);
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/posts').header('Accept', 'application/json').successResponseType(List<Post>.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object input) {
+        public void params(Callout.Params params, Object input) {
             SearchRequest request = (SearchRequest) input;
-            return Callout.Params
+            params
                 .query('search', request.keyword)
                 .query('author', request.author)
                 .query('page', request.page)
@@ -1551,8 +1554,8 @@ private class CalloutTest {
     }
 
     public class CreatePostEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/posts')
+        public void config(Callout.EndpointConfig config) {
+            config.postOn('/posts')
                 .header('Content-Type', 'application/json')
                 .requestType(Post.class)
                 .successResponseType(Post.class)
@@ -1567,52 +1570,52 @@ private class CalloutTest {
     }
 
     public class UpdatePostEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.putOn('/posts/{postId}').requestType(Post.class).successResponseType(Post.class);
+        public void config(Callout.EndpointConfig config) {
+            config.putOn('/posts/{postId}').requestType(Post.class).successResponseType(Post.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object input) {
+        public void params(Callout.Params params, Object input) {
             Post post = (Post) input;
-            return Callout.Params.path('postId', post.id).body(post);
+            params.path('postId', post.id).body(post);
         }
     }
 
     public class PatchPostEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.patchOn('/posts/{postId}').requestType(Post.class).successResponseType(Post.class);
+        public void config(Callout.EndpointConfig config) {
+            config.patchOn('/posts/{postId}').requestType(Post.class).successResponseType(Post.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object input) {
+        public void params(Callout.Params params, Object input) {
             Post post = (Post) input;
-            return Callout.Params.path('postId', post.id).body(post);
+            params.path('postId', post.id).body(post);
         }
     }
 
     public class DeletePostEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.deleteOn('/posts/{postId}').successResponseType(Post.class);
+        public void config(Callout.EndpointConfig config) {
+            config.deleteOn('/posts/{postId}').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object postId) {
-            return Callout.Params.path('postId', postId);
+        public void params(Callout.Params params, Object postId) {
+            params.path('postId', postId);
         }
     }
 
     public class SecuredEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/secured').clientCertificateName('TestCertificate').successResponseType(Post.class);
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/secured').clientCertificateName('TestCertificate').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
@@ -1621,36 +1624,36 @@ private class CalloutTest {
     }
 
     public class UploadFileEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/files').compressed();
+        public void config(Callout.EndpointConfig config) {
+            config.postOn('/files').compressed();
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object file) {
-            return Callout.Params.bodyAsBlob((Blob) file);
+        public void params(Callout.Params params, Object file) {
+            params.bodyAsBlob((Blob) file);
         }
     }
 
     public class RequestTokenEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/oauth/token').header('Content-Type', 'application/x-www-form-urlencoded');
+        public void config(Callout.EndpointConfig config) {
+            config.postOn('/oauth/token').header('Content-Type', 'application/x-www-form-urlencoded');
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object form) {
-            return Callout.Params.bodyAsForm((Map<String, Object>) form);
+        public void params(Callout.Params params, Object form) {
+            params.bodyAsForm((Map<String, Object>) form);
         }
     }
 
     public class DownloadFileEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/files/report.pdf');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/files/report.pdf');
         }
 
         public Callout.Api api() {
@@ -1659,51 +1662,51 @@ private class CalloutTest {
     }
 
     public class CreateXmlPostEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/xml/posts').header('Content-Type', 'application/xml').successResponseType(Post.class);
+        public void config(Callout.EndpointConfig config) {
+            config.postOn('/xml/posts').header('Content-Type', 'application/xml').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object document) {
-            return Callout.Params.bodyDocument((Dom.Document) document);
+        public void params(Callout.Params params, Object document) {
+            params.bodyDocument((Dom.Document) document);
         }
     }
 
     public class TrackPostViewEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.postOn('/posts/{postId}/views').muteExceptions();
+        public void config(Callout.EndpointConfig config) {
+            config.postOn('/posts/{postId}/views').muteExceptions();
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object postId) {
-            return Callout.Params.path('postId', postId);
+        public void params(Callout.Params params, Object postId) {
+            params.path('postId', postId);
         }
     }
 
     public class GetAuthorEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/authors/{authorId}');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/authors/{authorId}');
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object input) {
+        public void params(Callout.Params params, Object input) {
             AuthorRequest request = (AuthorRequest) input;
-            return Callout.Params.path('authorId', request.authorId).path('postId', request.postId);
+            params.path('authorId', request.authorId).path('postId', request.postId);
         }
     }
 
     public class GetCategoriesEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('categories');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('categories');
         }
 
         public Callout.Api api() {
@@ -1712,8 +1715,8 @@ private class CalloutTest {
     }
 
     public class GetDraftsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.description('Get Drafts').successResponseType(List<Post>.class);
+        public void config(Callout.EndpointConfig config) {
+            config.description('Get Drafts').successResponseType(List<Post>.class);
         }
 
         public Callout.Api api() {
@@ -1722,50 +1725,49 @@ private class CalloutTest {
     }
 
     public class GetPublishedPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/posts?status=published').successResponseType(List<Post>.class);
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/posts?status=published').successResponseType(List<Post>.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object keyword) {
-            return Callout.Params.query('search', keyword);
+        public void params(Callout.Params params, Object keyword) {
+            params.query('search', keyword);
         }
     }
 
     public class GetTopPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/posts/top').successResponseType(List<Post>.class);
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/posts/top').successResponseType(List<Post>.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object minScore) {
-            return Callout.Params.query('minScore', minScore);
+        public void params(Callout.Params params, Object minScore) {
+            params.query('minScore', minScore);
         }
     }
 
     public class GetFeedEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/feed');
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/feed');
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object input) {
-            return null;
+        public void params(Callout.Params params, Object input) {
         }
     }
 
     public class GetSettingsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/settings').successResponseType(Map<String, Object>.class).errorResponseType(Map<String, Object>.class);
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/settings').successResponseType(Map<String, Object>.class).errorResponseType(Map<String, Object>.class);
         }
 
         public Callout.Api api() {
@@ -1774,8 +1776,8 @@ private class CalloutTest {
     }
 
     public class GetTagsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/tags').successResponseType(List<Object>.class);
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/tags').successResponseType(List<Object>.class);
         }
 
         public Callout.Api api() {
@@ -1784,8 +1786,8 @@ private class CalloutTest {
     }
 
     public class PingEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.EndpointConfig.getOn('/ping').successResponseType(Object.class);
+        public void config(Callout.EndpointConfig config) {
+            config.getOn('/ping').successResponseType(Object.class);
         }
 
         public Callout.Api api() {

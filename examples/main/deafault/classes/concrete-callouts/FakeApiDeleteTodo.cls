@@ -1,6 +1,6 @@
 public with sharing class FakeApiDeleteTodo implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.EndpointConfig
+    public void config(Callout.EndpointConfig config) {
+        config
             .description('Fake API Delete Todo')
             .timeout(20000)
             .deleteOn('/todos/{todoId}')
@@ -12,8 +12,8 @@ public with sharing class FakeApiDeleteTodo implements Callout.Endpoint, Callout
         return new FakeApiCallout();
     }
 
-    public Callout.Params params(Object todoId) {
-        return Callout.Params.path('todoId', todoId);
+    public void params(Callout.Params params, Object todoId) {
+        params.path('todoId', todoId);
     }
 
     public class Response {
