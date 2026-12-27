@@ -1,0 +1,91 @@
+# Response Types
+
+Choose the Apex class that a response body is deserialized into.
+
+**Example**
+
+```apex
+public Callout.EndpointConfig config() {
+    return Callout.PostOn('/posts')
+        .successResponseType(FakeApiCreatePost.Response.class)
+        .errorResponseType(FakeApiCreatePost.Error.class)
+        .responseTypeForCode(409, FakeApiCreatePost.Conflict.class);
+}
+```
+
+- Every type is optional. Without one, the body comes back as `null`.
+- For a body without a fixed shape, use `Map<String, Object>.class`, `List<Object>.class` or `Object.class`.
+
+## successResponseType
+
+The type for status codes below `400`. The body comes from [`body()`](/callout/response#callout-response).
+
+**Signature**
+
+```apex
+EndpointConfig successResponseType(System.Type type);
+```
+
+**Standard Apex**
+
+```apex
+PostResponse post = (PostResponse) JSON.deserialize(
+    response.getBody(),
+    PostResponse.class
+);
+```
+
+**Callout Lib**
+
+```apex
+Callout.GetOn('/posts/{postId}')
+    .successResponseType(FakeApiGetPost.Response.class);
+```
+
+## errorResponseType
+
+The type for status codes of `400` and above. The body comes from [`error()`](/callout/response#callout-errorresponseexception).
+
+**Signature**
+
+```apex
+ApiConfig errorResponseType(System.Type type);      // All endpoints
+EndpointConfig errorResponseType(System.Type type); // One endpoint
+```
+
+**Example**
+
+A system usually returns its errors in one format. Declare it once, in the API. An endpoint with its own error type wins over it.
+
+```apex
+public with sharing class FakeApiCallout implements Callout.Api {
+    public Callout.ApiConfig config() {
+        return Callout.NamedCredential('FakeApi')
+            .errorResponseType(FakeApiCallout.Error.class);
+    }
+
+    public class Error {
+        public String error;
+        public String message;
+    }
+}
+```
+
+## responseTypeForCode
+
+The type for one status code. It replaces the success or error response type.
+
+**Signature**
+
+```apex
+EndpointConfig responseTypeForCode(Integer statusCode, System.Type type);
+```
+
+**Example**
+
+```apex
+Callout.PostOn('/posts')
+    .responseTypeForCode(409, FakeApiCreatePost.Conflict.class);
+```
+
+When a success status code has a type of its own, check the status code before you cast `body()`.

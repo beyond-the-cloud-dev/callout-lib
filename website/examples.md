@@ -1,226 +1,40 @@
 # Examples
 
-The repository ships a full facade for a public test API, the [DevToolbox Fake API](https://www.devtoolbox.co.in/api/fake): 25 endpoints for posts, comments, users, products, todos and authentication. The code is in [`examples/main/deafault`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/examples/main/deafault). See [Installation](/installation#try-the-examples) to deploy it.
+Complete classes that combine several features.
 
-## GET Without Input
+## Reading a Post
 
-The endpoint takes no input, so it implements only `Callout.Endpoint`:
+The API holds what every endpoint of the system shares. The endpoint reads one post, and answers with an org mock in scratch orgs.
 
 ```apex
-public with sharing class FakeApiGetPosts implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/posts')
-            .description('Fake API Get Posts')
+public with sharing class FakeApiCallout implements Callout.Api {
+    public Callout.ApiConfig config() {
+        return Callout.NamedCredential('FakeApi')
             .timeout(20000)
-            .header('Content-Type', 'application/json')
-            .successResponseType(FakeApiGetPosts.Response.class);
+            .header('Accept', 'application/json')
+            .errorResponseType(FakeApiCallout.Error.class);
     }
 
-    public Callout.Api api() {
-        return new FakeApiCallout();
+    public static FakeApiGetPost.Response getPost(Integer postId) {
+        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
     }
 
-    public class Response {
-        public List<Post> data;
-    }
-
-    public class Post {
-        public Integer id;
-        public String title;
-        public String author;
-    }
-}
-```
-
-```apex
-// FakeApiCallout
-public static FakeApiGetPosts.Response getPosts() {
-    return (FakeApiGetPosts.Response) Callout.send(new FakeApiGetPosts()).body();
-}
-```
-
-```apex
-for (FakeApiGetPosts.Post post : FakeApiCallout.getPosts().data) {
-    System.debug(post.title);
-}
-```
-
-## GET with a Path Parameter
-
-```apex
-public Callout.EndpointConfig config() {
-    return Callout.GetOn('/posts/{postId}')
-        .header('Content-Type', 'application/json')
-        .successResponseType(FakeApiGetPost.Response.class);
-}
-
-public Callout.Params params(Object postId) {
-    return Callout.Params().path('postId', postId);
-}
-```
-
-```apex
-FakeApiGetPost.Response post = FakeApiCallout.getPost(1); // GET callout:FakeApi/posts/1
-```
-
-## GET with Query Parameters
-
-The `Request` class collects the filters, and `params()` maps them to query parameters. `null` filters are skipped:
-
-```apex
-public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/posts')
-            .header('Content-Type', 'application/json')
-            .successResponseType(FakeApiSearchPosts.Response.class);
-    }
-
-    public Callout.Api api() {
-        return new FakeApiCallout();
-    }
-
-    public Callout.Params params(Object input) {
-        Request request = (Request) input;
-        return Callout.Params()
-            .query('search', request.keyword) // search and limit are reserved words in Apex
-            .query('author', request.author)
-            .query('page', request.page)
-            .query('limit', request.pageSize);
-    }
-
-    public class Request {
-        public String keyword;
-        public String author;
-        public Integer page;
-        public Integer pageSize;
-    }
-
-    public class Response {
-        public List<Post> data;
-        public Meta meta;
-    }
-
-    // Post and Meta
-}
-```
-
-```apex
-FakeApiSearchPosts.Request request = new FakeApiSearchPosts.Request();
-request.keyword = 'apex';
-request.pageSize = 5;
-
-FakeApiSearchPosts.Response response = FakeApiCallout.searchPosts(request);
-// GET callout:FakeApi/posts?search=apex&limit=5
-```
-
-A single value works too. `FakeApiGetComments` takes the post Id as its input:
-
-```apex
-public Callout.Params params(Object postId) {
-    return Callout.Params().query('post_id', postId);
-}
-```
-
-## POST with a Body
-
-The `Request` class is the body. The endpoint does not implement `Callout.Parameterized`, so `Callout.send()` sends the input as the body, serialized with `JSON.serialize()`:
-
-```apex
-public with sharing class FakeApiCreatePost implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.PostOn('/posts')
-            .header('Content-Type', 'application/json')
-            .successResponseType(FakeApiCreatePost.Response.class)
-            .requestType(FakeApiCreatePost.Request.class);
-    }
-
-    public Callout.Api api() {
-        return new FakeApiCallout();
-    }
-
-    public class Request {
-        public String title;
-        public String body;
-        public String author;
-        public List<String> tags;
-    }
-
-    public class Response {
-        public Boolean success;
+    public class Error {
+        public String error;
         public String message;
-        public Post data;
     }
-
-    // Post
 }
 ```
 
 ```apex
-FakeApiCreatePost.Request request = new FakeApiCreatePost.Request();
-request.title = 'Callout Lib';
-request.body = 'One facade per system.';
-request.author = 'Beyond The Cloud';
-
-FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
-```
-
-## PUT with a Path Parameter and a Body
-
-One `Request` carries the Id for the path and the fields for the body. `transient` keeps the Id out of the JSON, and `JSON.serialize(request, true)` leaves out the fields the caller did not set:
-
-```apex
-public with sharing class FakeApiUpdateUser implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.PutOn('/users/{userId}')
-            .header('Content-Type', 'application/json')
-            .successResponseType(FakeApiUpdateUser.Response.class)
-            .requestType(FakeApiUpdateUser.Request.class);
-    }
-
+public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.Params params(Object input) {
-        Request request = (Request) input;
-        return Callout.Params()
-            .path('userId', request.userId)
-            .body(JSON.serialize(request, true));
-    }
-
-    public class Request {
-        public transient Integer userId;
-        public String name;
-        public String email;
-        public String role;
-    }
-
-    // Response and User
-}
-```
-
-```apex
-FakeApiUpdateUser.Request request = new FakeApiUpdateUser.Request();
-request.userId = 3;
-request.role = 'admin';
-
-FakeApiCallout.updateUser(request);
-// PUT callout:FakeApi/users/3
-// {"role":"admin"}
-```
-
-## DELETE with Org Mocks
-
-```apex
-public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
     public Callout.EndpointConfig config() {
-        return Callout.DeleteOn('/posts/{postId}')
-            .header('Content-Type', 'application/json')
-            .successResponseType(FakeApiDeletePost.Response.class);
-    }
-
-    public Callout.Api api() {
-        return new FakeApiCallout();
+        return Callout.GetOn('/posts/{postId}')
+            .successResponseType(FakeApiGetPost.Response.class);
     }
 
     public Callout.Params params(Object postId) {
@@ -229,22 +43,89 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.OrgMock().name('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
-            Callout.OrgMock().name('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
+            Callout.OrgMock()
+                .name('Found')
+                .body('{"id":1,"title":"Mocked post"}')
+                .asDefault(),
+            Callout.OrgMock()
+                .name('Not found')
+                .statusCodeNotFound()
+                .body('{"message":"Post not found."}')
         };
     }
 
     public class Response {
-        public Boolean success;
-        public String message;
         public Integer id;
+        public String title;
+        public String author;
     }
 }
 ```
 
-In a scratch org, `FakeApiCallout.deletePost(1)` returns the `Deleted` org mock. See [Org Mocks](/guide/org-mocks).
+The caller gets a typed post, or a typed error:
 
-## All Endpoints
+```apex
+try {
+    FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+    System.debug(post.title);
+} catch (Callout.ErrorResponseException e) {
+    FakeApiCallout.Error error = (FakeApiCallout.Error) e.error();
+    System.debug(e.statusCode() + ': ' + error?.message);
+}
+```
+
+The tests mock the endpoint by its class:
+
+```apex
+@IsTest
+private class FakeApiCalloutTest {
+    @IsTest
+    static void shouldReturnPost() {
+        Callout.mock(FakeApiGetPost.class).body('{"title":"Callout Lib"}');
+
+        Test.startTest();
+        FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+        Test.stopTest();
+
+        Assert.areEqual('Callout Lib', post.title, 'Post should be mocked.');
+    }
+
+    @IsTest
+    static void shouldThrowWhenPostDoesNotExist() {
+        Callout.mock(FakeApiGetPost.class)
+            .statusCodeNotFound()
+            .body('{"message":"Post not found."}');
+
+        try {
+            FakeApiCallout.getPost(1);
+            Assert.fail('A 404 should throw.');
+        } catch (Callout.ErrorResponseException e) {
+            FakeApiCallout.Error error = (FakeApiCallout.Error) e.error();
+            Assert.areEqual('Post not found.', error.message, 'Error should be typed.');
+        }
+    }
+}
+```
+
+See [Org Mocks](/mocking/org-mocks), [Response](/callout/response) and [Unit Tests](/mocking/unit-tests).
+
+## Examples in the Repository
+
+The repository has a full facade for a public test API, the [DevToolbox Fake API](https://www.devtoolbox.co.in/api/fake): 25 endpoints for posts, comments, users, products, todos and authentication. The code is in [`examples/main/deafault`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/examples/main/deafault).
+
+Deploy it to a scratch org or sandbox, and assign the permission set of its Named Credential:
+
+```bash
+sf project deploy start --source-dir force-app --source-dir examples --target-org <your-org>
+sf org assign permset --name FakeApi --target-org <your-org>
+```
+
+```apex
+FakeApiGetPosts.Response posts = FakeApiCallout.getPosts();
+System.debug(posts.data[0].title);
+```
+
+The examples use `Callout` without a namespace, so they do not compile against the unlocked package.
 
 | Facade method     | Endpoint                       | Input      | Org mocks |
 | ----------------- | ------------------------------ | ---------- | --------- |

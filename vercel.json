@@ -1,5 +1,57 @@
 {
   "buildCommand": "npm run docs:build",
   "outputDirectory": "website/.vitepress/dist",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/getting-started",
+      "destination": "/introduction",
+      "statusCode": 301
+    },
+    {
+      "source": "/guide/api",
+      "destination": "/callout/api",
+      "statusCode": 301
+    },
+    {
+      "source": "/guide/endpoint",
+      "destination": "/callout/endpoint",
+      "statusCode": 301
+    },
+    {
+      "source": "/guide/endpoint-config",
+      "destination": "/callout/endpoint",
+      "statusCode": 301
+    },
+    {
+      "source": "/guide/params",
+      "destination": "/callout/params",
+      "statusCode": 301
+    },
+    {
+      "source": "/guide/send",
+      "destination": "/callout/response",
+      "statusCode": 301
+    },
+    {
+      "source": "/guide/logging",
+      "destination": "/advanced/logger",
+      "statusCode": 301
+    },
+    {
+      "source": "/guide/org-mocks",
+      "destination": "/mocking/org-mocks",
+      "statusCode": 301
+    },
+    {
+      "source": "/guide/unit-tests",
+      "destination": "/mocking/unit-tests",
+      "statusCode": 301
+    },
+    {
+      "source": "/api/reference",
+      "destination": "/callout/api",
+      "statusCode": 301
+    }
+  ]
 }

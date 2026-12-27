@@ -8,13 +8,16 @@ hero:
   actions:
     - theme: brand
       text: Get Started
-      link: /getting-started
-    - theme: alt
-      text: Introduction
       link: /introduction
     - theme: alt
-      text: View on GitHub
-      link: https://github.com/beyond-the-cloud-dev/callout-lib
+      text: Callouts
+      link: /callout/api
+    - theme: alt
+      text: Mocking
+      link: /mocking/unit-tests
+    - theme: alt
+      text: Configuration
+      link: /configuration/named-credential
 
 features:
   - title: One Facade per System
@@ -30,30 +33,3 @@ features:
   - title: Org Mocks
     details: Scratch orgs rarely reach external systems. Declare org mocks next to the endpoint and the default one answers in scratch orgs.
 ---
-
-## At a Glance
-
-```apex
-// The facade: one per external system
-public with sharing class FakeApiCallout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.NamedCredential('FakeApi');
-    }
-
-    public static FakeApiGetPost.Response getPost(Integer postId) {
-        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
-    }
-}
-
-// The caller
-FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
-```
-
-The endpoint itself lives in `FakeApiGetPost`. See [Getting Started](/getting-started) for the whole example.
-
-## Beyond The Cloud
-
-Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of open-source Salesforce libraries maintained by [Beyond The Cloud](https://beyondthecloud.dev).
-
-**License:** MIT
-**Copyright:** © 2025 Beyond The Cloud Sp. z o.o.

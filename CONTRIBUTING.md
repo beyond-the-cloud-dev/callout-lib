@@ -159,9 +159,8 @@ The root of the docs site documents `LATEST_VERSION` from `website/.vitepress/ve
 ## 📚 Resources
 
 - [Full Documentation](https://callout.beyondthecloud.dev/)
-- [Getting Started](https://callout.beyondthecloud.dev/getting-started)
+- [Introduction](https://callout.beyondthecloud.dev/introduction)
 - [Examples](https://callout.beyondthecloud.dev/examples)
-- [API Reference](https://callout.beyondthecloud.dev/api/reference)
 
 ## 💬 Questions?
 
