@@ -20,7 +20,7 @@ jobs:
     uses: beyond-the-cloud-dev/cicd-template/.github/workflows/salesforce-ci.yml@main
     with:
       # package/ needs HTTP Mock Lib installed; force-app/ vendors it
-      source-dirs: "force-app examples"
+      source-dirs: "force-app examples/main/deafault/classes"
       node-version: "22"
       sf-cli-version: "latest"
       scratch-org-duration: 1

@@ -106,7 +106,7 @@ Read about the features in the [introduction](https://callout.beyondthecloud.dev
 ## Contributors
 
 <a href="https://github.com/beyond-the-cloud-dev/callout-lib/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=beyond-the-cloud-dev/callout-lib" />
+  <img src="https://contrib.rocks/image?repo=beyond-the-cloud-dev/callout-lib&max=100" />
 </a>
 
 ## License notes
