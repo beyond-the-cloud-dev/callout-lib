@@ -1333,11 +1333,10 @@ private class CalloutTest {
     @IsTest
     static void orgMockChaining() {
         // Setup
-        Callout.OrgMock orgMock = Callout.OrgMock();
+        Callout.OrgMock orgMock = Callout.OrgMock('Found');
 
         // Test
-        Callout.OrgMock chainedOrgMock = orgMock.name('Found')
-            .statusCode(202)
+        Callout.OrgMock chainedOrgMock = orgMock.statusCode(202)
             .statusCodeOk()
             .statusCodeCreated()
             .statusCodeNotFound()
@@ -1509,7 +1508,7 @@ private class CalloutTest {
         }
 
         public List<Callout.OrgMock> orgMocks() {
-            return new List<Callout.OrgMock>{ Callout.OrgMock().name('Found').statusCodeOk().body('{"id":1,"title":"Org mock"}').asDefault() };
+            return new List<Callout.OrgMock>{ Callout.OrgMock('Found').statusCodeOk().body('{"id":1,"title":"Org mock"}').asDefault() };
         }
     }
 

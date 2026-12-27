@@ -17,8 +17,8 @@ public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.OrgMock().name('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
-            Callout.OrgMock().name('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
+            Callout.OrgMock('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
+            Callout.OrgMock('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
         };
     }
 

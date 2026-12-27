@@ -14,12 +14,11 @@ public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.OrgMock()
-                .name('Created')
+            Callout.OrgMock('Created')
                 .statusCodeCreated()
                 .body(new Map<String, Object>{ 'success' => true, 'message' => 'Mocked post created', 'data' => new Map<String, Object>{ 'id' => 1001, 'title' => 'Mocked post' } })
                 .asDefault(),
-            Callout.OrgMock().name('Server error').statusCodeInternalServerError().body('{"success":false,"message":"Server Error"}')
+            Callout.OrgMock('Server error').statusCodeInternalServerError().body('{"success":false,"message":"Server Error"}')
         };
     }
 

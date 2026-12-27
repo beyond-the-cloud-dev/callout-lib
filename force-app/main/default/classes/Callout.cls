@@ -64,8 +64,8 @@ public abstract without sharing class Callout implements Callable {
         return new RequestParams();
     }
 
-    public static OrgMock OrgMock() {
-        return new OrgMockResponse();
+    public static OrgMock OrgMock(String name) {
+        return new OrgMockResponse(name);
     }
 
     public static Response send(Callout.Endpoint endpoint) {
@@ -162,7 +162,6 @@ public abstract without sharing class Callout implements Callable {
         OrgMock statusCodeNotFound();
         OrgMock statusCodeInternalServerError();
         OrgMock body(Object body);
-        OrgMock name(String name);
         OrgMock header(String name, String value);
         OrgMock throwsException(Exception error);
         OrgMock asDefault();
@@ -629,6 +628,7 @@ public abstract without sharing class Callout implements Callable {
     }
 
     private class RequestBuilder {
+        private List<RequestPart> parts = new RequestPart[7];
         private List<System.Type> partTypes = new List<System.Type>{
             RequestEndpoint.class,
             RequestMethod.class,
@@ -638,7 +638,6 @@ public abstract without sharing class Callout implements Callable {
             RequestCompression.class,
             RequestClientCertificate.class
         };
-        private List<RequestPart> parts = new RequestPart[7];
 
         public RequestBuilder() {
             this.parts.set(0, new RequestEndpoint());
@@ -938,13 +937,9 @@ public abstract without sharing class Callout implements Callable {
         private Exception exceptionToThrow;
         private HttpResponse mockedResponse = new HttpResponse();
 
-        public OrgMockResponse() {
-            this.statusCodeOk();
-        }
-
-        public OrgMock name(String name) {
+        public OrgMockResponse(String name) {
             this.name = name;
-            return this;
+            this.statusCodeOk();
         }
 
         public OrgMock statusCode(Integer statusCode) {

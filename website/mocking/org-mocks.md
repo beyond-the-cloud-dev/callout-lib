@@ -34,16 +34,13 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.OrgMock()
-                .name('Found')
+            Callout.OrgMock('Found')
                 .body('{"id":1,"title":"Mocked post"}')
                 .asDefault(),
-            Callout.OrgMock()
-                .name('Not found')
+            Callout.OrgMock('Not found')
                 .statusCodeNotFound()
                 .body('{"error":"Not Found"}'),
-            Callout.OrgMock()
-                .name('Timeout')
+            Callout.OrgMock('Timeout')
                 .throwsException(new CalloutException('Read timed out'))
         };
     }
@@ -59,10 +56,8 @@ Salesforce allows no callout after DML, but an org mock does not check this. See
 **Available Methods**
 
 ```apex
-static Callout.OrgMock OrgMock(); // Status 200 and no body
-
-// Scenario name, for people who read the code
-OrgMock name(String name);
+// Scenario name, for people who read the code. Starts with status 200 and no body
+static Callout.OrgMock OrgMock(String name);
 
 // Status Code
 OrgMock statusCode(Integer statusCode);
@@ -89,8 +84,8 @@ OrgMock asDefault();
 To try another scenario, move `asDefault()` to its org mock and deploy:
 
 ```apex
-Callout.OrgMock().name('Found').body('{"id":1,"title":"Mocked post"}'),
-Callout.OrgMock().name('Not found').statusCodeNotFound().asDefault()
+Callout.OrgMock('Found').body('{"id":1,"title":"Mocked post"}'),
+Callout.OrgMock('Not found').statusCodeNotFound().asDefault()
 ```
 
 To call the real system from a scratch org, remove `asDefault()` from every org mock of the endpoint.

@@ -216,9 +216,9 @@ When scratch orgs can't reach the system, let the endpoint answer there with an 
 ```apex
 public List<Callout.OrgMock> orgMocks() {
     return new List<Callout.OrgMock>{
-        Callout.OrgMock().name('Found').body('{"invoiceNumber":"INV-1","dueDate":"2027-01-31"}').asDefault(),
-        Callout.OrgMock().name('Not found').statusCodeNotFound().body('{"code":"UNKNOWN","message":"No such invoice"}'),
-        Callout.OrgMock().name('Timeout').throwsException(new CalloutException('Read timed out'))
+        Callout.OrgMock('Found').body('{"invoiceNumber":"INV-1","dueDate":"2027-01-31"}').asDefault(),
+        Callout.OrgMock('Not found').statusCodeNotFound().body('{"code":"UNKNOWN","message":"No such invoice"}'),
+        Callout.OrgMock('Timeout').throwsException(new CalloutException('Read timed out'))
     };
 }
 ```

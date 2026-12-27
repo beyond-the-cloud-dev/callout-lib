@@ -43,12 +43,10 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
 
     public List<Callout.OrgMock> orgMocks() {
         return new List<Callout.OrgMock>{
-            Callout.OrgMock()
-                .name('Found')
+            Callout.OrgMock('Found')
                 .body('{"id":1,"title":"Mocked post"}')
                 .asDefault(),
-            Callout.OrgMock()
-                .name('Not found')
+            Callout.OrgMock('Not found')
                 .statusCodeNotFound()
                 .body('{"message":"Post not found."}')
         };
