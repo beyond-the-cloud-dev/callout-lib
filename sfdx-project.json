@@ -27,6 +27,8 @@
   "sfdcLoginUrl": "https://login.salesforce.com",
   "sourceApiVersion": "68.0",
   "packageAliases": {
-    "HTTP Mock Lib@1.3.0-1": "04tP6000003dnS9IAI"
+    "Callout Lib": "0HoP600000003XNKAY",
+    "HTTP Mock Lib@1.3.0-1": "04tP6000003dnS9IAI",
+    "Callout Lib@0.1.0-2": "04tP6000003xdLNIAY"
   }
 }
