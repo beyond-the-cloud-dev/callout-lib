@@ -95,6 +95,16 @@ private class FakeApiCalloutTest {
        src="https://raw.githubusercontent.com/afawcett/githubsfdeploy/master/deploy.png">
 </a>
 
+## AI Skills
+
+A skill that teaches AI coding agents (Claude Code, Cursor, Codex, GitHub Copilot) how to call external systems, handle failures and test callouts:
+
+```bash
+npx skills add beyond-the-cloud-dev/callout-lib
+```
+
+The files are in [`skills/callout-lib`](./skills/callout-lib). Read more in the [documentation](https://callout.beyondthecloud.dev/ai-skills).
+
 ## Documentation
 
 Visit the [documentation](https://callout.beyondthecloud.dev) to view the full documentation.

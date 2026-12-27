@@ -88,6 +88,7 @@ Before submitting your PR, make sure you've:
 - [ ] Verified that all existing Apex tests pass
 - [ ] Run formatting (`npm run prettier`)
 - [ ] Updated the documentation site if needed
+- [ ] Updated the AI skill in `skills/` if the public API changed
 
 ## 📝 Types of Contributions
 

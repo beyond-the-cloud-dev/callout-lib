@@ -1,5 +1,8 @@
 # Frozen documentation snapshots — keep byte-identical to their release tags
 website/versions
 
+# AI skills — narrow tables cost agents fewer tokens
+skills
+
 # Copied from HTTP Mock Lib — keep identical to upstream
 force-app/main/default/classes/dependencies
