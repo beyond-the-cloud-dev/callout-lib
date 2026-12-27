@@ -22,8 +22,6 @@ The Callout Lib provides a fluent API for HTTP callouts in Apex.
 
 Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of production-ready Salesforce libraries by [Beyond the Cloud](https://blog.beyondthecloud.dev/blog).
 
-> **Work in progress.** The API is not final and not ready for production use.
-
 ```apex
 // GET callout:FakeApi/posts/1
 FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
