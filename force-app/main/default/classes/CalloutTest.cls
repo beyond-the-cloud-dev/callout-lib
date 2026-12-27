@@ -1091,6 +1091,54 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void apiResponseTypeForErrorCode() {
+        // Setup
+        Callout.mock(CreateImportEndpoint.class).statusCode(429).body('{"retryAfter":30}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new CreateImportEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isInstanceOfType(errorResponse?.error(), RateLimit.class, 'The API response type for the status code should replace the error response type of the endpoint.');
+    }
+
+    @IsTest
+    static void apiResponseTypeForSuccessCode() {
+        // Setup
+        Callout.mock(CreateImportEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
+
+        // Test
+        Object body = Callout.send(new CreateImportEndpoint()).body();
+
+        // Verify
+        Assert.isInstanceOfType(body, Job.class, 'The API response type for the status code should replace the success response type of the endpoint.');
+    }
+
+    @IsTest
+    static void endpointResponseTypeForCodeOverridesApi() {
+        // Setup
+        Callout.mock(CreateExportEndpoint.class).statusCode(429).body('{"maxExports":5}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new CreateExportEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isInstanceOfType(errorResponse?.error(), ExportLimit.class, 'The endpoint response type for the status code should replace the one of the API.');
+    }
+
+    @IsTest
     static void errorResponseWithoutJsonBody() {
         // Setup
         Callout.mock(GetPostEndpoint.class).statusCodeBadGateway().contentTypeHtml().body('<html>Bad Gateway</html>');
@@ -1536,6 +1584,32 @@ private class CalloutTest {
         }
     }
 
+    public class GatewayApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('TestApi').errorResponseType(ApiError.class).responseTypeForCode(202, Job.class).responseTypeForCode(429, RateLimit.class);
+        }
+    }
+
+    public class CreateImportEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.PostOn('/imports').successResponseType(Post.class).errorResponseType(ValidationError.class);
+        }
+
+        public Callout.Api api() {
+            return new GatewayApi();
+        }
+    }
+
+    public class CreateExportEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.PostOn('/exports').responseTypeForCode(429, ExportLimit.class);
+        }
+
+        public Callout.Api api() {
+            return new GatewayApi();
+        }
+    }
+
     public class GetAuditEntriesEndpoint implements Callout.Endpoint {
         public Callout.EndpointConfig config() {
             return Callout.GetOn('/audit-entries');
@@ -1957,5 +2031,13 @@ private class CalloutTest {
 
     public class Job {
         public String jobId;
+    }
+
+    public class RateLimit {
+        public Integer retryAfter;
+    }
+
+    public class ExportLimit {
+        public Integer maxExports;
     }
 }

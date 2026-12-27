@@ -107,6 +107,7 @@ global abstract without sharing class Callout implements Callable {
         ApiConfig query(String name, Object value);
         ApiConfig clientCertificateName(String certificateName);
         ApiConfig errorResponseType(System.Type type);
+        ApiConfig responseTypeForCode(Integer statusCode, System.Type type);
         ApiConfig logAll();
         ApiConfig logErrors();
         ApiConfig logNothing();
@@ -283,6 +284,10 @@ global abstract without sharing class Callout implements Callable {
                 return endpointConfig.responseTypeByStatusCode.get(statusCode);
             }
 
+            if (apiConfig.responseTypeByStatusCode.containsKey(statusCode)) {
+                return apiConfig.responseTypeByStatusCode.get(statusCode);
+            }
+
             if (isError(statusCode)) {
                 return endpointConfig.errorResponseType ?? apiConfig.errorResponseType;
             }
@@ -426,6 +431,7 @@ global abstract without sharing class Callout implements Callable {
         private RequestBuilder builder = new RequestBuilder();
         private String description;
         private System.Type errorResponseType;
+        private Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
         private LogScope logScope;
         private Boolean areExceptionsMuted = false;
 
@@ -461,6 +467,11 @@ global abstract without sharing class Callout implements Callable {
 
         public ApiConfig errorResponseType(System.Type type) {
             this.errorResponseType = type;
+            return this;
+        }
+
+        public ApiConfig responseTypeForCode(Integer statusCode, System.Type type) {
+            this.responseTypeByStatusCode.put(statusCode, type);
             return this;
         }
 

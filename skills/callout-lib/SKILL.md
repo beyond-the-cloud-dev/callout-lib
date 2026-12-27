@@ -145,13 +145,13 @@ BillingGetInvoice.Response invoice = BillingCallout.getInvoice('INV-1042');
 | Timeout in milliseconds, up to 120000. The default is 10000 | `.timeout(30000)` | Both |
 | Type of the body below status code 400 | `.successResponseType(X.class)` | Endpoint |
 | Type of the body from status code 400 | `.errorResponseType(X.class)` | Both |
-| Type for one status code, instead of the two above | `.responseTypeForCode(409, X.class)` | Endpoint |
+| Type for one status code, instead of the two above | `.responseTypeForCode(409, X.class)` | Both |
 | What the logger gets | `.logErrors()` (default), `.logAll()`, `.logNothing()` | Both |
 | No exception after a failure | `.muteExceptions()` | Both |
 | Client certificate | `.clientCertificateName('Name')` | Both |
 | Gzip | `.compressed()` | Endpoint |
 
-The endpoint wins over the facade, and `params()` wins over both. For a body without a fixed shape, the type is `Map<String, Object>.class`.
+The endpoint wins over the facade, and `params()` wins over both. A type for one status code on the facade also replaces the two general types of the endpoint. For a body without a fixed shape, the type is `Map<String, Object>.class`.
 
 ## Request params
 

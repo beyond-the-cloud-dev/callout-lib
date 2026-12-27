@@ -64,6 +64,7 @@ ApiConfig timeout(Integer timeout);
 
 // Response Types
 ApiConfig errorResponseType(System.Type type);
+ApiConfig responseTypeForCode(Integer statusCode, System.Type type);
 
 // Client Certificate
 ApiConfig clientCertificateName(String certificateName);

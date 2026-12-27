@@ -78,14 +78,22 @@ The type for one status code. It replaces the success or error response type.
 **Signature**
 
 ```apex
-EndpointConfig responseTypeForCode(Integer statusCode, System.Type type);
+ApiConfig responseTypeForCode(Integer statusCode, System.Type type);      // All endpoints
+EndpointConfig responseTypeForCode(Integer statusCode, System.Type type); // One endpoint
 ```
 
 **Example**
 
 ```apex
+// API
+Callout.NamedCredential('FakeApi')
+    .responseTypeForCode(429, FakeApiCallout.RateLimit.class);
+
+// Endpoint
 Callout.PostOn('/posts')
     .responseTypeForCode(409, FakeApiCreatePost.Conflict.class);
 ```
 
-When a success status code has a type of its own, check the status code before you cast `body()`.
+- For the same status code, the endpoint wins over the API.
+- A type set on the API also replaces the success and error response types of the endpoint.
+- When a success status code has a type of its own, check the status code before you cast `body()`.
