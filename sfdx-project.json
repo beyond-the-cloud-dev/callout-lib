@@ -3,10 +3,19 @@
     {
       "versionName": "ver 0.1",
       "versionNumber": "0.1.0.NEXT",
-      "path": "force-app",
+      "path": "package",
       "default": true,
       "package": "Callout Lib",
-      "versionDescription": ""
+      "versionDescription": "",
+      "dependencies": [
+        {
+          "package": "HTTP Mock Lib@1.3.0-1"
+        }
+      ]
+    },
+    {
+      "path": "force-app",
+      "default": false
     },
     {
       "path": "examples",
@@ -16,5 +25,8 @@
   "name": "BeyondTheCloud",
   "namespace": "btcdev",
   "sfdcLoginUrl": "https://login.salesforce.com",
-  "sourceApiVersion": "68.0"
+  "sourceApiVersion": "68.0",
+  "packageAliases": {
+    "HTTP Mock Lib@1.3.0-1": "04tP6000003dnS9IAI"
+  }
 }
