@@ -31,10 +31,6 @@ features:
     details: Scratch orgs rarely reach external systems. Declare org mocks next to the endpoint and the default one answers in scratch orgs.
 ---
 
-## Status
-
-Callout Lib is in beta, and its API can still change. Watch the [GitHub repository](https://github.com/beyond-the-cloud-dev/callout-lib) for updates.
-
 ## At a Glance
 
 ```apex

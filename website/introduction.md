@@ -4,10 +4,6 @@ Callout Lib is an Apex library for HTTP callouts in Salesforce. Each external sy
 
 Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of production-ready Salesforce libraries by [Beyond the Cloud](https://beyondthecloud.dev).
 
-::: warning Beta
-Callout Lib is in beta, and its API can still change. Follow the [GitHub repository](https://github.com/beyond-the-cloud-dev/callout-lib) for updates.
-:::
-
 ## Why Callout Lib
 
 - **See where callouts happen.** All callouts to one system go through its facade. `SapCallout.createUser(request)` tells a reader that the line calls SAP.

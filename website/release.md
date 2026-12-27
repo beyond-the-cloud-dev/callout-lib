@@ -6,7 +6,7 @@ outline: deep
 
 ## v0.1.0 - 27-December-2026
 
-The first version, in beta. The API can still change.
+The first version.
 
 **Features**
 
