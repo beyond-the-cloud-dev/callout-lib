@@ -5,7 +5,7 @@
       <img alt="Callout Lib logo" src="https://callout.beyondthecloud.dev/logo.png" height="98">
     </picture>
   </a>
-  <h1><a href="https://callout.beyondthecloud.dev">Callout Lib</a></h1>
+  <h1><a href="https://callout.beyondthecloud.dev">Callout Lib (Beta)</a></h1>
 
 <a href="https://beyondthecloud.dev"><img alt="Beyond The Cloud logo" src="https://img.shields.io/badge/MADE_BY_BEYOND_THE_CLOUD-555?style=for-the-badge"></a>
 
