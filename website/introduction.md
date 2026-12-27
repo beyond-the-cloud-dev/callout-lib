@@ -4,27 +4,28 @@ Callout Lib is an Apex library for HTTP callouts in Salesforce. Each external sy
 
 Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of production-ready Salesforce libraries by [Beyond the Cloud](https://beyondthecloud.dev).
 
-::: warning Work in progress
-Callout Lib is under development and not ready for production use. The API is not final and can change before the first release. Follow the [GitHub repository](https://github.com/beyond-the-cloud-dev/callout-lib) for progress.
+::: warning Beta
+Callout Lib is in beta, and its API can still change. Follow the [GitHub repository](https://github.com/beyond-the-cloud-dev/callout-lib) for updates.
 :::
 
 ## Why Callout Lib
 
-- **See where callouts happen.** All callouts to one system go through its facade, such as `SapCallout` or `GoogleCallout`. `SapCallout.createUser(request)` tells a reader that the line calls SAP, without opening the implementation.
-- **Small classes.** Each endpoint is its own class, such as `SapCreateUser` or `SapDeleteUser`. It holds the path, headers, timeout, its request and response types, and the mapping from the caller's input to the request.
-- **Shared config in one place.** The facade's API config names the Named Credential, and every endpoint of the system sends through it.
-- **Org mocks in scratch orgs.** Scratch orgs are usually not connected to external systems. An endpoint can declare org mocks, and the default one answers in scratch orgs instead of the real system.
+- **See where callouts happen.** All callouts to one system go through its facade. `SapCallout.createUser(request)` tells a reader that the line calls SAP.
+- **Small classes.** Each endpoint is its own class, such as `SapCreateUser`. It holds the path, headers, timeout, and the request and response types.
+- **Shared config in one place.** The facade names the Named Credential once, for every endpoint of the system.
+- **Mocks in scratch orgs.** Scratch orgs are usually not connected to external systems. An endpoint can declare org mocks that answer instead.
 
 ## The Building Blocks
 
-| Interface               | Role                                                                                  | Required | Example                     |
-| ----------------------- | ------------------------------------------------------------------------------------- | -------- | --------------------------- |
-| `Callout.Api`           | The facade of one external system. Returns the API config its endpoints share.        | Yes      | `FakeApiCallout`            |
-| `Callout.Endpoint`      | One endpoint: method, path, headers, timeout and response types.                      | Yes      | `FakeApiGetPost`            |
-| `Callout.Parameterized` | Maps the caller's input to path placeholders, query parameters, headers and the body. | No       | `FakeApiGetPost.params()`   |
-| `Callout.OrgMockable`   | Org mocks that answer in scratch orgs.                                                | No       | `FakeApiGetPost.orgMocks()` |
+| Interface               | Role                                                                     | Required | Example                     |
+| ----------------------- | ------------------------------------------------------------------------ | -------- | --------------------------- |
+| `Callout.Api`           | The facade of one external system, with the config its endpoints share.  | Yes      | `FakeApiCallout`            |
+| `Callout.Endpoint`      | One endpoint: method, path, headers, timeout and response types.         | Yes      | `FakeApiGetPost`            |
+| `Callout.Parameterized` | Maps the caller's input to the path, query, headers and body.            | No       | `FakeApiGetPost.params()`   |
+| `Callout.OrgMockable`   | Org mocks that answer in scratch orgs.                                   | No       | `FakeApiGetPost.orgMocks()` |
+| `Callout.Logger`        | Receives the result of failed callouts, or of all callouts. One per org. | No       | `CalloutDebugLogger`        |
 
-A call passes through all of them:
+This is how they work together:
 
 ```apex
 // 1. The caller asks the facade
@@ -37,9 +38,7 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 
 // 3. The endpoint describes the request
 public Callout.EndpointConfig config() {
-    return Callout.GetOn('/posts/{postId}')
-        .header('Content-Type', 'application/json')
-        .successResponseType(FakeApiGetPost.Response.class);
+    return Callout.GetOn('/posts/{postId}').successResponseType(FakeApiGetPost.Response.class);
 }
 
 public Callout.Params params(Object postId) {
@@ -49,16 +48,16 @@ public Callout.Params params(Object postId) {
 
 ## What `Callout.send()` Does
 
-1. Calls `config()` of the facade and of the endpoint, which return the [API config](/guide/api#api-config) and the [endpoint config](/guide/endpoint-config).
-2. Turns the input into [request params](/guide/params): through `params()` when the endpoint implements `Callout.Parameterized`, otherwise the input becomes the body.
-3. Builds the request: `callout:<Named Credential><path>?<query>`, the HTTP method, the body, the headers, the timeout, compression and the client certificate.
-4. Sends it, or lets the default [org mock](/guide/org-mocks) answer when the org is a scratch org.
-5. Passes the result to the [logger](/guide/logging). By default only errors are logged: a status code of `400` and above, or an exception.
-6. Returns a `Callout.Response`, which gives the body deserialized into the response type of its status code, as a map, as a `Blob`, or the raw `HttpResponse`. A status code of `400` or above throws `Callout.ErrorResponseException` instead, unless exceptions are [muted](/guide/send#mute-exceptions). See [Send & Response](/guide/send).
+1. Reads the [API config](/guide/api#api-config) of the facade and the [endpoint config](/guide/endpoint-config).
+2. Turns the input into [request params](/guide/params).
+3. Builds the request to `callout:<Named Credential><path>?<query>`.
+4. Sends it. In a scratch org, the default [org mock](/guide/org-mocks) answers instead.
+5. Passes errors to your [logger](/guide/logging), when the org has one.
+6. Returns a [`Callout.Response`](/guide/send#the-response), or throws [`Callout.ErrorResponseException`](/guide/send#error-responses) for a status code of `400` or above.
 
 ## Next Steps
 
-- [Installation](/installation): deploy the `Callout` class and set up a Named Credential.
+- [Installation](/installation): install Callout Lib and set up a Named Credential.
 - [Getting Started](/getting-started): build a facade and a first endpoint.
 - [Examples](/examples): 25 endpoints of a public test API, ready to deploy.
 

@@ -4,25 +4,24 @@ outline: deep
 
 # Changelog
 
-## v0.1.0 (unreleased)
+## v0.1.0 - 27-December-2026
 
-The first version is under development. The API can still change before it is released.
+The first version, in beta. The API can still change.
 
 **Features**
 
-- **Facades** — `Callout.Api`: one facade per external system. Its `config()` names the Named Credential the endpoints send through, and can set a timeout and headers for all of them. Its static methods, one per endpoint, return typed responses: `FakeApiCallout.getPost(1)`. See [API](/guide/api).
-- **One class per endpoint** — `Callout.Endpoint`: each endpoint describes its request in `config()` and names its facade in `api()`. See [Endpoint](/guide/endpoint).
-- **Endpoint config** — `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, with path placeholders, headers, timeout, gzip compression, client certificate and response types per endpoint. See [Endpoint Config](/guide/endpoint-config).
-- **Request params** — `Callout.Parameterized` and `Callout.Params`: map the caller's input to path placeholders, query parameters, per-call headers and the body: JSON or text, form-urlencoded (`bodyAsForm()`), binary (`bodyAsBlob()`) or XML (`bodyDocument()`). Names and values are URL-encoded, a `Date` or `Datetime` is sent in ISO 8601 and a number in plain digits, a path placeholder without a value or with a blank, `.` or `..` value throws, and `null` query and header values are skipped. Header names are compared without regard to case. See [Request Params](/guide/params).
-- **Typed responses** — `successResponseType()`, `errorResponseType()` and `responseTypeForCode()`: the body is deserialized into the type of its status code, and a status code of `400` or above throws `Callout.ErrorResponseException`. The API config can set the error response type for every endpoint of the system. `Map<String, Object>`, `List<Object>` and `Object` give the untyped body. See [Send & Response](/guide/send).
-- **Response forms** — `Callout.send()` returns `Callout.Response`: the body deserialized into its response type with `body()`, as an untyped map with `bodyAsMap()`, as a `Blob` with `bodyAsBlob()`, or the raw `HttpResponse` with its status code and headers with `httpResponse()`. See [Send & Response](/guide/send#the-response).
-- **Logging** — `Callout.Logger`: one class of your own receives the result of each logged callout, found in the org without registration. `logAll()`, `logErrors()` and `logNothing()` on the API config and the endpoint config set which callouts are logged; by default only errors. See [Logging](/guide/logging).
-- **Mute exceptions** — `muteExceptions()` on the API config or the endpoint config: `Callout.send()` returns an empty `Callout.Response` instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. See [Mute Exceptions](/guide/send#mute-exceptions).
-- **Org mocks** — `Callout.OrgMockable` and `Callout.OrgMock`: mock scenarios next to the endpoint; the default one answers in scratch orgs, never in Apex tests. See [Org Mocks](/guide/org-mocks).
-- **Test mocks** — `Callout.mock()`: mocks an endpoint in Apex tests by its class, through [HTTP Mock Lib](https://httpmock.beyondthecloud.dev). See [Unit Tests](/guide/org-mocks#unit-tests).
+- **Facades** — `Callout.Api`: one facade per external system, with the Named Credential, timeout, headers and error type that its endpoints share. See [API](/guide/api).
+- **One class per endpoint** — `Callout.Endpoint`: method, path, headers, timeout, compression, client certificate and response types. See [Endpoint](/guide/endpoint) and [Endpoint Config](/guide/endpoint-config).
+- **Request params** — `Callout.Parameterized`: maps the caller's input to the path, query, headers and body. The body can be JSON, text, a form, binary or XML. See [Request Params](/guide/params).
+- **Typed responses** — success and error bodies are deserialized into your types, or read as a map, a `Blob` or the raw `HttpResponse`. See [Send & Response](/guide/send).
+- **Error handling** — a status code of `400` or above throws `Callout.ErrorResponseException`. `muteExceptions()` returns an empty response instead. See [Error Responses](/guide/send#error-responses).
+- **Logging** — `Callout.Logger`: one class of your own receives failed callouts, or all of them. See [Logging](/guide/logging).
+- **Org mocks** — `Callout.OrgMockable`: mocked responses that answer in scratch orgs. See [Org Mocks](/guide/org-mocks).
+- **Test mocks** — `Callout.mock()`: mocks an endpoint in Apex tests, through [HTTP Mock Lib](https://httpmock.beyondthecloud.dev). See [Unit Tests](/guide/unit-tests).
+- **Unlocked package** — with the `btcdev` namespace. See [Installation](/installation#install-via-unlocked-package).
 
 **Known Limitations**
 
-- One `Callout.Logger` is used per org. With several, which one is used is not defined. See [Logging](/guide/logging#create-a-logger).
-- Endpoints with the same HTTP method and path share one list of test mock responses. See [Unit Tests](/guide/org-mocks#unit-tests).
-- The description of `Callout.ApiConfig`, and the description and request type of `Callout.EndpointConfig`, are stored but not used yet.
+- Only one `Callout.Logger` is used per org. See [Logging](/guide/logging#create-a-logger).
+- Endpoints with the same HTTP method and start of the path share their test mocks. See [Unit Tests](/guide/unit-tests#several-responses).
+- `description()` and `requestType()` are stored, but not used yet.

@@ -28,6 +28,7 @@ export const sidebar = [
       { text: "Send & Response", link: "/guide/send" },
       { text: "Logging", link: "/guide/logging" },
       { text: "Org Mocks", link: "/guide/org-mocks" },
+      { text: "Unit Tests", link: "/guide/unit-tests" },
     ],
   },
   {

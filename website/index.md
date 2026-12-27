@@ -4,7 +4,7 @@ layout: home
 hero:
   name: "Callout Lib"
   text: "Salesforce Apex HTTP Callouts"
-  tagline: One facade per external system, one small class per endpoint. Work in progress.
+  tagline: One facade per external system, one small class per endpoint.
   actions:
     - theme: brand
       text: Get Started
@@ -33,7 +33,7 @@ features:
 
 ## Status
 
-Callout Lib is under development and not ready for production use. The API is not final. Watch the [GitHub repository](https://github.com/beyond-the-cloud-dev/callout-lib) for updates.
+Callout Lib is in beta, and its API can still change. Watch the [GitHub repository](https://github.com/beyond-the-cloud-dev/callout-lib) for updates.
 
 ## At a Glance
 

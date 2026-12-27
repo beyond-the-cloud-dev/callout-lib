@@ -1,18 +1,15 @@
 # Send & Response
 
-`Callout.send()` builds the request of an endpoint, sends it and returns a `Callout.Response`. A response with a status code of `400` or above throws `Callout.ErrorResponseException` instead.
+`Callout.send()` builds the request of an endpoint, sends it and returns a `Callout.Response`:
 
 ```apex
-public static Callout.Response send(Endpoint endpoint);
-public static Callout.Response send(Endpoint endpoint, Object input);
+Callout.send(endpoint);
+Callout.send(endpoint, input);
 ```
 
-| Parameter  | Description                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `endpoint` | The [endpoint](/guide/endpoint) to send.                                                                                                    |
-| `input`    | Passed to `params()` when the endpoint implements `Callout.Parameterized`; otherwise sent as the body. See [Request Params](/guide/params). |
+The input goes to `params()` when the endpoint implements `Callout.Parameterized`. Otherwise it is the request body. See [Request Params](/guide/params).
 
-Call it from a [facade method](/guide/api#facade-methods), and read and cast the body there:
+Call `Callout.send()` from a [facade method](/guide/api#create-a-facade), and cast the body there:
 
 ```apex
 public static FakeApiGetPost.Response getPost(Integer postId) {
@@ -20,39 +17,16 @@ public static FakeApiGetPost.Response getPost(Integer postId) {
 }
 ```
 
-## The Request
-
-| Part               | Source                                                                                                                                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Endpoint           | `callout:` + the Named Credential of the [facade](/guide/api) + the path with placeholders filled + the query string                                                                                                                   |
-| Method             | `Callout.GetOn()`, `PostOn()`, `PutOn()`, `PatchOn()` or `DeleteOn()`, which starts the [endpoint config](/guide/endpoint-config)                                                                                                      |
-| Body               | The body param: from `body()`, a `String` as it is and anything else as JSON; from `bodyAsForm()`, form-urlencoded fields; from `bodyAsBlob()`, binary; from `bodyDocument()`, XML. No body when none is set.                          |
-| Headers            | The headers of the [API config](/guide/api#timeout-and-headers), then those of the endpoint config, then those of the [request params](/guide/params#headers). A later header replaces an earlier one with the same name, in any case. |
-| Timeout            | The timeout of the endpoint config, or else of the API config, when set                                                                                                                                                                |
-| Compression        | gzip, when the endpoint config is `compressed()`                                                                                                                                                                                       |
-| Client certificate | The certificate named by `clientCertificateName()`, when set                                                                                                                                                                           |
-
-The request goes out with `new Http().send(request)`. In a scratch org, when the endpoint has a default [org mock](/guide/org-mocks), the org mock answers instead and nothing is sent.
-
-After the callout, Callout Lib passes the result to the [logger](/guide/logging) when the logging setting asks for it. By default, it does so for a status code of `400` and above and for an exception from `Http.send()`.
-
 ## The Response
 
-The status code decides what `Callout.send()` does with the response:
+A status code below `400` returns a `Callout.Response`:
 
-| Status code     | Result                                                                                                                                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Below `400`     | A `Callout.Response` is returned. Salesforce does not follow redirects: a `301` or `302` comes back as it is, usually without a body, so `body()` returns `null`. The new URL is in the `location` header of `httpResponse()`.        |
-| `400` and above | `Callout.ErrorResponseException` is thrown, with the body deserialized into the response type. See [Error Responses](#error-responses). With [`muteExceptions()`](#mute-exceptions), an empty `Callout.Response` is returned instead. |
-
-`Callout.Response` gives the body in the form the caller asks for:
-
-| Method           | Returns                                                                                                                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `body()`         | `Object`: the body deserialized into the response type of the status code. Cast it to that type.                                                                                        |
-| `bodyAsMap()`    | `Map<String, Object>`: the body deserialized with `JSON.deserializeUntyped()`. It needs no response type. A body that is a JSON array, such as `[{"id": 1}]`, throws a `TypeException`. |
-| `bodyAsBlob()`   | `Blob`: the raw body, for a file such as a PDF.                                                                                                                                         |
-| `httpResponse()` | `HttpResponse`: the status code, the headers and the raw body.                                                                                                                          |
+| Method           | Returns                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `body()`         | The body in the [response type](/guide/endpoint-config#response-types) of its status code. Cast it to that type. |
+| `bodyAsMap()`    | The body as a `Map<String, Object>`, when it is a JSON object. It needs no response type.                        |
+| `bodyAsBlob()`   | The raw body as a `Blob`, for a file such as a PDF.                                                              |
+| `httpResponse()` | The `HttpResponse`, with the status code and the headers.                                                        |
 
 ```apex
 Callout.Response response = Callout.send(new FakeApiCreatePost(), request);
@@ -61,46 +35,37 @@ Integer statusCode = response.httpResponse().getStatusCode();
 FakeApiCreatePost.Response post = (FakeApiCreatePost.Response) response.body();
 ```
 
-The body is read when a method is called, not in `Callout.send()`. A body that does not fit the response type, such as an HTML page, throws a `JSONException` from `body()` and `bodyAsMap()`, while `bodyAsBlob()` and `httpResponse()` still return it.
-
-::: warning Response header names
-`HttpResponse.getHeader()` is case-sensitive, and many servers send header names in lower case, as HTTP/2 does: `getHeader('Location')` returns `null` when the server sent `location`. When the case is not known, find the name in `getHeaderKeys()` with `equalsIgnoreCase()`. An [org mock](/guide/org-mocks) keeps the case it is given, so check the lookup against the real system too.
-:::
-
-The response type of a status code is the first one set of:
-
-1. [`responseTypeForCode()`](/guide/endpoint-config#response-types) of the endpoint config, for that status code.
-2. Below `400`: [`successResponseType()`](/guide/endpoint-config#response-types) of the endpoint config.
-3. `400` and above: [`errorResponseType()`](/guide/endpoint-config#response-types) of the endpoint config, then [`errorResponseType()`](/guide/api#error-response-type) of the API config.
-
-`body()` deserializes with `JSON.deserialize(body, type)`. It ignores JSON fields that the type does not declare, and leaves fields that the JSON does not contain `null`. An empty body, such as the one of `204 No Content`, and a status code without a response type give `null`. `bodyAsMap()` returns `null` for an empty body too.
+- `body()` returns `null` when the body is empty, as with `204 No Content`, or when no response type is set.
+- A body that does not fit, such as an HTML page, throws a `JSONException` from `body()` and `bodyAsMap()`. `bodyAsBlob()` and `httpResponse()` still return it.
+- Salesforce does not follow redirects. A `301` or `302` is returned like any other response.
+- `HttpResponse.getHeader()` is case-sensitive, and many servers send header names in lower case. `getHeader('Location')` returns `null` when the server sent `location`.
 
 ## Error Responses
 
-Catch `Callout.ErrorResponseException` to handle a status code of `400` or above:
+A status code of `400` or above throws `Callout.ErrorResponseException`:
 
 ```apex
 try {
     FakeApiGetPost.Response post = FakeApiCallout.getPost(postId);
 } catch (Callout.ErrorResponseException e) {
     FakeApiCallout.Error error = (FakeApiCallout.Error) e.error();
-    System.debug(e.statusCode() + ': ' + error.message);
+    System.debug(e.statusCode() + ': ' + error?.message);
 }
 ```
 
-| Method         | Returns                                                                                                                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `statusCode()` | The status code of the response.                                                                                                                                                               |
-| `error()`      | The body deserialized into the response type of the status code. `null` when the body is empty, no type is set, or the body cannot be deserialized, such as an HTML error page from a gateway. |
-| `response()`   | The `HttpResponse`, with the raw body and the headers.                                                                                                                                         |
-| `getMessage()` | `Status code 404: ` followed by the body, cut to 1,000 characters, or only `Status code 404` when the body is empty. `response()` keeps the whole body.                                        |
+| Method         | Returns                                                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `statusCode()` | The status code.                                                                                                                              |
+| `error()`      | The body in the [error response type](/guide/api#error-response-type). `null` without a type, or when the body does not fit it, such as HTML. |
+| `response()`   | The `HttpResponse`, with the raw body and the headers.                                                                                        |
+| `getMessage()` | `Status code 404: ` and the body, cut to 1,000 characters.                                                                                    |
 
 A facade method can turn an expected status code into a return value:
 
 ```apex
 public static FakeApiGetPost.Response findPost(Integer postId) {
     try {
-        return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
+        return getPost(postId);
     } catch (Callout.ErrorResponseException e) {
         if (e.statusCode() == 404) {
             return null;
@@ -110,15 +75,11 @@ public static FakeApiGetPost.Response findPost(Integer postId) {
 }
 ```
 
-An [org mock](/guide/org-mocks) with an error status code throws the exception too, so a scratch org shows how the app handles the error.
-
-::: warning Work in progress
-Exceptions are not handled yet. A `CalloutException` from `Http.send()`, such as a read timeout, reaches the caller unchanged. So does an exception from an org mock's `throwsException()`. The only alternative is [`muteExceptions()`](#mute-exceptions), which turns a `CalloutException` into an empty response.
-:::
+When no response comes back, as with a read timeout, the `CalloutException` from Salesforce reaches the caller unchanged.
 
 ## Mute Exceptions
 
-`muteExceptions()` makes `Callout.send()` return an empty response instead of throwing: `body()`, `bodyAsMap()`, `bodyAsBlob()` and `httpResponse()` all return `null`. Call it in the [endpoint config](/guide/endpoint-config#mute-exceptions) for one endpoint, or in the [API config](/guide/api#mute-exceptions) for every endpoint of the system:
+With `muteExceptions()`, `Callout.send()` returns an empty response instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. Every method of the empty response returns `null`:
 
 ```apex
 public Callout.EndpointConfig config() {
@@ -126,22 +87,15 @@ public Callout.EndpointConfig config() {
 }
 ```
 
-| Without `muteExceptions()`                                                                                      | With `muteExceptions()`       |
-| --------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `Callout.ErrorResponseException`, for a status code of `400` and above                                          | An empty response is returned |
-| `CalloutException` from `Http.send()`, such as a read timeout, or from an org mock's `throwsException()`        | An empty response is returned |
-| Any other exception, such as a `JSONException` from `body()` when a success body does not fit its response type | Still thrown                  |
+Use it for a callout whose failure must not stop the caller, such as an analytics event. Set it in the endpoint config for one endpoint, or in the [API config](/guide/api#api-config) for the whole system.
 
-Use it for a callout whose failure must not stop the caller, such as sending an analytics event.
-
-- **The error is still logged.** Muting does not change the [logging](/guide/logging#muted-exceptions). With the default `logErrors()`, the logger receives every muted error.
-- **`body()` alone cannot tell a muted error from a success.** An empty body and a status code without a response type give `null` too. `httpResponse()` can: it returns `null` only for a muted error.
-- **The endpoint cannot opt out.** When the API config mutes exceptions, every endpoint of the system is muted.
-- **Setup errors are muted too.** A Named Credential that does not exist, or that the user has no access to, fails with a `CalloutException`, so a muted endpoint returns an empty response. Only the logger sees the error.
-
-To turn only some status codes into `null`, catch `Callout.ErrorResponseException` instead, as in `findPost()` above.
+- Muted errors are still [logged](/guide/logging).
+- To detect a muted error, check `httpResponse()` for `null`. `body()` can be `null` after a success too.
+- Setup errors are muted too, such as a Named Credential that does not exist.
+- Other exceptions are still thrown, such as the one for a missing [path value](/guide/params#path).
 
 ## Limits
 
-- **Two SOQL queries per transaction.** The first `Callout.send()` of a transaction queries `Organization` to find out whether the org is a scratch org, and `ApexTypeImplementor` to [find the logger](/guide/logging#create-a-logger), and caches both answers. The queries run in every org and in Apex tests, also for endpoints without org mocks and when nothing is logged.
-- **Salesforce callout limits apply.** At most 100 callouts per transaction and 120 seconds of total callout time, and no callout after uncommitted DML in the same transaction.
+- A transaction can make 100 callouts and wait 120 seconds for them in total.
+- Salesforce allows no callout after uncommitted DML in the same transaction.
+- Callout Lib runs two SOQL queries when a transaction first uses it: one detects scratch orgs, the other finds your [logger](/guide/logging).

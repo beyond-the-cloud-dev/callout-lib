@@ -180,7 +180,7 @@ export const contextLinks = {
   ],
   "callout-lib": [
     { label: "Get Started", href: "/introduction" },
-    { label: "Quick Start", href: "/guide/getting-started" },
+    { label: "Quick Start", href: "/getting-started" },
   ],
   "isv-analytics": [
     { label: "Features", href: "/features" },

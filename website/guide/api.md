@@ -1,38 +1,10 @@
 # API
 
-The API is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the API config that all endpoints of the system share, and its methods are the only way the rest of the code calls the system.
-
-```apex
-public interface Api {
-    ApiConfig config();
-}
-```
+The API is the facade of one external system, such as `SapCallout` or `FakeApiCallout`. It holds the config that every endpoint of the system shares, and the rest of the code calls the system only through its methods.
 
 ## Create a Facade
 
-```apex
-public with sharing class FakeApiCallout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.NamedCredential('FakeApi');
-    }
-}
-```
-
-`config()` returns the API config, which starts with `Callout.NamedCredential()`. `Callout.send()` needs only the `Callout.Api` interface.
-
-## Named Credential
-
-`Callout.NamedCredential(String name)` starts the API config and names the Named Credential. Every endpoint of the facade sends its request to:
-
-```text
-callout:<name><path of the endpoint>
-```
-
-With `Callout.NamedCredential('FakeApi')` and an endpoint on `/posts/{postId}`, the request goes to `callout:FakeApi/posts/1`. See [Installation](/installation#named-credentials) for the Named Credential setup.
-
-## Facade Methods
-
-Give the facade one static method per endpoint. The method sends the endpoint and casts the body, so callers get a typed response and never see `Callout.send()`:
+Implement `Callout.Api`, name the Named Credential in `config()` and add one static method per endpoint:
 
 ```apex
 public with sharing class FakeApiCallout implements Callout.Api {
@@ -54,114 +26,58 @@ public with sharing class FakeApiCallout implements Callout.Api {
 }
 ```
 
+Each method sends its endpoint and casts the body, so callers get a typed response:
+
 ```apex
 FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
 ```
 
-The facade then lists every endpoint of the system in one place.
+The methods are a convention: `Callout.send()` also works without them. Keep every call in the facade, so that a search for `FakeApiCallout.` finds every callout to the system.
 
-::: tip
-Facade methods are a convention. `Callout.send()` is public, so code can also send an endpoint directly, such as `Callout.send(new FakeApiGetPost(), 1)`. Keep every call in the facade so that a search for `FakeApiCallout.` finds every callout to the system.
+::: tip Facade in a core package
+A facade method names its endpoint class, so a facade in a core package cannot have methods for endpoints in team packages. Keep only `config()` in the core class, and let each team add the methods to a class in its own package.
 :::
 
 ## API Config
 
-The API config is shared by every endpoint of the facade. Besides the Named Credential, the API config accepts an error response type, a logging setting, `muteExceptions()`, a description, a timeout and headers:
-
-```apex
-public Callout.ApiConfig config() {
-    return Callout.NamedCredential('FakeApi')
-        .errorResponseType(FakeApiCallout.Error.class)
-        .description('Public test API')
-        .timeout(20000)
-        .header('Accept', 'application/json');
-}
-```
-
-| Method                                 | What it does                                                                                                                              |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `Callout.NamedCredential(String name)` | Starts the API config with the Named Credential the endpoints send through. Its URL must not end with a query string, see the note below. |
-| `errorResponseType(System.Type type)`  | The type the error bodies of every endpoint are deserialized into. See [Error Response Type](#error-response-type).                       |
-| `logAll()`                             | Logs every callout of the system. See [Logging](#logging).                                                                                |
-| `logErrors()`                          | Logs only errors. The default.                                                                                                            |
-| `logNothing()`                         | Logs no callout of the system.                                                                                                            |
-| `muteExceptions()`                     | `Callout.send()` returns an empty response instead of throwing, for every endpoint. See [Mute Exceptions](#mute-exceptions).              |
-| `description(String text)`             | Stored, not used yet.                                                                                                                     |
-| `timeout(Integer timeout)`             | The timeout of every endpoint, in milliseconds. See [Timeout and Headers](#timeout-and-headers).                                          |
-| `header(String name, String value)`    | A header on every request of the system. See [Timeout and Headers](#timeout-and-headers).                                                 |
-
-### Timeout and Headers
-
-Set the timeout and the headers every endpoint of the system shares once, in the API config:
-
 ```apex
 public Callout.ApiConfig config() {
     return Callout.NamedCredential('FakeApi')
         .timeout(20000)
-        .header('Accept', 'application/json');
+        .header('Accept', 'application/json')
+        .errorResponseType(FakeApiCallout.Error.class);
 }
 ```
 
-- **Timeout:** in milliseconds. An endpoint config with its own [`timeout()`](/guide/endpoint-config#timeout) replaces it for that endpoint.
-- **Headers:** the request gets the headers of the API config, then those of the [endpoint config](/guide/endpoint-config#headers), then those of the [request params](/guide/params#headers). A later header replaces an earlier one with the same name; names are compared without regard to case. A header with a `null` value is skipped and replaces nothing.
+| Method                                    | What it does                                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Callout.NamedCredential(String name)`    | Starts the config. Every request goes to `callout:<name><path>`.                                   |
+| `timeout(Integer timeout)`                | The timeout of every endpoint, in milliseconds.                                                    |
+| `header(String name, String value)`       | Adds a header to every request.                                                                    |
+| `errorResponseType(System.Type type)`     | The type that error bodies are deserialized into. See [Error Response Type](#error-response-type). |
+| `logAll()`, `logErrors()`, `logNothing()` | Which callouts reach your [logger](/guide/logging). By default, only errors.                       |
+| `muteExceptions()`                        | Returns an empty response instead of throwing. See [Mute Exceptions](/guide/send#mute-exceptions). |
+| `description(String text)`                | Stored, not used yet.                                                                              |
 
-::: tip Secrets
-Keep API keys and tokens out of the code. Put them in the Named Credential, as a custom header that reads them from its External Credential. Salesforce adds that header when it sends the request, so the key is not in the source, and the [logger](/guide/logging) does not see it.
+An [endpoint config](/guide/endpoint-config) can replace the timeout, headers, error response type and logging for its endpoint. It cannot turn `muteExceptions()` off.
 
-Write the header value as a formula in `{!...}`, such as `{!'Bearer ' & $Credential.FakeApi.apiKey}`, and turn on **Allow Formulas in HTTP Header** on the Named Credential (`allowMergeFieldsInHeader` in its metadata). Without either, Salesforce sends the formula as plain text.
+## Error Response Type
 
-A header named `Authorization` in the API config, the endpoint config or the request params replaces the one the Named Credential adds.
+A system usually returns its errors in one format. Declare it once, in the facade, and pass it to `errorResponseType()`:
+
+```apex
+public class Error {
+    public String error;
+    public String message;
+}
+```
+
+The body of every status code of `400` and above is deserialized into it. It comes with [`Callout.ErrorResponseException`](/guide/send#error-responses).
+
+## Secrets
+
+Keep API keys and tokens out of the code. Add them to the Named Credential as a custom header with a formula, such as `{!'Bearer ' & $Credential.FakeApi.apiKey}`, and turn on **Allow Formulas in HTTP Header**. Salesforce fills in the value when it sends the request, so neither the source nor your [logger](/guide/logging) contains it.
+
+::: warning User input
+With **Allow Formulas in HTTP Header** on, Salesforce evaluates `{!...}` in every header of the request. With **Allow Formulas in HTTP Body**, it does so in the body too. A user who types `{!$Credential.FakeApi.apiKey}` could then send your key, so keep text from users out of the parts that allow formulas. Path, query and form values are safe, because they are URL-encoded.
 :::
-
-::: warning Named Credential URL
-Keep the query string out of the URL of the Named Credential. Salesforce adds the path after the whole URL, so `https://api.example.com?key=abc` and the path `/posts` become `https://api.example.com?key=abc/posts`.
-:::
-
-### Formulas and User Input
-
-With **Allow Formulas in HTTP Header** on, Salesforce evaluates `{!...}` in every header of the request, not only in the ones of the Named Credential. With **Allow Formulas in HTTP Body**, it does so in the body. Text that a user typed, such as a comment that contains `{!$Credential.FakeApi.apiKey}`, is then sent with the key in its place.
-
-- Path, query and form values are safe: URL encoding breaks the formula.
-- Headers from `Params.header()` and bodies from `body()`, a `String` or an object serialized to JSON, are not. Keep text from users out of them on such a Named Credential.
-- Turn on formulas in the body only when the body needs one.
-
-### Error Response Type
-
-A system usually returns its errors in one format. Set it once in the API config, and the body of every status code of `400` and above is deserialized into it:
-
-```apex
-public with sharing class FakeApiCallout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.NamedCredential('FakeApi').errorResponseType(FakeApiCallout.Error.class);
-    }
-
-    public class Error {
-        public String error;
-        public String message;
-    }
-}
-```
-
-An endpoint config replaces it with its own [`errorResponseType()` or `responseTypeForCode()`](/guide/endpoint-config#response-types). The deserialized error comes with `Callout.ErrorResponseException`. See [Error Responses](/guide/send#error-responses).
-
-### Logging
-
-`logAll()`, `logErrors()` and `logNothing()` set which callouts of the system reach the [logger](/guide/logging). By default, only errors do.
-
-```apex
-public Callout.ApiConfig config() {
-    return Callout.NamedCredential('FakeApi').logAll();
-}
-```
-
-An endpoint config replaces the setting for its endpoint with its own [`logAll()`, `logErrors()` or `logNothing()`](/guide/endpoint-config#logging). See [Configure Logging](/guide/logging#configure-logging).
-
-### Mute Exceptions
-
-```apex
-public Callout.ApiConfig config() {
-    return Callout.NamedCredential('FakeApi').muteExceptions();
-}
-```
-
-For every endpoint of the system, `Callout.send()` returns an empty response instead of throwing `Callout.ErrorResponseException` or a `CalloutException`. An endpoint config cannot turn it off. See [Mute Exceptions](/guide/send#mute-exceptions).

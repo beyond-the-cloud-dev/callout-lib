@@ -1,21 +1,17 @@
 # Endpoint Config
 
-The endpoint config describes the request of one endpoint. `config()` of the [endpoint](/guide/endpoint) returns it:
+The endpoint config describes the request of one endpoint and the types of its response. The [endpoint](/guide/endpoint) returns it from `config()`:
 
 ```apex
 public Callout.EndpointConfig config() {
     return Callout.PostOn('/posts')
-        .description('Creates a post.')
         .timeout(20000)
         .header('Content-Type', 'application/json')
-        .successResponseType(FakeApiCreatePost.Response.class)
-        .requestType(FakeApiCreatePost.Request.class);
+        .successResponseType(FakeApiCreatePost.Response.class);
 }
 ```
 
-The [method and path](#method-and-path) come first, and the other methods can follow in any order. The examples below show only what `config()` returns.
-
-What every endpoint of the facade shares, such as the Named Credential, goes in the [API config](/guide/api#api-config).
+The method and path come first. Everything else is optional and can follow in any order. What every endpoint of the system shares goes in the [API config](/guide/api#api-config).
 
 ## Method and Path
 
@@ -27,36 +23,22 @@ What every endpoint of the facade shares, such as the Named Credential, goes in 
 | `Callout.PatchOn(String path)`  | `PATCH`     |
 | `Callout.DeleteOn(String path)` | `DELETE`    |
 
-Every endpoint config starts with one of them.
+The path is relative to the URL of the Named Credential. Placeholders in braces, as in `/posts/{postId}`, take their values from the [request params](/guide/params#path).
 
-`HEAD` and `TRACE` are not available.
-
-The path is relative to the URL of the Named Credential and starts with `/`; Callout Lib adds the `/` when it is missing. Placeholders in braces, such as `{postId}`, take their values from the [request params](/guide/params#path):
-
-```apex
-// FakeApiGetPost
-Callout.GetOn('/posts/{postId}');
-
-// FakeApiUpdateUser
-Callout.PutOn('/users/{userId}');
-```
-
-A placeholder without a value throws an `IllegalArgumentException` before anything is sent. See [Request Params](/guide/params#path).
-
-A fixed query string can stay in the path, such as `Callout.GetOn('/posts?status=published')`. The parameters of [`query()`](/guide/params#query) are appended to it with `&`.
+A fixed query string can stay in the path, such as `Callout.GetOn('/posts?status=published')`. Parameters from [`query()`](/guide/params#query) are added to it.
 
 ## Headers
 
 ```apex
-Callout.GetOn('/posts')
-    .header('Content-Type', 'application/json')
-    .header('Accept', 'application/json');
+Callout.PostOn('/posts')
+    .header('Accept', 'application/json')
+    .header('Content-Type', 'application/json');
 ```
 
-Callout Lib sets no headers of its own, not even `Content-Type`. Call `header()` once per header; a second call with the same name replaces the value. Names are compared without regard to case, so `accept` replaces `Accept`. A `null` value is skipped. The endpoint config headers come after the [API config headers](/guide/api#timeout-and-headers) and replace those with the same name. For a header that changes from call to call, use [`header()` of the request params](/guide/params#headers). It replaces the endpoint config header of the same name.
+The [API config](/guide/api#api-config) and the [request params](/guide/params#headers) can set headers too. For the same name, in any case, the request params win over the endpoint config, and the endpoint config wins over the API config. A `null` value is skipped.
 
-::: tip Accept and Content-Type
-Without these headers, Salesforce sends `Accept: text/html, image/gif, image/jpeg, */*; q=0.2` and no `Content-Type`, even for a JSON body. An API that picks the format from `Accept` can answer with HTML or XML, and one that checks `Content-Type` can reject the body. For a JSON API, set `Accept: application/json` in the [API config](/guide/api#timeout-and-headers) and `Content-Type: application/json` on the endpoints that send a body.
+::: tip JSON APIs
+Callout Lib adds no headers of its own, and Salesforce sends no `Content-Type`, even with a JSON body. Set `Accept: application/json` in the API config, and `Content-Type: application/json` on the endpoints that send a body.
 :::
 
 ## Timeout
@@ -65,27 +47,7 @@ Without these headers, Salesforce sends `Accept: text/html, image/gif, image/jpe
 Callout.GetOn('/posts').timeout(20000);
 ```
 
-The timeout is in milliseconds and is passed to `HttpRequest.setTimeout()`. Salesforce accepts 1 to 120,000 milliseconds. Without it, the [timeout of the API config](/guide/api#timeout-and-headers) applies, and without that, the Salesforce default of 10 seconds.
-
-## Compression
-
-```apex
-Callout.PostOn('/documents').compressed();
-```
-
-`compressed()` sends the request body in gzip format, through `HttpRequest.setCompressed(true)`. Without it, the body is not compressed. Use it only when the system accepts gzip request bodies.
-
-Compressed responses need no option: Salesforce recognizes the format and uncompresses the body before Callout Lib deserializes it.
-
-## Client Certificate
-
-```apex
-Callout.PostOn('/users').clientCertificateName('SAP_Client');
-```
-
-When the system requires a client certificate for authentication, pass the unique name of a certificate from **Certificate and Key Management** in Setup. Callout Lib passes it to `HttpRequest.setClientCertificateName()`.
-
-A Named Credential can hold a client certificate too, for every endpoint of the system. Use this option when only some endpoints need one.
+The timeout is in milliseconds, from 1 to 120,000. Without it, the timeout of the API config applies, and without that, the Salesforce default of 10 seconds.
 
 ## Response Types
 
@@ -96,71 +58,24 @@ Callout.PostOn('/posts')
     .responseTypeForCode(409, FakeApiCreatePost.Conflict.class);
 ```
 
-The response body is deserialized with `JSON.deserialize()` into the type of its status code:
+| Method                                                      | Used for                                                                                                |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `successResponseType(System.Type type)`                     | Status codes below `400`.                                                                               |
+| `errorResponseType(System.Type type)`                       | Status codes of `400` and above. Replaces the [type of the API config](/guide/api#error-response-type). |
+| `responseTypeForCode(Integer statusCode, System.Type type)` | One status code. Replaces the success or error response type for it.                                    |
 
-| Method                                                      | Status codes                                                                                                                                                 |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `successResponseType(System.Type type)`                     | Below `400`. [`body()`](/guide/send#the-response) returns it.                                                                                                |
-| `errorResponseType(System.Type type)`                       | `400` and above. The body comes with `Callout.ErrorResponseException`. Replaces the [error response type of the API config](/guide/api#error-response-type). |
-| `responseTypeForCode(Integer statusCode, System.Type type)` | The one status code. Replaces the success or error response type for it. Call it once per status code.                                                       |
+A success body comes from [`body()`](/guide/send#the-response), an error body from [`Callout.ErrorResponseException`](/guide/send#error-responses).
 
-`Map<String, Object>`, `List<Object>` and `Object` are deserialized with `JSON.deserializeUntyped()` instead, because `JSON.deserialize()` does not accept them. Use them for a body without a fixed shape.
+- Every type is optional. Without one, `body()` returns `null`.
+- For a body without a fixed shape, use `Map<String, Object>.class`, `List<Object>.class` or `Object.class`.
+- When a success status code has a type of its own, check the status code before you cast `body()`.
 
-Every type is optional. Without a type, or with an empty body, `body()` returns `null`, so an endpoint that answers without a body, such as `204 No Content`, needs no success response type. `bodyAsMap()`, `bodyAsBlob()` and `httpResponse()` need no type at all. See [Send & Response](/guide/send#the-response).
+## Other Options
 
-A success status code with a type of its own, such as `202 Accepted` with a job instead of the created record, returns that type from `body()`. A facade method that casts the body to the success response type fails on it, unless the two types share a parent class. Check `httpResponse().getStatusCode()` before the cast to tell them apart.
-
-## Logging
-
-```apex
-Callout.PostOn('/oauth/token').logNothing();
-```
-
-| Method         | Logged                                                                 |
-| -------------- | ---------------------------------------------------------------------- |
-| `logAll()`     | Every callout of the endpoint.                                         |
-| `logErrors()`  | A status code of `400` and above, and an exception from `Http.send()`. |
-| `logNothing()` | No callout of the endpoint.                                            |
-
-The setting replaces the [one of the API config](/guide/api#logging). Without either, `logErrors()` applies. See [Logging](/guide/logging).
-
-## Mute Exceptions
-
-```apex
-Callout.PostOn('/events').muteExceptions();
-```
-
-`Callout.send()` returns an empty response instead of throwing `Callout.ErrorResponseException` or a `CalloutException`: all its methods return `null`. See [Mute Exceptions](/guide/send#mute-exceptions).
-
-## Description and Request Type
-
-```apex
-Callout.PostOn('/posts')
-    .description('Creates a post.')
-    .requestType(FakeApiCreatePost.Request.class);
-```
-
-Both describe the endpoint and are stored with the endpoint config. `Callout.send()` does not use them yet.
-
-## Methods
-
-| Method                                                      | Used when sending                                                               |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `Callout.GetOn(String path)`                                | Yes: `GET` and the path                                                         |
-| `Callout.PostOn(String path)`                               | Yes: `POST` and the path                                                        |
-| `Callout.PutOn(String path)`                                | Yes: `PUT` and the path                                                         |
-| `Callout.PatchOn(String path)`                              | Yes: `PATCH` and the path                                                       |
-| `Callout.DeleteOn(String path)`                             | Yes: `DELETE` and the path                                                      |
-| `header(String name, String value)`                         | Yes: set on the request                                                         |
-| `timeout(Integer timeout)`                                  | Yes: set on the request, in milliseconds                                        |
-| `compressed()`                                              | Yes: the request body is sent in gzip format                                    |
-| `clientCertificateName(String certificateName)`             | Yes: set on the request                                                         |
-| `successResponseType(System.Type type)`                     | Yes: the type the body of a status code below `400` is deserialized into        |
-| `errorResponseType(System.Type type)`                       | Yes: the type the body of a status code of `400` and above is deserialized into |
-| `responseTypeForCode(Integer statusCode, System.Type type)` | Yes: the type the body of one status code is deserialized into                  |
-| `logAll()`                                                  | Yes: every callout of the endpoint is logged                                    |
-| `logErrors()`                                               | Yes: errors of the endpoint are logged                                          |
-| `logNothing()`                                              | Yes: no callout of the endpoint is logged                                       |
-| `muteExceptions()`                                          | Yes: `Callout.send()` returns an empty response instead of throwing             |
-| `description(String description)`                           | Not yet                                                                         |
-| `requestType(System.Type type)`                             | Not yet                                                                         |
+| Method                                                             | What it does                                                                                       |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `compressed()`                                                     | Sends the request body in gzip format. Compressed responses need no option.                        |
+| `clientCertificateName(String certificateName)`                    | Sends a client certificate from **Certificate and Key Management** in Setup, by its unique name.   |
+| `logAll()`, `logErrors()`, `logNothing()`                          | Which callouts of the endpoint reach your [logger](/guide/logging).                                |
+| `muteExceptions()`                                                 | Returns an empty response instead of throwing. See [Mute Exceptions](/guide/send#mute-exceptions). |
+| `description(String description)`, `requestType(System.Type type)` | Stored, not used yet.                                                                              |
