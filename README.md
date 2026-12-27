@@ -18,28 +18,20 @@
 
 # Getting Started
 
-The Callout Lib provides a fluent API for HTTP callouts in Apex: one facade per external system, one small class per endpoint.
+The Callout Lib provides a fluent API for HTTP callouts in Apex.
 
 Callout Lib is part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of production-ready Salesforce libraries by [Beyond the Cloud](https://blog.beyondthecloud.dev/blog).
 
-> **Work in progress.** Callout Lib is under development and not ready for production use. The API is not final.
-
-**Callout**
+> **Work in progress.** The API is not final and not ready for production use.
 
 ```apex
 // GET callout:FakeApi/posts/1
 FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
 ```
 
-```apex
-// POST callout:FakeApi/posts
-FakeApiCreatePost.Request request = new FakeApiCreatePost.Request();
-request.title = 'Callout Lib';
+## Api
 
-FakeApiCreatePost.Response response = FakeApiCallout.createPost(request);
-```
-
-## Facade
+One class per external system.
 
 ```apex
 public with sharing class FakeApiCallout implements Callout.Api {
@@ -50,26 +42,23 @@ public with sharing class FakeApiCallout implements Callout.Api {
     public static FakeApiGetPost.Response getPost(Integer postId) {
         return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
     }
-
-    public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request request) {
-        return (FakeApiCreatePost.Response) Callout.send(new FakeApiCreatePost(), request).body();
-    }
 }
 ```
 
 ## Endpoint
 
+One class per endpoint.
+
 ```apex
 public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
     public Callout.EndpointConfig config() {
         return Callout.GetOn('/posts/{postId}')
             .timeout(20000)
-            .header('Content-Type', 'application/json')
             .successResponseType(FakeApiGetPost.Response.class);
-    }
-
-    public Callout.Api api() {
-        return new FakeApiCallout();
     }
 
     public Callout.Params params(Object postId) {
@@ -79,25 +68,24 @@ public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Pa
     public class Response {
         public Integer id;
         public String title;
-        public String body;
-        public String author;
     }
 }
 ```
 
-## Org Mocks
-
-Scratch orgs are rarely connected to external systems. The org mock marked `asDefault()` answers there instead of the real system:
+## Unit Tests
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
-    // config(), api() and params()
+@IsTest
+private class FakeApiCalloutTest {
+    @IsTest
+    static void getPost() {
+        Callout.mock(FakeApiGetPost.class).body('{ "id": 1, "title": "Callout Lib" }').statusCodeOk();
 
-    public List<Callout.OrgMock> orgMocks() {
-        return new List<Callout.OrgMock>{
-            Callout.OrgMock().name('Found').statusCodeOk().body('{"id":1,"title":"Mocked post"}').asDefault(),
-            Callout.OrgMock().name('Not found').statusCodeNotFound().body('{"error":"Not Found"}')
-        };
+        Test.startTest();
+        FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+        Test.stopTest();
+
+        Assert.areEqual('Callout Lib', post.title, 'The mocked post should be returned.');
     }
 }
 ```
@@ -115,7 +103,7 @@ Visit the [documentation](https://callout.beyondthecloud.dev) to view the full d
 
 ## Features
 
-Read about the building blocks in the [introduction](https://callout.beyondthecloud.dev/introduction).
+Read about the features in the [introduction](https://callout.beyondthecloud.dev/introduction).
 
 ## Contributors
 
@@ -126,4 +114,4 @@ Read about the building blocks in the [introduction](https://callout.beyondthecl
 ## License notes
 
 - For proper license management each repository should contain LICENSE file similar to this one.
-- Each original class should contain copyright mark: Copyright (c) 2025 Beyond The Cloud Sp. z o.o. (BeyondTheCloud.Dev)
+- Each original class should contain copyright mark: Copyright (c) 2027 Beyond The Cloud Sp. z o.o. (BeyondTheCloud.Dev)
