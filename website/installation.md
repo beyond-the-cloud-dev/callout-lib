@@ -32,13 +32,13 @@ sf package version promote --package "Callout Lib@0.1.0"  --target-dev-hub beyon
 
 The package has its own namespace, so your code needs a few more things:
 
-| Do this                                                                                                                                                | Without it                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Write `btcdev.Callout` instead of `Callout`.                                                                                                           | The code does not compile.                                                         |
-| Add `btcdev` to **Allowed Namespaces for Callouts** on the Named Credential.                                                                           | The callout fails with `The callout couldn't access the endpoint`.                 |
-| Add `@JsonAccess(serializable='always' deserializable='always')` to the request, response and error classes, and to every class they contain.          | `Type cannot be serialized`, `Type cannot be deserialized`, or a `null` `error()`. |
-| Declare your [logger](/advanced/logger) `global`.                                                                                                      | Nothing is logged.                                                                 |
-| Mock with `btcdev.Callout.mock()` in [tests](/mocking/unit-tests), and check requests with `btcdev.HttpMock`. Your own `Test.setMock()` has no effect. | The test fails, because it makes a real callout.                                   |
+| Do this                                                                                                                                                                                                       | Without it                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Write `btcdev.Callout` instead of `Callout`.                                                                                                                                                                  | The code does not compile.                                                         |
+| Add `btcdev` to **Allowed Namespaces for Callouts** on the Named Credential.                                                                                                                                  | The callout fails with `The callout couldn't access the endpoint`.                 |
+| Add `@JsonAccess(deserializable='always')` to the response and error classes, and `@JsonAccess(serializable='always')` to a request class that you send as a JSON body. The classes they contain need it too. | `Type cannot be deserialized`, `Type cannot be serialized`, or a `null` `error()`. |
+| Declare your [logger](/advanced/logger) `global`.                                                                                                                                                             | Nothing is logged.                                                                 |
+| Mock with `btcdev.Callout.mock()` in [tests](/mocking/unit-tests), and check requests with `btcdev.HttpMock`. Your own `Test.setMock()` has no effect.                                                        | The test fails, because it makes a real callout.                                   |
 
 ```apex
 public with sharing class FakeApiGetPost implements btcdev.Callout.Endpoint, btcdev.Callout.Parameterized {
@@ -55,13 +55,15 @@ public with sharing class FakeApiGetPost implements btcdev.Callout.Endpoint, btc
         return btcdev.Callout.Params().path('postId', postId);
     }
 
-    @JsonAccess(serializable='always' deserializable='always')
+    @JsonAccess(deserializable='always')
     public class Response {
         public Integer id;
         public String title;
     }
 }
 ```
+
+When you give a mock an object instead of JSON text, its class needs `serializable='always'` too.
 
 ## Copy and Deploy
 

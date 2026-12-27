@@ -9,7 +9,7 @@
 3. In the success test, check the returned value and the request that was sent.
 4. Test the code that calls the facade in the same way, with `Callout.mock(...)`. The facade needs no stub and no interface.
 5. Insert records before `Test.startTest()`, and run the callouts after it.
-6. With the `btcdev` package write `btcdev.Callout.mock(...)` and `btcdev.HttpMock`. A copy of `HttpMock` in your project doesn't answer the callouts of the package.
+6. With the `btcdev` package write `btcdev.Callout.mock(...)` and `btcdev.HttpMock`. A copy of `HttpMock` in your project doesn't answer the callouts of the package. Give the mock a JSON text: an object works only when its class has `@JsonAccess(serializable='always')`.
 
 ## Example
 

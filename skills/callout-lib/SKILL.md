@@ -232,13 +232,13 @@ The package has the `btcdev` namespace, and your code has another one or none. S
 | Do this | Without it |
 |---|---|
 | Write `btcdev.Callout` everywhere: `btcdev.Callout.Api`, `btcdev.Callout.GetOn(...)`, `btcdev.Callout.ErrorResponseException` | The code doesn't compile |
-| Add `@JsonAccess(serializable='always' deserializable='always')` to `Request`, `Response`, `Error` and every class they contain | `Type cannot be serialized`, `Type cannot be deserialized`, or a `null` `error()` |
+| Add `@JsonAccess(deserializable='always')` to `Response`, `Error` and the classes they contain. Add `@JsonAccess(serializable='always')` to a `Request` that you send with `.body(request)`, and to the classes it contains | `Type cannot be deserialized`, `Type cannot be serialized`, or a `null` `error()` |
 | Allow the `btcdev` namespace on the Named Credential, see [references/named-credential.md](references/named-credential.md) | `The callout couldn't access the endpoint` |
 | Declare the logger `global with sharing class`. Its `log()` and all your other classes stay `public` | Nothing is logged |
 | Use `btcdev.Callout.mock(...)` and `btcdev.HttpMock` in tests | The test makes a real callout and fails |
 
 ```apex
-@JsonAccess(serializable='always' deserializable='always')
+@JsonAccess(deserializable='always')
 public class Response {
     public String invoiceNumber;
 }

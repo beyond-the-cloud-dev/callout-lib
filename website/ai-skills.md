@@ -1,7 +1,5 @@
 ---
 description: A free skill that teaches AI coding agents how to call external systems, handle failures and test callouts with Callout Lib.
-aside: false
-pageClass: ai-skills-page
 ---
 
 # AI Skills
@@ -10,15 +8,9 @@ Skills are short guides for AI coding agents, such as Claude Code, Cursor, Codex
 
 It is free and open source (MIT), like the library.
 
-| Skill         | What it helps with                                                                                      | Source                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `callout-lib` | Writing APIs and endpoints, handling error status codes and timeouts, logging, org mocks and unit tests | [GitHub](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/skills/callout-lib) |
-
-<llm-exclude>
-
-<AiSkillExample />
-
-</llm-exclude>
+| Skill         | What it helps with                                    | Source                                                                                     |
+| ------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `callout-lib` | Callouts, failures, logging, org mocks and unit tests | [GitHub](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/skills/callout-lib) |
 
 ## Install
 
