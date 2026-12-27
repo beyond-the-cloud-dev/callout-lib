@@ -1,15 +1,20 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT_FILE = join(REPO_ROOT, 'sfdx-project.json');
 const INSTALLATION_FILE = join(REPO_ROOT, 'website', 'installation.md');
 
+const SOURCE_DIRS = ['force-app', 'package'];
+// Classes of other libraries, e.g. HttpMock, keep their own version
+const DEPENDENCIES_DIR = 'dependencies';
+
 const PACKAGE = 'Callout Lib';
 const DEV_HUB = 'beyondthecloud-prod';
 
+const HEADER_VERSION_PATTERN = /^( \* v)(\d+\.\d+\.\d+)(?=\r?$)/m;
 const INSTALL_SECTION_PATTERN =
   /\*\*2\.\*\* Install Callout Lib:[\s\S]*?(?=\n#{2,} )/;
 const PACKAGE_ID_PATTERN =
@@ -22,7 +27,7 @@ function sf(...args) {
     cwd: REPO_ROOT,
     stdio: 'inherit'
   });
-  if (error) throw error;
+  if (error) console.error(error.message);
   return status === 0;
 }
 
@@ -37,9 +42,35 @@ function bumpVersion(project) {
     );
   }
   const [major, minor] = [match[1], Number(match[2]) + 1];
-  directory.versionName = `ver ${major}.${minor}`;
-  directory.versionNumber = `${major}.${minor}.0.NEXT`;
-  return `${major}.${minor}.0`;
+  const version = `${major}.${minor}.0`;
+  directory.versionName = `${PACKAGE} ${version}`;
+  directory.versionNumber = `${version}.NEXT`;
+  return version;
+}
+
+function findVersionedClasses() {
+  return SOURCE_DIRS.flatMap(directory =>
+    readdirSync(join(REPO_ROOT, directory), { recursive: true })
+      .filter(
+        path =>
+          path.endsWith('.cls') && !path.split(sep).includes(DEPENDENCIES_DIR)
+      )
+      .map(path => join(REPO_ROOT, directory, path))
+  ).flatMap(file => {
+    const match = readFileSync(file, 'utf8').match(HEADER_VERSION_PATTERN);
+    return match ? [{ file, version: match[2] }] : [];
+  });
+}
+
+function setHeaderVersion(file, version) {
+  const text = readFileSync(file, 'utf8');
+  writeFileSync(
+    file,
+    text.replace(
+      HEADER_VERSION_PATTERN,
+      (match, prefix) => `${prefix}${version}`
+    )
+  );
 }
 
 function updateInstallation(packageId) {
@@ -66,7 +97,12 @@ function release() {
   const project = JSON.parse(original);
   const knownAliases = new Set(Object.keys(project.packageAliases));
   const version = bumpVersion(project);
+  const classes = findVersionedClasses();
   writeFileSync(PROJECT_FILE, `${JSON.stringify(project, null, 2)}\n`);
+  for (const { file } of classes) {
+    setHeaderVersion(file, version);
+    console.log(`release: ${relative(REPO_ROOT, file)} is v${version}`);
+  }
 
   console.log(`release: creating ${PACKAGE} ${version}`);
   const created = sf(
@@ -91,8 +127,11 @@ function release() {
     ) ?? [];
   if (!created || !packageId) {
     writeFileSync(PROJECT_FILE, original);
+    for (const { file, version: previous } of classes) {
+      setHeaderVersion(file, previous);
+    }
     throw new Error(
-      `release: ${PACKAGE} ${version} was not created; sfdx-project.json is restored`
+      `release: ${PACKAGE} ${version} was not created; sfdx-project.json and the class headers are restored`
     );
   }
 
