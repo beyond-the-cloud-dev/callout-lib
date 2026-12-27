@@ -1,9 +1,9 @@
 # Installation
 
-Callout Lib is one Apex class, `Callout`. It needs Salesforce API version 68.0 and [HTTP Mock Lib](https://httpmock.beyondthecloud.dev), which its [test mocks](/mocking/unit-tests) use. Each external system also needs a [Named Credential](/configuration/named-credential).
+Callout Lib is one Apex class, `Callout`, with API version 68.0. It needs [HTTP Mock Lib](https://httpmock.beyondthecloud.dev), which its [test mocks](/mocking/unit-tests) use. Each external system also needs a [Named Credential](/configuration/named-credential).
 
 ::: info
-The unlocked package has the `btcdev` namespace: `btcdev.Callout`. The copied classes have none: `Callout`. The code in this documentation has no namespace.
+The unlocked package has the `btcdev` namespace: `btcdev.Callout`. The copied classes have none: `Callout`. The code in this documentation has no namespace, except under [Use the Package](#use-the-package).
 :::
 
 ## Install via Unlocked Package

@@ -109,7 +109,7 @@ See [Org Mocks](/mocking/org-mocks), [Response](/callout/response) and [Unit Tes
 
 ## Examples in the Repository
 
-The repository has a full facade for a public test API, the [DevToolbox Fake API](https://www.devtoolbox.co.in/api/fake): 25 endpoints for posts, comments, users, products, todos and authentication. The code is in [`examples/main/deafault`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/examples/main/deafault).
+The repository has a full facade for a public test API, the [DevToolbox Fake API](https://www.devtoolbox.co.in/tools/fake-api-generator): 25 endpoints for posts, comments, users, products, todos and authentication. The code is in [`examples/main/deafault`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/examples/main/deafault).
 
 Deploy it to a scratch org or sandbox, and assign the permission set of its Named Credential:
 

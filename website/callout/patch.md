@@ -28,7 +28,7 @@ HttpResponse response = new Http().send(request);
 
 **Callout Lib**
 
-`JSON.serialize(request, true)` leaves out the fields that the caller did not set:
+`JSON.serialize(request, true)` leaves out the fields that are `null`:
 
 ```apex
 public with sharing class FakeApiPatchPost implements Callout.Endpoint, Callout.Parameterized {

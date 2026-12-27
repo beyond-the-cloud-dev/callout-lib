@@ -25,7 +25,7 @@ features:
   - title: One Class per Endpoint
     details: Each endpoint is a small class with its own method, path, headers, timeout, request and response types.
   - title: Path, Query and Body
-    details: Map the caller's input to path placeholders, query parameters, headers and the request body in one method. Values are URL-encoded for you.
+    details: Map the caller's input to path placeholders, query parameters, headers and the request body in one method. Path and query values are URL-encoded for you.
   - title: Typed Responses
     details: Success and error bodies are deserialized into the types the endpoint declares, so callers work with Apex classes, not maps.
   - title: Named Credentials

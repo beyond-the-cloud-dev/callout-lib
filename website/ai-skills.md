@@ -20,7 +20,7 @@ Run this in the root folder of your Salesforce project. You need Node.js.
 npx skills add beyond-the-cloud-dev/callout-lib
 ```
 
-The installer asks which agent you use and copies the files to the right folder.
+The installer asks which agent you use and puts the files in the right folder.
 
 You can also copy the `skills/callout-lib` folder by hand: to `.claude/skills` for Claude Code, or to `.agents/skills` for Cursor, Codex and GitHub Copilot.
 

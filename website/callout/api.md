@@ -74,7 +74,7 @@ ApiConfig muteExceptions();
 ApiConfig description(String text);
 ```
 
-Every setting has its own page under Configuration or Advanced. An [endpoint](/callout/endpoint) can replace most of them for its own requests, see [Which Setting Wins](/architecture/execution#which-setting-wins).
+Except for `description()`, every setting has its own page under Configuration or Advanced. An [endpoint](/callout/endpoint) can replace most of them for its own requests, see [Which Setting Wins](/architecture/execution#which-setting-wins).
 
 ## Callout.send
 

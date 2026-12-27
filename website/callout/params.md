@@ -85,7 +85,7 @@ Callout.Params()
 
 - The name and the value are URL-encoded.
 - A `null` value is skipped, so optional filters need no `if`.
-- A name is sent once. A second `query()` with the same name replaces the value.
+- A second `query()` with the same name replaces the value.
 - Join a list yourself, in the format the external system reads: `String.join(ids, ',')`.
 
 ## header

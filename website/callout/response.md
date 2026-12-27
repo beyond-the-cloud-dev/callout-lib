@@ -36,7 +36,7 @@ HttpResponse httpResponse();     // Status code and headers
 Integer statusCode();    // Status code
 Object error();          // Body in its error response type
 HttpResponse response(); // Raw body and headers
-String getMessage();     // Status code and body, up to 1,000 characters
+String getMessage();     // Status code, and up to 1,000 characters of the body
 ```
 
 **Example**

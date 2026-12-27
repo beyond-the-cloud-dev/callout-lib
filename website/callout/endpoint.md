@@ -73,7 +73,7 @@ EndpointConfig description(String description);
 EndpointConfig requestType(System.Type type);
 ```
 
-Every setting is optional and has its own page under Configuration or Advanced.
+Every setting is optional. Except for `description()` and `requestType()`, each has its own page under Configuration or Advanced.
 
 The endpoint and its facade name each other, so deploy them together.
 
