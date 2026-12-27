@@ -143,6 +143,7 @@ npm run prettier:verify        # Check formatting
 npm run docs:dev               # Run documentation locally
 npm run docs:build             # Build documentation
 npm run docs:archive -- 0.1.0  # Archive the docs of a released version
+npm run package:release        # Create and promote the next package version, update the install links
 ```
 
 ### CI

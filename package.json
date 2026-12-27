@@ -10,7 +10,8 @@
     "docs:dev": "vitepress dev website",
     "docs:build": "vitepress build website",
     "docs:preview": "vitepress preview website",
-    "docs:archive": "node website/.vitepress/scripts/archive-version.mjs"
+    "docs:archive": "node website/.vitepress/scripts/archive-version.mjs",
+    "package:release": "node scripts/release-package.mjs"
   },
   "devDependencies": {
     "@prettier/plugin-xml": "^3.4.2",
