@@ -1,14 +1,10 @@
-public with sharing class FakeApiGetPosts extends Callout.Endpoint implements Callout.Endpoint {
+public with sharing class FakeApiGetPosts implements Callout.Endpoint {
     public Callout.EndpointConfig config() {
         return Callout.GetOn('/posts')
             .description('Fake API Get Posts')
             .timeout(20000)
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiGetPosts.Response.class);
-    }
-
-    public FakeApiGetPosts() {
-        super('/posts');
     }
 
     public Callout.Api api() {
