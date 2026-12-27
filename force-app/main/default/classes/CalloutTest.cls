@@ -404,6 +404,34 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void apiQueryParam() {
+        // Setup
+        Callout.mock(GetRatesEndpoint.class);
+
+        // Test
+        Callout.send(new GetRatesEndpoint());
+
+        // Verify
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/rates?version=2&format=json').get(), 'The API query params should be added to the endpoint.');
+    }
+
+    @IsTest
+    static void paramsQueryParamOverridesApiQueryParam() {
+        // Setup
+        Callout.mock(ExportRatesEndpoint.class);
+
+        // Test
+        Callout.send(new ExportRatesEndpoint(), 'csv');
+
+        // Verify
+        Assert.areEqual(
+            1,
+            HttpMock.requestsTo('callout:TestApi/rates/export?version=2&format=csv').get(),
+            'The query param from the params should replace the API query param with the same name.'
+        );
+    }
+
+    @IsTest
     static void paramsReturningNull() {
         // Setup
         Callout.mock(GetFeedEndpoint.class);
@@ -683,6 +711,52 @@ private class CalloutTest {
             'Could not find client cert with dev name: \'TestCertificate\'',
             certificateException.getMessage(),
             'The certificate name from the endpoint config should be set on the request.'
+        );
+    }
+
+    @IsTest
+    static void apiClientCertificateName() {
+        // Setup
+        Callout.mock(GetPaymentsEndpoint.class);
+
+        Exception certificateException = null;
+
+        // Test
+        try {
+            Callout.send(new GetPaymentsEndpoint());
+        } catch (CalloutException e) {
+            certificateException = e;
+        }
+
+        // Verify
+        Assert.isNotNull(certificateException, 'The exception should be thrown, because the certificate does not exist in the org.');
+        Assert.areEqual(
+            'Could not find client cert with dev name: \'PaymentsCertificate\'',
+            certificateException.getMessage(),
+            'The certificate name from the API config should be set on the request.'
+        );
+    }
+
+    @IsTest
+    static void endpointClientCertificateNameOverridesApi() {
+        // Setup
+        Callout.mock(GetPayoutsEndpoint.class);
+
+        Exception certificateException = null;
+
+        // Test
+        try {
+            Callout.send(new GetPayoutsEndpoint());
+        } catch (CalloutException e) {
+            certificateException = e;
+        }
+
+        // Verify
+        Assert.isNotNull(certificateException, 'The exception should be thrown, because the certificate does not exist in the org.');
+        Assert.areEqual(
+            'Could not find client cert with dev name: \'PayoutsCertificate\'',
+            certificateException.getMessage(),
+            'The certificate name from the endpoint config should replace the one from the API config.'
         );
     }
 
@@ -1403,6 +1477,62 @@ private class CalloutTest {
 
         public Callout.Api api() {
             return new ProfileApi();
+        }
+    }
+
+    public class RatesApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('TestApi').query('version', 2).query('format', 'json');
+        }
+    }
+
+    public class GetRatesEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.GetOn('/rates');
+        }
+
+        public Callout.Api api() {
+            return new RatesApi();
+        }
+    }
+
+    public class ExportRatesEndpoint implements Callout.Endpoint, Callout.Parameterized {
+        public Callout.EndpointConfig config() {
+            return Callout.GetOn('/rates/export');
+        }
+
+        public Callout.Api api() {
+            return new RatesApi();
+        }
+
+        public Callout.Params params(Object format) {
+            return Callout.Params().query('format', format);
+        }
+    }
+
+    public class PaymentsApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('TestApi').clientCertificateName('PaymentsCertificate');
+        }
+    }
+
+    public class GetPaymentsEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.GetOn('/payments');
+        }
+
+        public Callout.Api api() {
+            return new PaymentsApi();
+        }
+    }
+
+    public class GetPayoutsEndpoint implements Callout.Endpoint {
+        public Callout.EndpointConfig config() {
+            return Callout.GetOn('/payouts').clientCertificateName('PayoutsCertificate');
+        }
+
+        public Callout.Api api() {
+            return new PaymentsApi();
         }
     }
 

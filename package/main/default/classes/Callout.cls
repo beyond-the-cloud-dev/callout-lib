@@ -104,6 +104,8 @@ global abstract without sharing class Callout implements Callable {
         ApiConfig description(String text);
         ApiConfig timeout(Integer timeout);
         ApiConfig header(String name, String value);
+        ApiConfig query(String name, Object value);
+        ApiConfig clientCertificateName(String certificateName);
         ApiConfig errorResponseType(System.Type type);
         ApiConfig logAll();
         ApiConfig logErrors();
@@ -444,6 +446,16 @@ global abstract without sharing class Callout implements Callable {
 
         public ApiConfig header(String name, String value) {
             this.builder.headers.set(name, value);
+            return this;
+        }
+
+        public ApiConfig query(String name, Object value) {
+            this.builder.endpoint.queryParam(name, value);
+            return this;
+        }
+
+        public ApiConfig clientCertificateName(String certificateName) {
+            this.builder.clientCertificate.set(certificateName);
             return this;
         }
 

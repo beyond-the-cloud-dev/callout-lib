@@ -141,15 +141,17 @@ BillingGetInvoice.Response invoice = BillingCallout.getInvoice('INV-1042');
 | Named Credential | `Callout.NamedCredential('Billing')`, starts the chain | Facade |
 | HTTP method and path | `Callout.GetOn(path)`, `PostOn`, `PutOn`, `PatchOn` or `DeleteOn`, starts the chain | Endpoint |
 | Header | `.header(name, value)` | Both |
+| Query parameter that every endpoint sends | `.query(name, value)`. To change it for one endpoint, use `params()`, not the path | Facade |
 | Timeout in milliseconds, up to 120000. The default is 10000 | `.timeout(30000)` | Both |
 | Type of the body below status code 400 | `.successResponseType(X.class)` | Endpoint |
 | Type of the body from status code 400 | `.errorResponseType(X.class)` | Both |
 | Type for one status code, instead of the two above | `.responseTypeForCode(409, X.class)` | Endpoint |
 | What the logger gets | `.logErrors()` (default), `.logAll()`, `.logNothing()` | Both |
 | No exception after a failure | `.muteExceptions()` | Both |
-| Gzip or a client certificate | `.compressed()`, `.clientCertificateName('Name')` | Endpoint |
+| Client certificate | `.clientCertificateName('Name')` | Both |
+| Gzip | `.compressed()` | Endpoint |
 
-The endpoint wins over the facade. For a body without a fixed shape, the type is `Map<String, Object>.class`.
+The endpoint wins over the facade, and `params()` wins over both. For a body without a fixed shape, the type is `Map<String, Object>.class`.
 
 ## Request params
 

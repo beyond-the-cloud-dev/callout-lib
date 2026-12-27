@@ -56,11 +56,17 @@ ApiConfig namedCredential(String name);
 // Headers
 ApiConfig header(String name, String value);
 
+// Query Parameters
+ApiConfig query(String name, Object value);
+
 // Timeout
 ApiConfig timeout(Integer timeout);
 
 // Response Types
 ApiConfig errorResponseType(System.Type type);
+
+// Client Certificate
+ApiConfig clientCertificateName(String certificateName);
 
 // Logger
 ApiConfig logAll();

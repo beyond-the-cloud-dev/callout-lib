@@ -88,6 +88,8 @@ Callout.Params()
 - A second `query()` with the same name replaces the value.
 - Join a list yourself, in the format the external system reads: `String.join(ids, ',')`.
 
+Parameters that are the same on every call to the system belong in the API. See [Query Parameters](/configuration/query-parameters).
+
 ## header
 
 Set a header for this call, such as an ETag or an idempotency key.
