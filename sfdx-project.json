@@ -1,8 +1,8 @@
 {
   "packageDirectories": [
     {
-      "versionName": "Callout Lib 0.2.0",
-      "versionNumber": "0.2.0.NEXT",
+      "versionName": "Callout Lib 0.3.0",
+      "versionNumber": "0.3.0.NEXT",
       "path": "package",
       "default": true,
       "package": "Callout Lib",
@@ -30,6 +30,7 @@
     "Callout Lib": "0HoP600000003XNKAY",
     "HTTP Mock Lib@1.4.0-1": "04tP6000003xk57IAA",
     "Callout Lib@0.1.0-2": "04tP6000003xdLNIAY",
-    "Callout Lib@0.2.0-1": "04tP6000003xdzhIAA"
+    "Callout Lib@0.2.0-1": "04tP6000003xdzhIAA",
+    "Callout Lib@0.3.0-1": "04tP6000003xlPNIAY"
   }
 }

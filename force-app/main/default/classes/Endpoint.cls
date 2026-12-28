@@ -2,7 +2,7 @@
  * Copyright (c) 2027 Beyond The Cloud Sp. z o.o. (BeyondTheCloud.Dev)
  * Licensed under the MIT License (https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/LICENSE)
  *
- * v0.1.0
+ * v0.3.0
  *
  * PMD False Positives:
  * - ApexDoc: Variable names are self-documented.

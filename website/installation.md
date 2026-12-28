@@ -18,13 +18,13 @@ sf package version promote --package "Callout Lib@0.1.0"  --target-dev-hub beyon
 
 **2.** Install Callout Lib:
 
-`/packaging/installPackage.apexp?p0=04tP6000003xdzhIAA`
+`/packaging/installPackage.apexp?p0=04tP6000003xlPNIAY`
 
-<a href="https://test.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xdzhIAA" target="_blank" style="display: inline-block; background-color: #1976d2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; margin-right: 10px;">
+<a href="https://test.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xlPNIAY" target="_blank" style="display: inline-block; background-color: #1976d2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; margin-right: 10px;">
     <p style="margin: 0px;">Install on Sandbox</p>
 </a>
 
-<a href="https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xdzhIAA" target="_blank" style="display: inline-block; background-color: #d32f2f; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">
+<a href="https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xlPNIAY" target="_blank" style="display: inline-block; background-color: #d32f2f; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">
     <p style="margin: 0px;">Install on Production</p>
 </a>
 
