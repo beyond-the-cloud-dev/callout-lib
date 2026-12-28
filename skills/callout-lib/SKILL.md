@@ -1,6 +1,6 @@
 ---
 name: callout-lib
-description: HTTP callouts in Apex with Callout Lib (Callout.cls), from source or as the btcdev package. Use in a project that has Callout Lib when writing, changing or reviewing code that calls an external system, a REST API or a Named Credential, when replacing HttpRequest and Http.send() code, when handling error status codes, timeouts, callout logging or scratch orgs that can't reach the system, or when writing or fixing @IsTest classes for this code with Callout.mock(). Not for editing Callout Lib's own source.
+description: HTTP callouts in Apex with Callout Lib (Callout.cls and Endpoint.cls), from source or as the btcdev package. Use in a project that has Callout Lib when writing, changing or reviewing code that calls an external system, a REST API or a Named Credential, when replacing HttpRequest and Http.send() code, when handling error status codes, timeouts, callout logging or scratch orgs that can't reach the system, or when writing or fixing @IsTest classes for this code with Callout.mock(). Not for editing Callout Lib's own source.
 ---
 
 # Callout Lib
@@ -19,9 +19,9 @@ For callouts and their tests, this skill overrides generic Apex advice and other
 ## Rules
 
 1. Look for the facade of the system first: search for `Callout.Api`. If there is one, add your endpoint class and one method to it, and follow its names and folders.
-2. Write one facade per system, `<System>Callout`. It holds the settings that all endpoints share, one static method per endpoint, and the `Error` type, if you know the error body of the system.
-3. Write one class per endpoint, `<System><Verb><Noun>`, such as `BillingGetInvoice`. It holds the path, the settings and the types of this endpoint. The types are inner classes: `Request`, `Response` and the classes they contain.
-4. Name the facade method after the endpoint, such as `getInvoice`. It calls `Callout.send(...)` and returns a typed value. All other code calls this method, so `Callout.send(...)` appears only in the facade.
+2. Write one facade per system, `<System>Callout`. It implements `Callout.Api` and holds the settings that all endpoints share, one static method per endpoint, and the `Error` type, if you know the error body of the system.
+3. Write one class per endpoint, `<System><Verb><Noun>`, such as `BillingGetInvoice`. It implements `Endpoint.Definition` and, when needed, `Endpoint.Parameterized` and `Endpoint.OrgMockable`. It holds the path, the settings and the types of this endpoint. The types are inner classes: `Request`, `Response` and the classes they contain.
+4. Name the facade method after the endpoint, such as `getInvoice`. It calls `Callout.send(...)` and returns a typed value. All other code calls this method, so `Callout.send(...)` appears only in the facade. If the endpoints of the project have a static `send(...)` method instead, called as `BillingGetInvoice.send('INV-1042')`, follow that and don't add a facade method.
 5. Handle a status code that is a normal answer, such as `404`, in the facade method. Let every other failure reach the caller.
 6. Make all callouts of a transaction before its first DML statement.
 7. Keep the base URL, keys and tokens in the Named Credential, not in the code.
@@ -65,18 +65,18 @@ public with sharing class BillingCallout implements Callout.Api {
 One endpoint with a value in the path, and one with a body:
 
 ```apex
-public with sharing class BillingGetInvoice implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class BillingGetInvoice implements Endpoint.Definition, Endpoint.Parameterized {
     public Callout.Api api() {
         return new BillingCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/invoices/{invoiceNumber}')
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/invoices/{invoiceNumber}')
             .successResponseType(BillingGetInvoice.Response.class);
     }
 
-    public Callout.Params params(Object invoiceNumber) {
-        return Callout.Params().path('invoiceNumber', invoiceNumber);
+    public Endpoint.Params params(Object invoiceNumber) {
+        return Endpoint.Params().path('invoiceNumber', invoiceNumber);
     }
 
     public class Response {
@@ -93,20 +93,20 @@ public with sharing class BillingGetInvoice implements Callout.Endpoint, Callout
 ```
 
 ```apex
-public with sharing class BillingCreateInvoice implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class BillingCreateInvoice implements Endpoint.Definition, Endpoint.Parameterized {
     public Callout.Api api() {
         return new BillingCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.PostOn('/invoices')
+    public Endpoint.Config config() {
+        return Endpoint.PostOn('/invoices')
             .header('Content-Type', 'application/json')
             .successResponseType(BillingCreateInvoice.Response.class);
     }
 
-    public Callout.Params params(Object input) {
+    public Endpoint.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.Params().header('X-Request-Id', request.requestId).body(request);
+        return Endpoint.Params().header('X-Request-Id', request.requestId).body(request);
     }
 
     public class Request {
@@ -130,7 +130,7 @@ BillingGetInvoice.Response invoice = BillingCallout.getInvoice('INV-1042');
 - Pass one value as it is, and several values as the `Request` of the endpoint.
 - Fields have the names of the JSON fields, such as `created_at`. A `transient` field stays out of the JSON.
 - When the answer has no body to return, the facade method is `void`.
-- An endpoint without `Callout.Parameterized` sends its input as the JSON body.
+- An endpoint without `Endpoint.Parameterized` sends its input as the JSON body.
 - The facade and its endpoints name each other, so deploy them together.
 - If the facade is in another package, leave it as it is. Put your methods into a class of your own package, and return the existing facade from `api()`.
 
@@ -139,7 +139,7 @@ BillingGetInvoice.Response invoice = BillingCallout.getInvoice('INV-1042');
 | You need | Call | In `config()` of |
 |---|---|---|
 | Named Credential | `Callout.NamedCredential('Billing')`, starts the chain | Facade |
-| HTTP method and path | `Callout.GetOn(path)`, `PostOn`, `PutOn`, `PatchOn` or `DeleteOn`, starts the chain | Endpoint |
+| HTTP method and path | `Endpoint.GetOn(path)`, `PostOn`, `PutOn`, `PatchOn` or `DeleteOn`, starts the chain | Endpoint |
 | Header | `.header(name, value)` | Both |
 | Query parameter that every endpoint sends | `.query(name, value)`. To change it for one endpoint, use `params()`, not the path | Facade |
 | Timeout in milliseconds, up to 120000. The default is 10000 | `.timeout(30000)` | Both |
@@ -213,14 +213,14 @@ public with sharing class CalloutErrorLogger implements Callout.Logger {
 
 ## Scratch orgs
 
-When scratch orgs can't reach the system, let the endpoint answer there with an org mock. Add `Callout.OrgMockable` to the endpoint:
+When scratch orgs can't reach the system, let the endpoint answer there with an org mock. Add `Endpoint.OrgMockable` to the endpoint:
 
 ```apex
-public List<Callout.OrgMock> orgMocks() {
-    return new List<Callout.OrgMock>{
-        Callout.OrgMock('Found').body('{"invoiceNumber":"INV-1","dueDate":"2027-01-31"}').asDefault(),
-        Callout.OrgMock('Not found').statusCodeNotFound().body('{"code":"UNKNOWN","message":"No such invoice"}'),
-        Callout.OrgMock('Timeout').throwsException(new CalloutException('Read timed out'))
+public List<Endpoint.OrgMock> orgMocks() {
+    return new List<Endpoint.OrgMock>{
+        Endpoint.OrgMock('Found').body('{"invoiceNumber":"INV-1","dueDate":"2027-01-31"}').asDefault(),
+        Endpoint.OrgMock('Not found').statusCodeNotFound().body('{"code":"UNKNOWN","message":"No such invoice"}'),
+        Endpoint.OrgMock('Timeout').throwsException(new CalloutException('Read timed out'))
     };
 }
 ```
@@ -233,7 +233,7 @@ The package has the `btcdev` namespace, and your code has another one or none. S
 
 | Do this | Without it |
 |---|---|
-| Write `btcdev.Callout` everywhere: `btcdev.Callout.Api`, `btcdev.Callout.GetOn(...)`, `btcdev.Callout.ErrorResponseException` | The code doesn't compile |
+| Write `btcdev.Callout` and `btcdev.Endpoint` everywhere: `btcdev.Callout.Api`, `btcdev.Endpoint.GetOn(...)`, `btcdev.Callout.ErrorResponseException` | The code doesn't compile |
 | Add `@JsonAccess(deserializable='always')` to `Response`, `Error` and the classes they contain. Add `@JsonAccess(serializable='always')` to a `Request` that you send with `.body(request)`, and to the classes it contains | `Type cannot be deserialized`, `Type cannot be serialized`, or a `null` `error()` |
 | Allow the `btcdev` namespace on the Named Credential, see [references/named-credential.md](references/named-credential.md) | `The callout couldn't access the endpoint` |
 | Declare the logger `global with sharing class`. Its `log()` and all your other classes stay `public` | Nothing is logged |
@@ -252,7 +252,8 @@ public class Response {
 |---|---|---|
 | `You have uncommitted work pending. Please commit or rollback before calling out` | DML ran before the callout, in your code or in the logger | Make the callouts first. In the logger, publish an immediate event |
 | Code that checks for `404` after `Callout.send(...)` never runs | `send` throws from status code 400 | Catch `Callout.ErrorResponseException` and check `e.statusCode()` |
-| `Missing value for the path placeholder {id}` | `params()` doesn't fill it, the value is `null`, or `Callout.Parameterized` is missing | Implement `Callout.Parameterized` and call `.path('id', value)` |
+| `Missing value for the path placeholder {id}` | `params()` doesn't fill it, the value is `null`, or `Endpoint.Parameterized` is missing | Implement `Endpoint.Parameterized` and call `.path('id', value)` |
+| `Method does not exist or incorrect signature: void GetOn(String) from the type String` | A variable or field is named `endpoint`. Apex ignores upper and lower case, so it hides the class `Endpoint` | Give it another name |
 | `The callout couldn't access the endpoint` | The name of the Named Credential is wrong, or it doesn't allow the namespace of the package | Check the name in `config()` and the allowed namespaces |
 | `We couldn't access the credential(s)` | The user has no access to the External Credential | Assign a permission set with access to its principal |
 | `Identifier name is reserved: date` | Apex doesn't allow the name of the JSON field, such as `date`, `number`, `currency`, `from` or `limit` | In a request, give the field another name and send a `Map<String, Object>` from `params()`. In a response, leave out `successResponseType(...)`. The facade method reads `bodyAsMap()`, or renames the field in the text of `httpResponse().getBody()` and calls `JSON.deserialize(...)` |

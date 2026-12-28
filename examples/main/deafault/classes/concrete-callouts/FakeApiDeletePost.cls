@@ -1,24 +1,24 @@
-public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
-    public Callout.EndpointConfig config() {
-        return Callout.DeleteOn('/posts/{postId}')
+public with sharing class FakeApiDeletePost implements Endpoint.Definition, Endpoint.Parameterized, Endpoint.OrgMockable {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.DeleteOn('/posts/{postId}')
             .description('Fake API Delete Post')
             .timeout(20000)
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiDeletePost.Response.class);
     }
 
-    public Callout.Api api() {
-        return new FakeApiCallout();
+    public Endpoint.Params params(Object postId) {
+        return Endpoint.Params().path('postId', postId);
     }
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params().path('postId', postId);
-    }
-
-    public List<Callout.OrgMock> orgMocks() {
-        return new List<Callout.OrgMock>{
-            Callout.OrgMock('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
-            Callout.OrgMock('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
+    public List<Endpoint.OrgMock> orgMocks() {
+        return new List<Endpoint.OrgMock>{
+            Endpoint.OrgMock('Deleted').statusCodeOk().body('{"success":true,"message":"Mocked post deleted","id":1}').asDefault(),
+            Endpoint.OrgMock('Not found').statusCodeNotFound().body('{"success":false,"message":"Post not found."}')
         };
     }
 

@@ -9,7 +9,7 @@ Start the config of a `GET` endpoint.
 **Signature**
 
 ```apex
-static Callout.EndpointConfig GetOn(String path);
+static Endpoint.Config GetOn(String path);
 ```
 
 ### Without Input
@@ -31,13 +31,13 @@ PostsResponse posts = (PostsResponse) JSON.deserialize(
 **Callout Lib**
 
 ```apex
-public with sharing class FakeApiGetPosts implements Callout.Endpoint {
+public with sharing class FakeApiGetPosts implements Endpoint.Definition {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/posts')
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/posts')
             .successResponseType(FakeApiGetPosts.Response.class);
     }
 
@@ -82,18 +82,18 @@ PostResponse post = (PostResponse) JSON.deserialize(
 **Callout Lib**
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoint.Parameterized {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/posts/{postId}')
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/posts/{postId}')
             .successResponseType(FakeApiGetPost.Response.class);
     }
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params().path('postId', postId);
+    public Endpoint.Params params(Object postId) {
+        return Endpoint.Params().path('postId', postId);
     }
 
     public class Response {
@@ -145,19 +145,19 @@ PostsResponse posts = (PostsResponse) JSON.deserialize(
 A `null` value is skipped, so optional filters need no `if`:
 
 ```apex
-public with sharing class FakeApiSearchPosts implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class FakeApiSearchPosts implements Endpoint.Definition, Endpoint.Parameterized {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/posts')
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/posts')
             .successResponseType(FakeApiSearchPosts.Response.class);
     }
 
-    public Callout.Params params(Object input) {
+    public Endpoint.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.Params()
+        return Endpoint.Params()
             .query('search', request.keyword)
             .query('author', request.author);
     }

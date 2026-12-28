@@ -1,6 +1,10 @@
-public with sharing class FakeApiUpdatePost implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.PutOn('/posts/{postId}')
+public with sharing class FakeApiUpdatePost implements Endpoint.Definition, Endpoint.Parameterized {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.PutOn('/posts/{postId}')
             .description('Fake API Update Post')
             .timeout(20000)
             .header('Content-Type', 'application/json')
@@ -8,13 +12,9 @@ public with sharing class FakeApiUpdatePost implements Callout.Endpoint, Callout
             .requestType(FakeApiUpdatePost.Request.class);
     }
 
-    public Callout.Api api() {
-        return new FakeApiCallout();
-    }
-
-    public Callout.Params params(Object input) {
+    public Endpoint.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.Params().path('postId', request.postId).body(JSON.serialize(request, true)); // skip nulls, so only the fields that changed are sent
+        return Endpoint.Params().path('postId', request.postId).body(JSON.serialize(request, true)); // skip nulls, so only the fields that changed are sent
     }
 
     public class Request {

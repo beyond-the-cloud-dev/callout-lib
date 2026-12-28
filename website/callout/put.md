@@ -9,7 +9,7 @@ Start the config of a `PUT` endpoint.
 **Signature**
 
 ```apex
-static Callout.EndpointConfig PutOn(String path);
+static Endpoint.Config PutOn(String path);
 ```
 
 ### Path Parameter and Body
@@ -35,20 +35,20 @@ UpdatePostResponse updatedPost = (UpdatePostResponse) JSON.deserialize(
 One `Request` carries the Id for the path and the fields for the body. `transient` keeps the Id out of the JSON:
 
 ```apex
-public with sharing class FakeApiUpdatePost implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class FakeApiUpdatePost implements Endpoint.Definition, Endpoint.Parameterized {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.PutOn('/posts/{postId}')
+    public Endpoint.Config config() {
+        return Endpoint.PutOn('/posts/{postId}')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiUpdatePost.Response.class);
     }
 
-    public Callout.Params params(Object input) {
+    public Endpoint.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.Params()
+        return Endpoint.Params()
             .path('postId', request.postId)
             .body(request);
     }

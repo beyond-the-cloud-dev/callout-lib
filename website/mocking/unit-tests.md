@@ -47,10 +47,55 @@ private class FakeApiCalloutTest {
 **Signature**
 
 ```apex
-static HttpMock.HttpStubbing mock(System.Type endpointType);
+static Callout.Mock mock(System.Type endpointType);
 ```
 
-It returns the builder of [HTTP Mock Lib](https://httpmock.beyondthecloud.dev), so every method of that builder can follow. With nothing chained, the mock answers `200` with `{}`.
+The endpoint class gives the HTTP method and the path, and the mock works at once, so you only describe the response. With nothing chained, the mock answers `200` with `{}`.
+
+**Available Methods**
+
+```apex
+// Body
+Mock body(Object body);
+Mock body(String body);
+Mock body(Blob body);
+Mock staticResource(String staticResourceName);
+
+// Content Type
+Mock contentTypePlainText();
+Mock contentTypeHtml();
+Mock contentTypeCsv();
+Mock contentTypeJson();
+Mock contentTypeXml();
+Mock contentTypePdf();
+Mock contentTypeFormUrlencoded();
+Mock contentType(String contentType);
+
+// Status Code
+Mock statusCodeOk();
+Mock statusCodeCreated();
+Mock statusCodeAccepted();
+Mock statusCodeNoContent();
+Mock statusCodeBadRequest();
+Mock statusCodeUnauthorized();
+Mock statusCodeForbidden();
+Mock statusCodeNotFound();
+Mock statusCodeMethodNotAllowed();
+Mock statusCodeInternalServerError();
+Mock statusCodeNotImplemented();
+Mock statusCodeBadGateway();
+Mock statusCodeServiceUnavailable();
+Mock statusCodeGatewayTimeout();
+Mock statusCode(Integer statusCode);
+Mock status(String status);
+
+// Header
+Mock header(String name, String value);
+
+// Exception
+Mock throwsException();
+Mock throwsException(Exception error);
+```
 
 ### Error Response
 
@@ -83,7 +128,7 @@ A mock is registered for the HTTP method and the path up to its first placeholde
 
 ## HttpMock.requestsTo
 
-Check what was sent. It takes the endpoint of the request, with its query string.
+Check what was sent, with [HTTP Mock Lib](https://httpmock.beyondthecloud.dev). It takes the endpoint of the request, with its query string.
 
 **Signature**
 

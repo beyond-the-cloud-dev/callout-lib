@@ -4,6 +4,38 @@ outline: deep
 
 # Changelog
 
+## v0.3.0
+
+**Features**
+
+- **Query parameters for a whole system** - `query()` on the API adds a parameter to every request of its endpoints. See [Query Parameters](/configuration/query-parameters).
+- **Client certificate for a whole system** - `clientCertificateName()` works on the API too. See [Client Certificate](/configuration/client-certificate).
+- **Type per status code for a whole system** - `responseTypeForCode()` works on the API too. See [Response Types](/configuration/response-types#responsetypeforcode).
+
+**Breaking Changes**
+
+The interfaces and methods of an [endpoint](/callout/endpoint) moved from `Callout` to a new class, `Endpoint`. Facades and `Callout.send()` stay the same. Replace the old names in your code, from top to bottom:
+
+| Before                                                              | After                                                                |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `Callout.EndpointConfig`                                            | `Endpoint.Config`                                                    |
+| `Callout.Endpoint`                                                  | `Endpoint.Definition`                                                |
+| `Callout.Parameterized`                                             | `Endpoint.Parameterized`                                             |
+| `Callout.Params`                                                    | `Endpoint.Params`                                                    |
+| `Callout.OrgMockable`                                               | `Endpoint.OrgMockable`                                               |
+| `Callout.OrgMock`                                                   | `Endpoint.OrgMock`                                                   |
+| `Callout.GetOn()`, `PostOn()`, `PutOn()`, `PatchOn()`, `DeleteOn()` | `Endpoint.GetOn()`, `PostOn()`, `PutOn()`, `PatchOn()`, `DeleteOn()` |
+
+- **Unlocked package** - Install [HTTP Mock Lib 1.4.0](/installation#install-via-unlocked-package) before the upgrade. The upgrade fails while classes in the org use the old names. Delete these classes, install the new version, and deploy them with the new names.
+- **Test mocks** - `Callout.mock()` returns `Callout.Mock` instead of `HttpMock.HttpStubbing`. It has the same methods for the response, but no `whenGetOn()` and the like, and no `mock()`. To mock several paths in one chain, start with `new HttpMock()`. See [Unit Tests](/mocking/unit-tests#callout-mock).
+- **Variables named `endpoint`** - Rename them in endpoint classes. See [Conventions](/callout/endpoint#conventions).
+
+## v0.2.0 - 27-December-2026
+
+**Breaking Changes**
+
+- **Org mocks** - The name of an org mock moved into its first call: `Callout.OrgMock('Found')` instead of `Callout.OrgMock().name('Found')`.
+
 ## v0.1.0 - 27-December-2026
 
 The first version.

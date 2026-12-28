@@ -90,8 +90,8 @@ Send an endpoint and get its [response](/callout/response).
 **Signature**
 
 ```apex
-static Callout.Response send(Callout.Endpoint endpoint);
-static Callout.Response send(Callout.Endpoint endpoint, Object input);
+static Callout.Response send(Endpoint.Definition endpoint);
+static Callout.Response send(Endpoint.Definition endpoint, Object input);
 ```
 
 **Example**
@@ -104,9 +104,53 @@ public static FakeApiCreatePost.Response createPost(FakeApiCreatePost.Request re
 
 The input becomes the [request params](/callout/params) of the endpoint. `body()` returns an `Object`, so the facade method casts it once and callers get a typed response.
 
-::: tip
-`Callout.send()` also works outside the facade. Keep every call in the facade, so that a search for `FakeApiCallout.` finds every callout to the system.
-:::
+## Ways to Send a Request
+
+There are three ways to send the same request. All of them end in `Callout.send()`, so settings, errors, logging and [mocks](/mocking/unit-tests) work the same.
+
+### 1. Facade (Recommended)
+
+The facade has one method per endpoint.
+
+```apex
+// in FakeApiCallout
+public static FakeApiGetPost.Response getPost(Integer postId) {
+    return (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), postId).body();
+}
+```
+
+```apex
+FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+```
+
+The input and the response are typed, and a search for `FakeApiCallout.` finds every callout to the system.
+
+### 2. Send Method in the Endpoint
+
+The endpoint has its own static `send` method, and the facade keeps only `config()`.
+
+```apex
+// in FakeApiGetPost
+public static Response send(Integer postId) {
+    return (Response) Callout.send(new FakeApiGetPost(), postId).body();
+}
+```
+
+```apex
+FakeApiGetPost.Response post = FakeApiGetPost.send(1);
+```
+
+The input and the response are typed here too, and everything about the endpoint is in one class. The methods of the system are not listed in one place.
+
+### 3. Callout.send Directly
+
+No extra method is needed.
+
+```apex
+FakeApiGetPost.Response post = (FakeApiGetPost.Response) Callout.send(new FakeApiGetPost(), 1).body();
+```
+
+Every caller casts the response, and the compiler does not check the type of the input. Use it for a single call, or when you need the whole [response](/callout/response), such as its headers.
 
 ## Facade in a Core Package
 

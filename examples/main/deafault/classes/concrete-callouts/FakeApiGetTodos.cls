@@ -1,19 +1,19 @@
-public with sharing class FakeApiGetTodos implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/todos')
+public with sharing class FakeApiGetTodos implements Endpoint.Definition, Endpoint.Parameterized {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/todos')
             .description('Fake API Get Todos')
             .timeout(20000)
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiGetTodos.Response.class);
     }
 
-    public Callout.Api api() {
-        return new FakeApiCallout();
-    }
-
-    public Callout.Params params(Object input) {
+    public Endpoint.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.Params().query('completed', request.completed).query('limit', request.pageSize);
+        return Endpoint.Params().query('completed', request.completed).query('limit', request.pageSize);
     }
 
     public class Request {

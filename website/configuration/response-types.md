@@ -5,8 +5,8 @@ Choose the Apex class that a response body is deserialized into.
 **Example**
 
 ```apex
-public Callout.EndpointConfig config() {
-    return Callout.PostOn('/posts')
+public Endpoint.Config config() {
+    return Endpoint.PostOn('/posts')
         .successResponseType(FakeApiCreatePost.Response.class)
         .errorResponseType(FakeApiCreatePost.Error.class)
         .responseTypeForCode(409, FakeApiCreatePost.Conflict.class);
@@ -23,7 +23,7 @@ The type for status codes below `400`. The body comes from [`body()`](/callout/r
 **Signature**
 
 ```apex
-EndpointConfig successResponseType(System.Type type);
+Endpoint.Config successResponseType(System.Type type);
 ```
 
 **Standard Apex**
@@ -38,7 +38,7 @@ PostResponse post = (PostResponse) JSON.deserialize(
 **Callout Lib**
 
 ```apex
-Callout.GetOn('/posts/{postId}')
+Endpoint.GetOn('/posts/{postId}')
     .successResponseType(FakeApiGetPost.Response.class);
 ```
 
@@ -49,8 +49,8 @@ The type for status codes of `400` and above. The body comes from [`error()`](/c
 **Signature**
 
 ```apex
-ApiConfig errorResponseType(System.Type type);      // All endpoints
-EndpointConfig errorResponseType(System.Type type); // One endpoint
+Callout.ApiConfig errorResponseType(System.Type type); // All endpoints
+Endpoint.Config errorResponseType(System.Type type);   // One endpoint
 ```
 
 **Example**
@@ -78,8 +78,8 @@ The type for one status code. It replaces the success or error response type.
 **Signature**
 
 ```apex
-ApiConfig responseTypeForCode(Integer statusCode, System.Type type);      // All endpoints
-EndpointConfig responseTypeForCode(Integer statusCode, System.Type type); // One endpoint
+Callout.ApiConfig responseTypeForCode(Integer statusCode, System.Type type); // All endpoints
+Endpoint.Config responseTypeForCode(Integer statusCode, System.Type type);   // One endpoint
 ```
 
 **Example**
@@ -90,7 +90,7 @@ Callout.NamedCredential('FakeApi')
     .responseTypeForCode(429, FakeApiCallout.RateLimit.class);
 
 // Endpoint
-Callout.PostOn('/posts')
+Endpoint.PostOn('/posts')
     .responseTypeForCode(409, FakeApiCreatePost.Conflict.class);
 ```
 

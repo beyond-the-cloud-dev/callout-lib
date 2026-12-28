@@ -5,16 +5,16 @@ Put the caller's input into the request: path placeholders, query parameters, he
 **Example**
 
 ```apex
-public Callout.Params params(Object input) {
+public Endpoint.Params params(Object input) {
     Request request = (Request) input;
-    return Callout.Params()
+    return Endpoint.Params()
         .path('postId', request.postId)
         .header('If-Match', request.etag)
         .body(request);
 }
 ```
 
-## Callout.Parameterized
+## Endpoint.Parameterized
 
 Implement it on the [endpoint](/callout/endpoint). `params()` receives the input of `Callout.send()` and returns the request params. Cast the input to the type that the facade method passes in.
 
@@ -29,16 +29,16 @@ public interface Parameterized {
 **Example**
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoint.Parameterized {
     // api() and config()
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params().path('postId', postId);
+    public Endpoint.Params params(Object postId) {
+        return Endpoint.Params().path('postId', postId);
     }
 }
 ```
 
-An endpoint without `Callout.Parameterized` sends its input as the [body](#body). With it, only what `params()` returns is sent.
+An endpoint without `Endpoint.Parameterized` sends its input as the [body](#body). With it, only what `params()` returns is sent.
 
 ## path
 
@@ -53,8 +53,8 @@ Params path(String name, Object value);
 **Example**
 
 ```apex
-// Callout.GetOn('/users/{name}')
-Callout.Params().path('name', 'John Smith');
+// Endpoint.GetOn('/users/{name}')
+Endpoint.Params().path('name', 'John Smith');
 // GET callout:FakeApi/users/John%20Smith
 ```
 
@@ -75,8 +75,8 @@ Params query(String name, Object value);
 **Example**
 
 ```apex
-// Callout.GetOn('/posts')
-Callout.Params()
+// Endpoint.GetOn('/posts')
+Endpoint.Params()
     .query('search', 'apex & lwc')
     .query('author', null)
     .query('page', 1);
@@ -103,7 +103,7 @@ Params header(String name, String value);
 **Example**
 
 ```apex
-Callout.Params().header('If-Match', request.etag);
+Endpoint.Params().header('If-Match', request.etag);
 ```
 
 Headers that are the same on every call belong in the endpoint or the API. See [Headers](/configuration/headers).
@@ -121,7 +121,7 @@ Params body(Object body);
 **Example**
 
 ```apex
-Callout.Params().body(request);
+Endpoint.Params().body(request);
 ```
 
 A request has one body. When several body methods are called, the last one wins. Set the matching `Content-Type` [header](/configuration/headers) on the endpoint.
@@ -139,7 +139,7 @@ Params bodyAsForm(Map<String, Object> fields);
 **Example**
 
 ```apex
-Callout.Params().bodyAsForm(new Map<String, Object>{
+Endpoint.Params().bodyAsForm(new Map<String, Object>{
     'grant_type' => 'client_credentials',
     'scope' => 'read write'
 });
@@ -159,7 +159,7 @@ Params bodyAsBlob(Blob body);
 **Example**
 
 ```apex
-Callout.Params().bodyAsBlob(contentVersion.VersionData);
+Endpoint.Params().bodyAsBlob(contentVersion.VersionData);
 ```
 
 ## bodyDocument
@@ -178,7 +178,7 @@ Params bodyDocument(Dom.Document body);
 Dom.Document document = new Dom.Document();
 document.createRootElement('user', null, null).addTextNode('John Smith');
 
-Callout.Params().bodyDocument(document);
+Endpoint.Params().bodyDocument(document);
 ```
 
 ## Dates and Numbers

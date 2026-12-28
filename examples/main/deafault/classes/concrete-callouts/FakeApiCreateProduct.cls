@@ -1,15 +1,15 @@
-public with sharing class FakeApiCreateProduct implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.PostOn('/products')
+public with sharing class FakeApiCreateProduct implements Endpoint.Definition {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.PostOn('/products')
             .description('Fake API Create Product')
             .timeout(20000)
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiCreateProduct.Response.class)
             .requestType(FakeApiCreateProduct.Request.class);
-    }
-
-    public Callout.Api api() {
-        return new FakeApiCallout();
     }
 
     public class Request {

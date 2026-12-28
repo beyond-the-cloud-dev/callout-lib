@@ -1,6 +1,10 @@
-public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout.OrgMockable {
-    public Callout.EndpointConfig config() {
-        return Callout.PostOn('/posts')
+public with sharing class FakeApiCreatePost implements Endpoint.Definition, Endpoint.OrgMockable {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.PostOn('/posts')
             .description('Fake API Create Post')
             .timeout(20000)
             .header('Content-Type', 'application/json')
@@ -8,17 +12,13 @@ public with sharing class FakeApiCreatePost implements Callout.Endpoint, Callout
             .requestType(FakeApiCreatePost.Request.class);
     }
 
-    public Callout.Api api() {
-        return new FakeApiCallout();
-    }
-
-    public List<Callout.OrgMock> orgMocks() {
-        return new List<Callout.OrgMock>{
-            Callout.OrgMock('Created')
+    public List<Endpoint.OrgMock> orgMocks() {
+        return new List<Endpoint.OrgMock>{
+            Endpoint.OrgMock('Created')
                 .statusCodeCreated()
                 .body(new Map<String, Object>{ 'success' => true, 'message' => 'Mocked post created', 'data' => new Map<String, Object>{ 'id' => 1001, 'title' => 'Mocked post' } })
                 .asDefault(),
-            Callout.OrgMock('Server error').statusCodeInternalServerError().body('{"success":false,"message":"Server Error"}')
+            Endpoint.OrgMock('Server error').statusCodeInternalServerError().body('{"success":false,"message":"Server Error"}')
         };
     }
 

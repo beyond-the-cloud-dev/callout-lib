@@ -7,8 +7,8 @@ Set query parameters for a whole system or for one call.
 **Signature**
 
 ```apex
-ApiConfig query(String name, Object value); // All endpoints
-Params query(String name, Object value);    // One call
+Callout.ApiConfig query(String name, Object value); // All endpoints
+Endpoint.Params query(String name, Object value);   // One call
 ```
 
 **Standard Apex**
@@ -25,7 +25,7 @@ request.setEndpoint('callout:FakeApi/posts?format=json&search=' + EncodingUtil.u
 Callout.NamedCredential('FakeApi').query('format', 'json');
 
 // Request params
-Callout.Params().query('search', request.keyword);
+Endpoint.Params().query('search', request.keyword);
 ```
 
 - For the same name, the request params win over the API.

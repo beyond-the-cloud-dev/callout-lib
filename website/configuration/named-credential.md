@@ -33,7 +33,7 @@ request.setEndpoint('callout:FakeApi/posts');
 
 ```apex
 Callout.NamedCredential('FakeApi'); // API
-Callout.GetOn('/posts');            // Endpoint
+Endpoint.GetOn('/posts');           // Endpoint
 ```
 
 ## Setup

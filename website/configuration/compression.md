@@ -7,7 +7,7 @@ Send the request body in gzip format.
 **Signature**
 
 ```apex
-EndpointConfig compressed();
+Endpoint.Config compressed();
 ```
 
 **Standard Apex**
@@ -20,7 +20,7 @@ request.setCompressed(true);
 **Callout Lib**
 
 ```apex
-Callout.PostOn('/posts').compressed();
+Endpoint.PostOn('/posts').compressed();
 ```
 
 The external system must accept gzip. Compressed responses need no option.

@@ -1,15 +1,15 @@
-public with sharing class FakeApiCreateComment implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.PostOn('/comments')
+public with sharing class FakeApiCreateComment implements Endpoint.Definition {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.PostOn('/comments')
             .description('Fake API Create Comment')
             .timeout(20000)
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiCreateComment.Response.class)
             .requestType(FakeApiCreateComment.Request.class);
-    }
-
-    public Callout.Api api() {
-        return new FakeApiCallout();
     }
 
     public class Request {

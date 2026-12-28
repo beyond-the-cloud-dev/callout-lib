@@ -7,9 +7,9 @@ Set headers for a whole system, for one endpoint or for one call.
 **Signature**
 
 ```apex
-ApiConfig header(String name, String value);      // All endpoints
-EndpointConfig header(String name, String value); // One endpoint
-Params header(String name, String value);         // One call
+Callout.ApiConfig header(String name, String value); // All endpoints
+Endpoint.Config header(String name, String value);   // One endpoint
+Endpoint.Params header(String name, String value);   // One call
 ```
 
 **Standard Apex**
@@ -28,10 +28,10 @@ request.setHeader('If-Match', etag);
 Callout.NamedCredential('FakeApi').header('Accept', 'application/json');
 
 // Endpoint
-Callout.PutOn('/posts/{postId}').header('Content-Type', 'application/json');
+Endpoint.PutOn('/posts/{postId}').header('Content-Type', 'application/json');
 
 // Request params
-Callout.Params()
+Endpoint.Params()
     .path('postId', request.postId)
     .header('If-Match', request.etag);
 ```

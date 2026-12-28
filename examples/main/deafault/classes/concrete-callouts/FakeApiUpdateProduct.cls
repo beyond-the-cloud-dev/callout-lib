@@ -1,6 +1,10 @@
-public with sharing class FakeApiUpdateProduct implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.PutOn('/products/{productId}')
+public with sharing class FakeApiUpdateProduct implements Endpoint.Definition, Endpoint.Parameterized {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.PutOn('/products/{productId}')
             .description('Fake API Update Product')
             .timeout(20000)
             .header('Content-Type', 'application/json')
@@ -8,13 +12,9 @@ public with sharing class FakeApiUpdateProduct implements Callout.Endpoint, Call
             .requestType(FakeApiUpdateProduct.Request.class);
     }
 
-    public Callout.Api api() {
-        return new FakeApiCallout();
-    }
-
-    public Callout.Params params(Object input) {
+    public Endpoint.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.Params().path('productId', request.productId).body(JSON.serialize(request, true));
+        return Endpoint.Params().path('productId', request.productId).body(JSON.serialize(request, true));
     }
 
     public class Request {

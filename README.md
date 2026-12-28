@@ -48,19 +48,19 @@ public with sharing class FakeApiCallout implements Callout.Api {
 One class per endpoint.
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoint.Parameterized {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/posts/{postId}')
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/posts/{postId}')
             .timeout(20000)
             .successResponseType(FakeApiGetPost.Response.class);
     }
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params().path('postId', postId);
+    public Endpoint.Params params(Object postId) {
+        return Endpoint.Params().path('postId', postId);
     }
 
     public class Response {

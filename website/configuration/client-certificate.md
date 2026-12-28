@@ -7,8 +7,8 @@ Send a client certificate to an external system that asks for one.
 **Signature**
 
 ```apex
-ApiConfig clientCertificateName(String certificateName);      // All endpoints
-EndpointConfig clientCertificateName(String certificateName); // One endpoint
+Callout.ApiConfig clientCertificateName(String certificateName); // All endpoints
+Endpoint.Config clientCertificateName(String certificateName);   // One endpoint
 ```
 
 **Standard Apex**
@@ -25,7 +25,7 @@ request.setClientCertificateName('SapCertificate');
 Callout.NamedCredential('Sap').clientCertificateName('SapCertificate');
 
 // Endpoint
-Callout.GetOn('/users').clientCertificateName('SapUsersCertificate');
+Endpoint.GetOn('/users').clientCertificateName('SapUsersCertificate');
 ```
 
 - The name is the unique name of the certificate in **Certificate and Key Management** in Setup.

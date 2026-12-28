@@ -9,7 +9,7 @@ Start the config of a `POST` endpoint.
 **Signature**
 
 ```apex
-static Callout.EndpointConfig PostOn(String path);
+static Endpoint.Config PostOn(String path);
 ```
 
 ### JSON Body
@@ -35,13 +35,13 @@ CreatePostResponse createdPost = (CreatePostResponse) JSON.deserialize(
 The input of `Callout.send()` is the body, serialized to JSON:
 
 ```apex
-public with sharing class FakeApiCreatePost implements Callout.Endpoint {
+public with sharing class FakeApiCreatePost implements Endpoint.Definition {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.PostOn('/posts')
+    public Endpoint.Config config() {
+        return Endpoint.PostOn('/posts')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiCreatePost.Response.class);
     }
@@ -95,14 +95,14 @@ HttpResponse response = new Http().send(request);
 **Callout Lib**
 
 ```apex
-public Callout.EndpointConfig config() {
-    return Callout.PostOn('/oauth/token')
+public Endpoint.Config config() {
+    return Endpoint.PostOn('/oauth/token')
         .header('Content-Type', 'application/x-www-form-urlencoded')
         .successResponseType(TokenApiGetToken.Response.class);
 }
 
-public Callout.Params params(Object scope) {
-    return Callout.Params().bodyAsForm(new Map<String, Object>{
+public Endpoint.Params params(Object scope) {
+    return Endpoint.Params().bodyAsForm(new Map<String, Object>{
         'grant_type' => 'client_credentials',
         'scope' => scope
     });
@@ -126,13 +126,13 @@ HttpResponse response = new Http().send(request);
 **Callout Lib**
 
 ```apex
-public Callout.EndpointConfig config() {
-    return Callout.PostOn('/invoices')
+public Endpoint.Config config() {
+    return Endpoint.PostOn('/invoices')
         .header('Content-Type', 'application/pdf');
 }
 
-public Callout.Params params(Object invoice) {
-    return Callout.Params().bodyAsBlob((Blob) invoice);
+public Endpoint.Params params(Object invoice) {
+    return Endpoint.Params().bodyAsBlob((Blob) invoice);
 }
 ```
 
