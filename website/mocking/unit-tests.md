@@ -50,7 +50,7 @@ private class FakeApiCalloutTest {
 static Callout.Mock mock(System.Type endpointType);
 ```
 
-The endpoint class gives the HTTP method and the path, and the mock works at once, so you only describe the response. With nothing chained, the mock answers `200` with `{}`.
+The endpoint class gives the HTTP method, the Named Credential and the path, and the mock works at once, so you only describe the response. With nothing chained, the mock answers `200` with `{}`.
 
 **Available Methods**
 
@@ -123,7 +123,7 @@ Callout.mock(FakeApiGetPost.class).body('{"title":"Callout Lib"}');
 ```
 
 ::: warning Endpoints that share responses
-A mock is registered for the HTTP method and the path up to its first placeholder. Endpoints with the same method and start of the path share one list of responses, such as `GET /posts/{postId}` and `GET /posts/{postId}/comments`.
+A mock is registered for the HTTP method, the Named Credential and the path up to its first placeholder. Endpoints of one system with the same method and start of the path share one list of responses, such as `GET /posts/{postId}` and `GET /posts/{postId}/comments`.
 :::
 
 ## HttpMock.requestsTo

@@ -117,8 +117,12 @@ public abstract without sharing class Callout implements Callable {
 
     @TestVisible
     private static Mock mock(System.Type endpointType) {
-        Endpoint.CalloutEndpointConfig endpointConfig = (Endpoint.CalloutEndpointConfig) ((Endpoint.Definition) endpointType.newInstance()).config();
-        HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(endpointConfig.builder.method.name, endpointConfig.builder.endpoint.path.substringBefore('{'));
+        Endpoint.Definition endpoint = (Endpoint.Definition) endpointType.newInstance();
+        CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
+        Endpoint.CalloutEndpointConfig endpointConfig = (Endpoint.CalloutEndpointConfig) endpoint.config();
+        String url = 'callout:' + apiConfig.builder.endpoint.namedCredential + endpointConfig.builder.endpoint.path.substringBefore('{');
+
+        HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(endpointConfig.builder.method.name, url);
         stubbing.mock();
 
         return new EndpointMock(stubbing);
@@ -698,7 +702,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public void path(String path) {
-            this.path = path == null || path.startsWith('/') ? path : '/' + path;
+            this.path = String.isEmpty(path) || path.startsWith('/') ? path : '/' + path;
         }
 
         public void pathParam(String name, Object value) {

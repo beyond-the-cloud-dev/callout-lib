@@ -9,6 +9,12 @@ outline: deep
 **Features**
 
 - **Org mocks in sandboxes** - `mockInSandboxes()` on an endpoint lets its default org mock answer in sandboxes too. Without it, sandboxes make the real callout, as before. See [Org Mocks](/mocking/org-mocks#mockinsandboxes).
+- **Named Credential without a path** - `PostOn('')` sends the request to the URL of the Named Credential as it is, for example to a webhook. See [Method and Path](/callout/endpoint#method-and-path).
+
+**Breaking Changes**
+
+- **Empty path** - `PostOn('')` and the other HTTP methods no longer add a `/`. If the system needs it, write `PostOn('/')`.
+- **Test mocks** - `Callout.mock()` now also matches the Named Credential, so two systems with the same path no longer share their responses. If a test mocks the same endpoint with `new HttpMock()` too, give it the complete URL there, such as `callout:FakeApi/posts/1`, because the longest match wins. See [Unit Tests](/mocking/unit-tests#several-responses).
 
 ## v0.3.0
 

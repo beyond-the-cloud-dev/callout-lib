@@ -759,6 +759,36 @@ private class CalloutTest {
         Assert.isNotNull(calloutException, 'throwsException() without an exception should throw a CalloutException.');
     }
 
+    @IsTest
+    static void mockEmptyPathNextToAnotherPath() {
+        // Setup
+        Callout.mock(GetPartnersEndpoint.class).body('["Acme","Globex"]');
+        Callout.mock(GetPartnerEndpoint.class).body('{"name":"Acme"}');
+
+        // Test
+        String partner = Callout.send(new GetPartnerEndpoint(), 7).httpResponse().getBody();
+        String partners = Callout.send(new GetPartnersEndpoint()).httpResponse().getBody();
+
+        // Verify
+        Assert.areEqual('{"name":"Acme"}', partner, 'The endpoint with a path should get its own mock.');
+        Assert.areEqual('["Acme","Globex"]', partners, 'The endpoint with an empty path should get its own mock.');
+    }
+
+    @IsTest
+    static void mockTwoSystemsWithTheSamePath() {
+        // Setup
+        Callout.mock(GetPostsEndpoint.class).body('[{"title":"Own post"}]');
+        Callout.mock(GetPartnerPostsEndpoint.class).body('[{"title":"Partner post"}]');
+
+        // Test
+        String partnerPosts = Callout.send(new GetPartnerPostsEndpoint()).httpResponse().getBody();
+        String posts = Callout.send(new GetPostsEndpoint()).httpResponse().getBody();
+
+        // Verify
+        Assert.areEqual('[{"title":"Partner post"}]', partnerPosts, 'The second system should get its own mock.');
+        Assert.areEqual('[{"title":"Own post"}]', posts, 'The first system should get its own mock.');
+    }
+
     public class TestApi implements Callout.Api {
         public Callout.ApiConfig config() {
             return Callout.NamedCredential('TestApi').description('Test API').errorResponseType(ApiError.class);
@@ -792,6 +822,46 @@ private class CalloutTest {
     public class ProfileApi implements Callout.Api {
         public Callout.ApiConfig config() {
             return Callout.NamedCredential('TestApi').timeout(5000).header('Accept', 'application/json').header('X-Client-Id', 'client-42');
+        }
+    }
+
+    public class PartnerApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('PartnerApi');
+        }
+    }
+
+    public class GetPartnersEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('');
+        }
+
+        public Callout.Api api() {
+            return new PartnerApi();
+        }
+    }
+
+    public class GetPartnerEndpoint implements Endpoint.Definition, Endpoint.Parameterized {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/{partnerId}');
+        }
+
+        public Callout.Api api() {
+            return new PartnerApi();
+        }
+
+        public Endpoint.Params params(Object partnerId) {
+            return Endpoint.Params().path('partnerId', partnerId);
+        }
+    }
+
+    public class GetPartnerPostsEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/posts');
+        }
+
+        public Callout.Api api() {
+            return new PartnerApi();
         }
     }
 

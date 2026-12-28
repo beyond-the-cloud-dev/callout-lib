@@ -317,6 +317,42 @@ private class EndpointTest {
     }
 
     @IsTest
+    static void emptyPath() {
+        // Setup
+        Callout.mock(NotifySubscribersEndpoint.class);
+
+        // Test
+        Callout.send(new NotifySubscribersEndpoint());
+
+        // Verify
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi').post(), 'An empty path should add nothing to the URL of the Named Credential.');
+    }
+
+    @IsTest
+    static void emptyPathWithQueryParam() {
+        // Setup
+        Callout.mock(GetArchiveEndpoint.class);
+
+        // Test
+        Callout.send(new GetArchiveEndpoint(), 2);
+
+        // Verify
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi?page=2').get(), 'The query string should follow the Named Credential directly.');
+    }
+
+    @IsTest
+    static void pathWithOnlyASlash() {
+        // Setup
+        Callout.mock(PublishPostsEndpoint.class);
+
+        // Test
+        Callout.send(new PublishPostsEndpoint());
+
+        // Verify
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/').post(), 'A path with only a slash should be sent.');
+    }
+
+    @IsTest
     static void endpointWithoutMethodThrows() {
         // Setup
         IllegalArgumentException missingMethod = null;
@@ -1487,6 +1523,40 @@ private class EndpointTest {
 
         public Endpoint.Config config() {
             return Endpoint.GetOn('categories');
+        }
+    }
+
+    public class NotifySubscribersEndpoint implements Endpoint.Definition {
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Endpoint.Config config() {
+            return Endpoint.PostOn('');
+        }
+    }
+
+    public class GetArchiveEndpoint implements Endpoint.Definition, Endpoint.Parameterized {
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('');
+        }
+
+        public Endpoint.Params params(Object page) {
+            return Endpoint.Params().query('page', page);
+        }
+    }
+
+    public class PublishPostsEndpoint implements Endpoint.Definition {
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Endpoint.Config config() {
+            return Endpoint.PostOn('/');
         }
     }
 

@@ -140,6 +140,7 @@ BillingGetInvoice.Response invoice = BillingCallout.getInvoice('INV-1042');
 |---|---|---|
 | Named Credential | `Callout.NamedCredential('Billing')`, starts the chain | Facade |
 | HTTP method and path | `Endpoint.GetOn(path)`, `PostOn`, `PutOn`, `PatchOn` or `DeleteOn`, starts the chain | Endpoint |
+| No path, because the Named Credential holds the complete URL of a webhook | `Endpoint.PostOn('')`. If that URL has a query string, don't use `query(...)` | Endpoint |
 | Header | `.header(name, value)` | Both |
 | Query parameter that every endpoint sends | `.query(name, value)`. To change it for one endpoint, use `params()`, not the path | Facade |
 | Timeout in milliseconds, up to 120000. The default is 10000 | `.timeout(30000)` | Both |

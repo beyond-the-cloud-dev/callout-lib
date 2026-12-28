@@ -91,6 +91,7 @@ Endpoint.GetOn('/posts/{postId}');
 ```
 
 - The path is relative to the URL of the [Named Credential](/configuration/named-credential).
+- An empty path, such as `PostOn('')`, adds nothing to that URL. Use it when the Named Credential holds the complete URL, for example of a webhook. If that URL has a query string, do not add parameters with `query()`.
 - Placeholders in braces take their values from the [request params](/callout/params#path).
 - A fixed query string can stay in the path, such as `/posts?status=published`. Parameters from [`query()`](/callout/params#query) are added to it.
 

@@ -20,7 +20,7 @@ These files are for a system without authentication, or with an API key. Both us
 </ExternalCredential>
 ```
 
-`namedCredentials/Billing.namedCredential-meta.xml`. The URL has no query string:
+`namedCredentials/Billing.namedCredential-meta.xml`. The URL has no query string, unless it is the complete URL of a webhook:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
