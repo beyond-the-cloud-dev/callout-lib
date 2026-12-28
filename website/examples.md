@@ -27,26 +27,26 @@ public with sharing class FakeApiCallout implements Callout.Api {
 ```
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
+public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoint.Parameterized, Endpoint.OrgMockable {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/posts/{postId}')
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/posts/{postId}')
             .successResponseType(FakeApiGetPost.Response.class);
     }
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params().path('postId', postId);
+    public Endpoint.Params params(Object postId) {
+        return Endpoint.Params().path('postId', postId);
     }
 
-    public List<Callout.OrgMock> orgMocks() {
-        return new List<Callout.OrgMock>{
-            Callout.OrgMock('Found')
+    public List<Endpoint.OrgMock> orgMocks() {
+        return new List<Endpoint.OrgMock>{
+            Endpoint.OrgMock('Found')
                 .body('{"id":1,"title":"Mocked post"}')
                 .asDefault(),
-            Callout.OrgMock('Not found')
+            Endpoint.OrgMock('Not found')
                 .statusCodeNotFound()
                 .body('{"message":"Post not found."}')
         };
@@ -123,7 +123,7 @@ FakeApiGetPosts.Response posts = FakeApiCallout.getPosts();
 System.debug(posts.data[0].title);
 ```
 
-The examples use `Callout` without a namespace, so they do not compile against the unlocked package.
+The examples use `Callout` and `Endpoint` without a namespace, so they do not compile against the unlocked package.
 
 | Facade method     | Endpoint                       | Input      | Org mocks |
 | ----------------- | ------------------------------ | ---------- | --------- |

@@ -1,18 +1,18 @@
-public with sharing class FakeApiGetUser implements Callout.Endpoint, Callout.Parameterized {
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/users/{userId}')
+public with sharing class FakeApiGetUser implements Endpoint.Definition, Endpoint.Parameterized {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/users/{userId}')
             .description('Fake API Get User')
             .timeout(20000)
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiGetUser.Response.class);
     }
 
-    public Callout.Api api() {
-        return new FakeApiCallout();
-    }
-
-    public Callout.Params params(Object userId) {
-        return Callout.Params().path('userId', userId);
+    public Endpoint.Params params(Object userId) {
+        return Endpoint.Params().path('userId', userId);
     }
 
     public class Response {

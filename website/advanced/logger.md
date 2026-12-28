@@ -45,10 +45,10 @@ GET callout:FakeApi/posts/1 failed: Read timed out
 **Signatures**
 
 ```apex
-Endpoint endpoint();     // The endpoint that was sent
-HttpRequest request();   // The request
-HttpResponse response(); // null when the callout threw an exception
-Exception exception();   // null when a response came back
+Endpoint.Definition endpoint(); // The endpoint that was sent
+HttpRequest request();          // The request
+HttpResponse response();        // null when the callout threw an exception
+Exception exception();          // null when a response came back
 ```
 
 The endpoint of the request is the `callout:` URL, without the URL and the authentication of the Named Credential.
@@ -59,16 +59,16 @@ The endpoint of the request is the `callout:` URL, without the URL and the authe
 
 ```apex
 // Status codes of 400 and above, and callouts without a response. The default
-ApiConfig logErrors();
-EndpointConfig logErrors();
+Callout.ApiConfig logErrors();
+Endpoint.Config logErrors();
 
 // Every callout
-ApiConfig logAll();
-EndpointConfig logAll();
+Callout.ApiConfig logAll();
+Endpoint.Config logAll();
 
 // Nothing
-ApiConfig logNothing();
-EndpointConfig logNothing();
+Callout.ApiConfig logNothing();
+Endpoint.Config logNothing();
 ```
 
 **Example**
@@ -78,7 +78,7 @@ EndpointConfig logNothing();
 Callout.NamedCredential('FakeApi').logAll();
 
 // Endpoint: except the token request, because its body holds secrets
-Callout.PostOn('/oauth/token').logNothing();
+Endpoint.PostOn('/oauth/token').logNothing();
 ```
 
 - The endpoint wins over the API.

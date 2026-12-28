@@ -7,8 +7,8 @@ Set how long Salesforce waits for the response.
 **Signature**
 
 ```apex
-ApiConfig timeout(Integer timeout);      // All endpoints
-EndpointConfig timeout(Integer timeout); // One endpoint
+Callout.ApiConfig timeout(Integer timeout); // All endpoints
+Endpoint.Config timeout(Integer timeout);   // One endpoint
 ```
 
 **Standard Apex**
@@ -25,7 +25,7 @@ request.setTimeout(20000);
 Callout.NamedCredential('FakeApi').timeout(20000);
 
 // Endpoint
-Callout.GetOn('/posts').timeout(60000);
+Endpoint.GetOn('/posts').timeout(60000);
 ```
 
 - The timeout is in milliseconds, from 1 to 120,000.

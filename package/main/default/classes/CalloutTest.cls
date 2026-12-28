@@ -15,462 +15,31 @@
 @IsTest(IsParallel=true)
 private class CalloutTest {
     @IsTest
-    static void getOn() {
+    static void apiQueryParam() {
         // Setup
-        Callout.mock(GetPostEndpoint.class);
+        Callout.mock(GetRatesEndpoint.class);
 
         // Test
-        Callout.send(new GetPostEndpoint(), 1);
+        Callout.send(new GetRatesEndpoint());
 
         // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/1').get(), 'One GET request should be sent to the endpoint.');
+        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/rates?version=2&format=json').get(), 'The API query params should be added to the endpoint.');
     }
 
     @IsTest
-    static void postOn() {
+    static void paramsQueryParamOverridesApiQueryParam() {
         // Setup
-        Callout.mock(CreatePostEndpoint.class).statusCodeCreated();
-
-        Post post = new Post();
-        post.title = 'Hello';
+        Callout.mock(ExportRatesEndpoint.class);
 
         // Test
-        Callout.send(new CreatePostEndpoint(), post);
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts').post(), 'One POST request should be sent to the endpoint.');
-    }
-
-    @IsTest
-    static void putOn() {
-        // Setup
-        Callout.mock(UpdatePostEndpoint.class);
-
-        Post post = new Post();
-        post.id = 1;
-        post.title = 'Updated';
-
-        // Test
-        Callout.send(new UpdatePostEndpoint(), post);
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/1').put(), 'One PUT request should be sent to the endpoint.');
-    }
-
-    @IsTest
-    static void patchOn() {
-        // Setup
-        Callout.mock(PatchPostEndpoint.class);
-
-        Post post = new Post();
-        post.id = 1;
-        post.title = 'Patched';
-
-        // Test
-        Callout.send(new PatchPostEndpoint(), post);
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/1').patch(), 'One PATCH request should be sent to the endpoint.');
-    }
-
-    @IsTest
-    static void deleteOn() {
-        // Setup
-        Callout.mock(DeletePostEndpoint.class);
-
-        // Test
-        Callout.send(new DeletePostEndpoint(), 1);
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/1').deletex(), 'One DELETE request should be sent to the endpoint.');
-    }
-
-    @IsTest
-    static void pathParamIsUrlEncoded() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        // Test
-        Callout.send(new GetPostEndpoint(), 'a b/c');
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/a%20b%2Fc').get(), 'The path param should be URL encoded, with a space as %20.');
-    }
-
-    @IsTest
-    static void pathPlaceholderWithoutValueThrows() {
-        // Setup
-        Callout.mock(GetPostCommentsEndpoint.class);
-
-        IllegalArgumentException missingValue = null;
-
-        // Test
-        try {
-            Callout.send(new GetPostCommentsEndpoint());
-        } catch (IllegalArgumentException e) {
-            missingValue = e;
-        }
-
-        // Verify
-        Assert.isNotNull(missingValue, 'A path placeholder without a value should throw.');
-        Assert.isTrue(missingValue.getMessage().contains('{postId}'), 'The exception message should name the placeholder.');
-    }
-
-    @IsTest
-    static void pathParamWithNullValueThrows() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        IllegalArgumentException missingValue = null;
-
-        // Test
-        try {
-            Callout.send(new GetPostEndpoint(), null);
-        } catch (IllegalArgumentException e) {
-            missingValue = e;
-        }
-
-        // Verify
-        Assert.isNotNull(missingValue, 'A path param with a null value should throw.');
-    }
-
-    @IsTest
-    static void pathParamWithEmptyValueThrows() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        IllegalArgumentException invalidValue = null;
-
-        // Test
-        try {
-            Callout.send(new GetPostEndpoint(), '');
-        } catch (IllegalArgumentException e) {
-            invalidValue = e;
-        }
-
-        // Verify
-        Assert.isNotNull(invalidValue, 'A path param with an empty value should throw.');
-        Assert.areEqual(
-            'Invalid value "" for the path placeholder {postId} in /posts/{postId}.',
-            invalidValue.getMessage(),
-            'The exception message should name the value and the placeholder.'
-        );
-        Assert.areEqual(0, HttpMock.requestsTo('callout:TestApi/posts/').get(), 'No request should be sent.');
-    }
-
-    @IsTest
-    static void pathParamWithBlankValueThrows() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        IllegalArgumentException invalidValue = null;
-
-        // Test
-        try {
-            Callout.send(new GetPostEndpoint(), '   ');
-        } catch (IllegalArgumentException e) {
-            invalidValue = e;
-        }
-
-        // Verify
-        Assert.isNotNull(invalidValue, 'A path param with a blank value should throw.');
-        Assert.areEqual(
-            'Invalid value "   " for the path placeholder {postId} in /posts/{postId}.',
-            invalidValue.getMessage(),
-            'The exception message should name the value and the placeholder.'
-        );
-    }
-
-    @IsTest
-    static void pathParamWithDotValueThrows() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        IllegalArgumentException invalidValue = null;
-
-        // Test
-        try {
-            Callout.send(new GetPostEndpoint(), '.');
-        } catch (IllegalArgumentException e) {
-            invalidValue = e;
-        }
-
-        // Verify
-        Assert.isNotNull(invalidValue, 'A path param with the value . should throw, because it would point to the parent path.');
-        Assert.areEqual(
-            'Invalid value "." for the path placeholder {postId} in /posts/{postId}.',
-            invalidValue.getMessage(),
-            'The exception message should name the value and the placeholder.'
-        );
-    }
-
-    @IsTest
-    static void pathParamWithDoubleDotValueThrows() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        IllegalArgumentException invalidValue = null;
-
-        // Test
-        try {
-            Callout.send(new GetPostEndpoint(), '..');
-        } catch (IllegalArgumentException e) {
-            invalidValue = e;
-        }
-
-        // Verify
-        Assert.isNotNull(invalidValue, 'A path param with the value .. should throw, because it would point to another resource.');
-        Assert.areEqual(
-            'Invalid value ".." for the path placeholder {postId} in /posts/{postId}.',
-            invalidValue.getMessage(),
-            'The exception message should name the value and the placeholder.'
-        );
-    }
-
-    @IsTest
-    static void pathParamWithDots() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        // Test
-        Callout.send(new GetPostEndpoint(), 'v1.2');
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/v1.2').get(), 'A path param that only contains dots should be sent.');
-    }
-
-    @IsTest
-    static void pathParamWithBlankValueThrowsWhenMuted() {
-        // Setup
-        Callout.mock(TrackPostViewEndpoint.class);
-
-        IllegalArgumentException invalidValue = null;
-
-        // Test
-        try {
-            Callout.send(new TrackPostViewEndpoint(), '');
-        } catch (IllegalArgumentException e) {
-            invalidValue = e;
-        }
-
-        // Verify
-        Assert.isNotNull(invalidValue, 'A path param with a blank value should throw, even when the endpoint mutes exceptions.');
-    }
-
-    @IsTest
-    static void pathParamWithoutPlaceholderIsIgnored() {
-        // Setup
-        Callout.mock(GetAuthorEndpoint.class);
-
-        AuthorRequest request = new AuthorRequest();
-        request.authorId = '7';
-        request.postId = '';
-
-        // Test
-        Callout.send(new GetAuthorEndpoint(), request);
+        Callout.send(new ExportRatesEndpoint(), 'csv');
 
         // Verify
         Assert.areEqual(
             1,
-            HttpMock.requestsTo('callout:TestApi/authors/7').get(),
-            'A path param without a placeholder in the path should be ignored, even when its value is blank.'
+            HttpMock.requestsTo('callout:TestApi/rates/export?version=2&format=csv').get(),
+            'The query param from the params should replace the API query param with the same name.'
         );
-    }
-
-    @IsTest
-    static void pathParamNumberIsSentAsPlainDigits() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        // Test
-        Callout.send(new GetPostEndpoint(), Decimal.valueOf('1E+3'));
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts/1000').get(), 'A number in the path should be sent as plain digits, never in scientific notation.');
-    }
-
-    @IsTest
-    static void pathWithoutLeadingSlash() {
-        // Setup
-        Callout.mock(GetCategoriesEndpoint.class);
-
-        // Test
-        Callout.send(new GetCategoriesEndpoint());
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/categories').get(), 'The leading slash should be added to the path.');
-    }
-
-    @IsTest
-    static void endpointWithoutMethodThrows() {
-        // Setup
-        IllegalArgumentException missingMethod = null;
-
-        // Test
-        try {
-            Callout.send(new GetDraftsEndpoint());
-        } catch (IllegalArgumentException e) {
-            missingMethod = e;
-        }
-
-        // Verify
-        Assert.isNotNull(missingMethod, 'An endpoint without a method and path should throw.');
-        Assert.areEqual(
-            'Missing method and path in the endpoint config. Call getOn(), postOn(), putOn(), patchOn() or deleteOn().',
-            missingMethod.getMessage(),
-            'The exception message should say how to set the method and path.'
-        );
-    }
-
-    @IsTest
-    static void queryParams() {
-        // Setup
-        Callout.mock(SearchPostsEndpoint.class).body('[]');
-
-        SearchRequest request = new SearchRequest();
-        request.keyword = 'apex';
-        request.author = 'john';
-        request.page = 2;
-
-        // Test
-        Callout.send(new SearchPostsEndpoint(), request);
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts?search=apex&author=john&page=2').get(), 'The query params should be added to the endpoint.');
-    }
-
-    @IsTest
-    static void queryParamIsUrlEncoded() {
-        // Setup
-        Callout.mock(SearchPostsEndpoint.class).body('[]');
-
-        SearchRequest request = new SearchRequest();
-        request.keyword = 'hello world&more';
-
-        // Test
-        Callout.send(new SearchPostsEndpoint(), request);
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts?search=hello+world%26more').get(), 'The query param should be URL encoded.');
-    }
-
-    @IsTest
-    static void queryParamWithNullValueIsSkipped() {
-        // Setup
-        Callout.mock(SearchPostsEndpoint.class).body('[]');
-
-        SearchRequest request = new SearchRequest();
-        request.keyword = 'apex';
-
-        // Test
-        Callout.send(new SearchPostsEndpoint(), request);
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/posts?search=apex').get(), 'The query params with null values should not be added to the endpoint.');
-    }
-
-    @IsTest
-    static void queryParamsWithQueryStringInPath() {
-        // Setup
-        Callout.mock(GetPublishedPostsEndpoint.class).body('[]');
-
-        // Test
-        Callout.send(new GetPublishedPostsEndpoint(), 'apex');
-
-        // Verify
-        Assert.areEqual(
-            1,
-            HttpMock.requestsTo('callout:TestApi/posts?status=published&search=apex').get(),
-            'The query params should be joined to the query string in the path with &.'
-        );
-    }
-
-    @IsTest
-    static void queryParamNumberIsSentAsPlainDigits() {
-        // Setup
-        Callout.mock(GetTopPostsEndpoint.class).body('[]');
-
-        Double minScore = 12345678.9;
-
-        // Test
-        Callout.send(new GetTopPostsEndpoint(), minScore);
-
-        // Verify
-        Assert.areEqual(
-            1,
-            HttpMock.requestsTo('callout:TestApi/posts/top?minScore=12345678.9').get(),
-            'A number in the query should be sent as plain digits, never in scientific notation.'
-        );
-    }
-
-    @IsTest
-    static void paramsReturningNull() {
-        // Setup
-        Callout.mock(GetFeedEndpoint.class);
-
-        // Test
-        Callout.send(new GetFeedEndpoint(), 'apex');
-
-        // Verify
-        Assert.areEqual(1, HttpMock.requestsTo('callout:TestApi/feed').get(), 'The request should be sent without params when params() returns null.');
-    }
-
-    @IsTest
-    static void endpointHeader() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        // Test
-        Callout.send(new GetPostEndpoint(), 1);
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/posts/1').lastGet();
-        Assert.areEqual('application/json', request.getHeader('Content-Type'), 'The endpoint header should be set on the request.');
-    }
-
-    @IsTest
-    static void paramsHeader() {
-        // Setup
-        Callout.mock(SearchPostsEndpoint.class).body('[]');
-
-        SearchRequest request = new SearchRequest();
-        request.requestId = 'abc-123';
-
-        // Test
-        Callout.send(new SearchPostsEndpoint(), request);
-
-        // Verify
-        HttpRequest sentRequest = HttpMock.requestsTo('callout:TestApi/posts').lastGet();
-        Assert.areEqual('abc-123', sentRequest.getHeader('X-Request-Id'), 'The params header should be set on the request.');
-    }
-
-    @IsTest
-    static void paramsHeaderOverridesEndpointHeader() {
-        // Setup
-        Callout.mock(SearchPostsEndpoint.class).body('[]');
-
-        SearchRequest request = new SearchRequest();
-        request.accept = 'application/xml';
-
-        // Test
-        Callout.send(new SearchPostsEndpoint(), request);
-
-        // Verify
-        HttpRequest sentRequest = HttpMock.requestsTo('callout:TestApi/posts').lastGet();
-        Assert.areEqual('application/xml', sentRequest.getHeader('Accept'), 'The params header should replace the endpoint header with the same name.');
-    }
-
-    @IsTest
-    static void paramsHeaderWithNullValueIsSkipped() {
-        // Setup
-        Callout.mock(SearchPostsEndpoint.class).body('[]');
-
-        // Test
-        Callout.send(new SearchPostsEndpoint(), new SearchRequest());
-
-        // Verify
-        HttpRequest sentRequest = HttpMock.requestsTo('callout:TestApi/posts').lastGet();
-        Assert.areEqual('application/json', sentRequest.getHeader('Accept'), 'The params header with a null value should not replace the endpoint header.');
     }
 
     @IsTest
@@ -501,178 +70,15 @@ private class CalloutTest {
     }
 
     @IsTest
-    static void body() {
+    static void apiClientCertificateName() {
         // Setup
-        Callout.mock(CreatePostEndpoint.class).statusCodeCreated();
-
-        Post post = new Post();
-        post.title = 'Hello';
-
-        // Test
-        Callout.send(new CreatePostEndpoint(), post);
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/posts').lastPost();
-        Assert.areEqual(JSON.serialize(post), request.getBody(), 'The input should be serialized to JSON and sent as the body.');
-    }
-
-    @IsTest
-    static void bodyAsString() {
-        // Setup
-        Callout.mock(CreatePostEndpoint.class).statusCodeCreated();
-
-        String body = '{"title":"Hello"}';
-
-        // Test
-        Callout.send(new CreatePostEndpoint(), body);
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/posts').lastPost();
-        Assert.areEqual(body, request.getBody(), 'The String input should be sent as the body without serialization.');
-    }
-
-    @IsTest
-    static void bodyWithoutInput() {
-        // Setup
-        Callout.mock(CreatePostEndpoint.class).statusCodeCreated();
-
-        // Test
-        Callout.send(new CreatePostEndpoint());
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/posts').lastPost();
-        Assert.isTrue(String.isBlank(request.getBody()), 'The body should not be set when there is no input.');
-    }
-
-    @IsTest
-    static void bodyAsBlob() {
-        // Setup
-        Callout.mock(UploadFileEndpoint.class);
-
-        // Test
-        Callout.send(new UploadFileEndpoint(), Blob.valueOf('File content'));
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/files').lastPost();
-        Assert.areEqual('File content', request.getBodyAsBlob().toString(), 'The Blob input should be sent as the body.');
-    }
-
-    @IsTest
-    static void bodyDocument() {
-        // Setup
-        Callout.mock(CreateXmlPostEndpoint.class).statusCodeCreated();
-
-        Dom.Document document = new Dom.Document();
-        document.createRootElement('post', null, null).addChildElement('title', null, null).addTextNode('Hello');
-
-        // Test
-        Callout.send(new CreateXmlPostEndpoint(), document);
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/xml/posts').lastPost();
-        Assert.areEqual('Hello', request.getBodyDocument().getRootElement().getChildElement('title', null).getText(), 'The XML document should be sent as the body.');
-    }
-
-    @IsTest
-    static void bodyAsForm() {
-        // Setup
-        Callout.mock(RequestTokenEndpoint.class);
-
-        Map<String, Object> form = new Map<String, Object>{
-            'grant_type' => 'client_credentials',
-            'scope' => 'read write',
-            'redirect_uri' => 'https://app.example.com/callback?state=a&b',
-            'user[name]' => 'John Smith',
-            'max_age' => 3600
-        };
-
-        // Test
-        Callout.send(new RequestTokenEndpoint(), form);
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/oauth/token').lastPost();
-        Assert.areEqual(
-            'grant_type=client_credentials&scope=read+write&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback%3Fstate%3Da%26b&user%5Bname%5D=John+Smith&max_age=3600',
-            request.getBody(),
-            'The form fields should be URL-encoded and joined with &.'
-        );
-    }
-
-    @IsTest
-    static void bodyAsFormSkipsNullValues() {
-        // Setup
-        Callout.mock(RequestTokenEndpoint.class);
-
-        // Test
-        Callout.send(new RequestTokenEndpoint(), new Map<String, Object>{ 'grant_type' => 'client_credentials', 'scope' => null });
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/oauth/token').lastPost();
-        Assert.areEqual('grant_type=client_credentials', request.getBody(), 'A form field with a null value should be skipped.');
-    }
-
-    @IsTest
-    static void bodyAsFormNumberIsSentAsPlainDigits() {
-        // Setup
-        Callout.mock(RequestTokenEndpoint.class);
-
-        // Test
-        Callout.send(new RequestTokenEndpoint(), new Map<String, Object>{ 'max_age' => Decimal.valueOf('3.6E+3') });
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/oauth/token').lastPost();
-        Assert.areEqual('max_age=3600', request.getBody(), 'A number in the form should be sent as plain digits, never in scientific notation.');
-    }
-
-    @IsTest
-    static void bodyAsFormWithoutFields() {
-        // Setup
-        Callout.mock(RequestTokenEndpoint.class);
-
-        // Test
-        Callout.send(new RequestTokenEndpoint(), null);
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/oauth/token').lastPost();
-        Assert.isTrue(String.isBlank(request.getBody()), 'A null form should be sent as an empty body.');
-    }
-
-    @IsTest
-    static void compressed() {
-        // Setup
-        Callout.mock(UploadFileEndpoint.class);
-
-        // Test
-        Callout.send(new UploadFileEndpoint(), Blob.valueOf('File content'));
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/files').lastPost();
-        Assert.isTrue(request.getCompressed(), 'The request should be compressed.');
-    }
-
-    @IsTest
-    static void notCompressedByDefault() {
-        // Setup
-        Callout.mock(GetPostEndpoint.class);
-
-        // Test
-        Callout.send(new GetPostEndpoint(), 1);
-
-        // Verify
-        HttpRequest request = HttpMock.requestsTo('callout:TestApi/posts/1').lastGet();
-        Assert.isFalse(request.getCompressed(), 'The request should not be compressed by default.');
-    }
-
-    @IsTest
-    static void clientCertificateName() {
-        // Setup
-        Callout.mock(SecuredEndpoint.class);
+        Callout.mock(GetPaymentsEndpoint.class);
 
         Exception certificateException = null;
 
         // Test
         try {
-            Callout.send(new SecuredEndpoint());
+            Callout.send(new GetPaymentsEndpoint());
         } catch (CalloutException e) {
             certificateException = e;
         }
@@ -680,72 +86,33 @@ private class CalloutTest {
         // Verify
         Assert.isNotNull(certificateException, 'The exception should be thrown, because the certificate does not exist in the org.');
         Assert.areEqual(
-            'Could not find client cert with dev name: \'TestCertificate\'',
+            'Could not find client cert with dev name: \'PaymentsCertificate\'',
             certificateException.getMessage(),
-            'The certificate name from the endpoint config should be set on the request.'
+            'The certificate name from the API config should be set on the request.'
         );
     }
 
     @IsTest
-    static void successResponseType() {
+    static void endpointClientCertificateNameOverridesApi() {
         // Setup
-        Callout.mock(GetPostEndpoint.class).body('{"id":1,"title":"Hello"}');
+        Callout.mock(GetPayoutsEndpoint.class);
+
+        Exception certificateException = null;
 
         // Test
-        Post post = (Post) Callout.send(new GetPostEndpoint(), 1).body();
+        try {
+            Callout.send(new GetPayoutsEndpoint());
+        } catch (CalloutException e) {
+            certificateException = e;
+        }
 
         // Verify
-        Assert.areEqual(1, post.id, 'The response id should be deserialized.');
-        Assert.areEqual('Hello', post.title, 'The response title should be deserialized.');
-    }
-
-    @IsTest
-    static void successResponseTypeList() {
-        // Setup
-        Callout.mock(GetPostsEndpoint.class).body('[{"id":1,"title":"First"},{"id":2,"title":"Second"}]');
-
-        // Test
-        List<Post> posts = (List<Post>) Callout.send(new GetPostsEndpoint()).body();
-
-        // Verify
-        Assert.areEqual(2, posts.size(), 'The response should be deserialized to a list.');
-        Assert.areEqual('Second', posts[1].title, 'The response list items should be deserialized.');
-    }
-
-    @IsTest
-    static void successResponseTypeMap() {
-        // Setup
-        Callout.mock(GetSettingsEndpoint.class).body('{"theme":"dark"}');
-
-        // Test
-        Map<String, Object> settings = (Map<String, Object>) Callout.send(new GetSettingsEndpoint()).body();
-
-        // Verify
-        Assert.areEqual('dark', settings?.get('theme'), 'The response should be deserialized into an untyped map.');
-    }
-
-    @IsTest
-    static void successResponseTypeListOfObjects() {
-        // Setup
-        Callout.mock(GetTagsEndpoint.class).body('["apex","lwc"]');
-
-        // Test
-        List<Object> tags = (List<Object>) Callout.send(new GetTagsEndpoint()).body();
-
-        // Verify
-        Assert.areEqual(new List<Object>{ 'apex', 'lwc' }, tags, 'The response should be deserialized into an untyped list.');
-    }
-
-    @IsTest
-    static void successResponseTypeObject() {
-        // Setup
-        Callout.mock(PingEndpoint.class).body('"pong"');
-
-        // Test
-        Object body = Callout.send(new PingEndpoint()).body();
-
-        // Verify
-        Assert.areEqual('pong', body, 'The response should be deserialized into an untyped value.');
+        Assert.isNotNull(certificateException, 'The exception should be thrown, because the certificate does not exist in the org.');
+        Assert.areEqual(
+            'Could not find client cert with dev name: \'PayoutsCertificate\'',
+            certificateException.getMessage(),
+            'The certificate name from the endpoint config should replace the one from the API config.'
+        );
     }
 
     @IsTest
@@ -758,18 +125,6 @@ private class CalloutTest {
 
         // Verify
         Assert.isNull(body, 'An empty response body should be returned as null.');
-    }
-
-    @IsTest
-    static void withoutSuccessResponseType() {
-        // Setup
-        Callout.mock(UploadFileEndpoint.class).body('{"id":1}');
-
-        // Test
-        Object body = Callout.send(new UploadFileEndpoint(), Blob.valueOf('File content')).body();
-
-        // Verify
-        Assert.isNull(body, 'The body should be null when the endpoint has no success response type.');
     }
 
     @IsTest
@@ -968,52 +323,51 @@ private class CalloutTest {
     }
 
     @IsTest
-    static void errorResponseTypeMap() {
+    static void apiResponseTypeForErrorCode() {
         // Setup
-        Callout.mock(GetSettingsEndpoint.class).statusCodeInternalServerError().body('{"code":"E42"}');
+        Callout.mock(CreateImportEndpoint.class).statusCode(429).body('{"retryAfter":30}');
 
         Callout.ErrorResponseException errorResponse = null;
 
         // Test
         try {
-            Callout.send(new GetSettingsEndpoint());
+            Callout.send(new CreateImportEndpoint());
         } catch (Callout.ErrorResponseException e) {
             errorResponse = e;
         }
 
         // Verify
-        Assert.isInstanceOfType(errorResponse?.error(), Map<String, Object>.class, 'The error body should be deserialized into an untyped map.');
-        Assert.areEqual('E42', ((Map<String, Object>) errorResponse.error()).get('code'), 'The error body fields should be readable from the map.');
+        Assert.isInstanceOfType(errorResponse?.error(), RateLimit.class, 'The API response type for the status code should replace the error response type of the endpoint.');
     }
 
     @IsTest
-    static void responseTypeForErrorCode() {
+    static void apiResponseTypeForSuccessCode() {
         // Setup
-        Callout.mock(CreatePostEndpoint.class).statusCode(409).body('{"existingPostId":7}');
+        Callout.mock(CreateImportEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
+
+        // Test
+        Object body = Callout.send(new CreateImportEndpoint()).body();
+
+        // Verify
+        Assert.isInstanceOfType(body, Job.class, 'The API response type for the status code should replace the success response type of the endpoint.');
+    }
+
+    @IsTest
+    static void endpointResponseTypeForCodeOverridesApi() {
+        // Setup
+        Callout.mock(CreateExportEndpoint.class).statusCode(429).body('{"maxExports":5}');
 
         Callout.ErrorResponseException errorResponse = null;
 
         // Test
         try {
-            Callout.send(new CreatePostEndpoint(), new Post());
+            Callout.send(new CreateExportEndpoint());
         } catch (Callout.ErrorResponseException e) {
             errorResponse = e;
         }
 
         // Verify
-        Assert.isInstanceOfType(errorResponse?.error(), DuplicatePost.class, 'The response type for the status code should replace the error response type.');
-    }
-
-    @IsTest
-    static void responseTypeForSuccessCode() {
-        // Setup
-        Callout.mock(CreatePostEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
-
-        // Test
-        Object body = Callout.send(new CreatePostEndpoint(), new Post()).body();
-
-        // Verify
-        Assert.isInstanceOfType(body, Job.class, 'The response type for the status code should replace the success response type.');
+        Assert.isInstanceOfType(errorResponse?.error(), ExportLimit.class, 'The endpoint response type for the status code should replace the one of the API.');
     }
 
     @IsTest
@@ -1114,21 +468,6 @@ private class CalloutTest {
     }
 
     @IsTest
-    static void endpointLogAll() {
-        // Setup
-        TestLogger logger = new TestLogger();
-        Callout.loggerLoader.logger = logger;
-        Callout.mock(GetCommentsEndpoint.class);
-
-        // Test
-        Callout.send(new GetCommentsEndpoint());
-
-        // Verify
-        Assert.areEqual(1, logger.results.size(), 'The successful response should be logged, because the endpoint logs all callouts.');
-        Assert.areEqual(200, logger.results[0].response().getStatusCode(), 'The logged result should hold the successful response.');
-    }
-
-    @IsTest
     static void apiLogAll() {
         // Setup
         TestLogger logger = new TestLogger();
@@ -1154,27 +493,6 @@ private class CalloutTest {
 
         // Verify
         Assert.areEqual(0, logger.results.size(), 'The endpoint should log only errors, although its API logs all callouts.');
-    }
-
-    @IsTest
-    static void logNothing() {
-        // Setup
-        TestLogger logger = new TestLogger();
-        Callout.loggerLoader.logger = logger;
-        Callout.mock(LoginEndpoint.class).statusCodeUnauthorized();
-
-        Exception errorResponse = null;
-
-        // Test
-        try {
-            Callout.send(new LoginEndpoint());
-        } catch (Callout.ErrorResponseException e) {
-            errorResponse = e;
-        }
-
-        // Verify
-        Assert.isNotNull(errorResponse, 'The error response should be thrown.');
-        Assert.areEqual(0, logger.results.size(), 'Nothing should be logged, not even an error response.');
     }
 
     @IsTest
@@ -1210,18 +528,6 @@ private class CalloutTest {
         // Verify
         Assert.isNotNull(errorResponse, 'The error response should be thrown.');
         Assert.areEqual(0, logger.results.size(), 'Nothing should be logged, because the API logs nothing.');
-    }
-
-    @IsTest
-    static void endpointMuteExceptions() {
-        // Setup
-        Callout.mock(TrackEventEndpoint.class).statusCodeInternalServerError();
-
-        // Test
-        Object body = Callout.send(new TrackEventEndpoint()).body();
-
-        // Verify
-        Assert.isNull(body, 'The error response should be muted, so its body is null instead of thrown.');
     }
 
     @IsTest
@@ -1319,35 +625,138 @@ private class CalloutTest {
     }
 
     @IsTest
-    static void orgMockDoesNotAnswerInTests() {
+    static void mockStatusCodes() {
         // Setup
-        Callout.mock(GetPostEndpoint.class).body('{"id":1,"title":"HTTP mock"}');
+        Callout.mock(GetPostEndpoint.class).statusCodeOk();
+        Callout.mock(GetPostEndpoint.class).statusCodeCreated();
+        Callout.mock(GetPostEndpoint.class).statusCodeAccepted();
+        Callout.mock(GetPostEndpoint.class).statusCodeNoContent();
+        Callout.mock(GetPostEndpoint.class).statusCodeBadRequest();
+        Callout.mock(GetPostEndpoint.class).statusCodeUnauthorized();
+        Callout.mock(GetPostEndpoint.class).statusCodeForbidden();
+        Callout.mock(GetPostEndpoint.class).statusCodeNotFound();
+        Callout.mock(GetPostEndpoint.class).statusCodeMethodNotAllowed();
+        Callout.mock(GetPostEndpoint.class).statusCodeInternalServerError();
+        Callout.mock(GetPostEndpoint.class).statusCodeNotImplemented();
+        Callout.mock(GetPostEndpoint.class).statusCodeBadGateway();
+        Callout.mock(GetPostEndpoint.class).statusCodeServiceUnavailable();
+        Callout.mock(GetPostEndpoint.class).statusCodeGatewayTimeout();
+        Callout.mock(GetPostEndpoint.class).statusCode(409);
+
+        List<Integer> statusCodes = new List<Integer>();
 
         // Test
-        Post post = (Post) Callout.send(new GetPostEndpoint(), 1).body();
+        for (Integer i = 0; i < 15; i++) {
+            try {
+                statusCodes.add(Callout.send(new GetPostEndpoint(), 1).httpResponse().getStatusCode());
+            } catch (Callout.ErrorResponseException e) {
+                statusCodes.add(e.statusCode());
+            }
+        }
 
         // Verify
-        Assert.areEqual('HTTP mock', post.title, 'The HTTP mock should answer, because org mocks never answer in Apex tests.');
+        Assert.areEqual(
+            new List<Integer>{ 200, 201, 202, 204, 400, 401, 403, 404, 405, 500, 501, 502, 503, 504, 409 },
+            statusCodes,
+            'Each status code method should set its status code.'
+        );
     }
 
     @IsTest
-    static void orgMockChaining() {
+    static void mockContentTypes() {
         // Setup
-        Callout.OrgMock orgMock = Callout.OrgMock('Found');
+        Callout.mock(GetPostEndpoint.class).contentTypePlainText();
+        Callout.mock(GetPostEndpoint.class).contentTypeHtml();
+        Callout.mock(GetPostEndpoint.class).contentTypeCsv();
+        Callout.mock(GetPostEndpoint.class).contentTypeJson();
+        Callout.mock(GetPostEndpoint.class).contentTypeXml();
+        Callout.mock(GetPostEndpoint.class).contentTypePdf();
+        Callout.mock(GetPostEndpoint.class).contentTypeFormUrlencoded();
+        Callout.mock(GetPostEndpoint.class).contentType('image/png');
+
+        List<String> contentTypes = new List<String>();
 
         // Test
-        Callout.OrgMock chainedOrgMock = orgMock.statusCode(202)
-            .statusCodeOk()
-            .statusCodeCreated()
-            .statusCodeNotFound()
-            .statusCodeInternalServerError()
-            .body(new Map<String, Object>{ 'id' => 1 })
-            .header('X-Mock', 'true')
-            .throwsException(new CalloutException('Read timed out'))
-            .asDefault();
+        for (Integer i = 0; i < 8; i++) {
+            contentTypes.add(Callout.send(new GetPostEndpoint(), 1).httpResponse().getHeader('Content-Type'));
+        }
 
         // Verify
-        Assert.areEqual(orgMock, chainedOrgMock, 'Every org mock method should return the same org mock, so the calls can be chained.');
+        Assert.areEqual(
+            new List<String>{ 'text/plain', 'text/html', 'text/csv', 'application/json', 'application/xml', 'application/pdf', 'application/x-www-form-urlencoded', 'image/png' },
+            contentTypes,
+            'Each content type method should set its Content-Type header.'
+        );
+    }
+
+    @IsTest
+    static void mockBodies() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).body('{"title":"Text"}');
+        Callout.mock(GetPostEndpoint.class).body(new Map<String, Object>{ 'title' => 'Object' });
+        Callout.mock(GetPostEndpoint.class).body(Blob.valueOf('{"title":"Blob"}'));
+
+        List<String> bodies = new List<String>();
+
+        // Test
+        for (Integer i = 0; i < 3; i++) {
+            bodies.add(Callout.send(new GetPostEndpoint(), 1).httpResponse().getBody());
+        }
+
+        // Verify
+        Assert.areEqual(
+            new List<String>{ '{"title":"Text"}', '{"title":"Object"}', '{"title":"Blob"}' },
+            bodies,
+            'A text and a blob should be sent as they are, and an object as JSON.'
+        );
+    }
+
+    @IsTest
+    static void mockStatusAndHeader() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).status('All good').header('X-Request-Id', '42');
+
+        // Test
+        HttpResponse response = Callout.send(new GetPostEndpoint(), 1).httpResponse();
+
+        // Verify
+        Assert.areEqual('All good', response.getStatus(), 'The status text should be mocked.');
+        Assert.areEqual('42', response.getHeader('X-Request-Id'), 'The header should be mocked.');
+    }
+
+    @IsTest
+    static void mockStaticResourceThatDoesNotExist() {
+        // Setup
+        Exception missingResource = null;
+
+        // Test
+        try {
+            Callout.mock(GetPostEndpoint.class).staticResource('CalloutLibMissingResource');
+        } catch (Exception e) {
+            missingResource = e;
+        }
+
+        // Verify
+        Assert.isNotNull(missingResource, 'A static resource that does not exist should throw.');
+        Assert.isTrue(missingResource.getMessage().contains('CalloutLibMissingResource'), 'The exception message should name the static resource.');
+    }
+
+    @IsTest
+    static void mockThrowsExceptionByDefault() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).throwsException();
+
+        Exception calloutException = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (CalloutException e) {
+            calloutException = e;
+        }
+
+        // Verify
+        Assert.isNotNull(calloutException, 'throwsException() without an exception should throw a CalloutException.');
     }
 
     public class TestApi implements Callout.Api {
@@ -1386,9 +795,9 @@ private class CalloutTest {
         }
     }
 
-    public class GetProfileEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/profile');
+    public class GetProfileEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/profile');
         }
 
         public Callout.Api api() {
@@ -1396,9 +805,9 @@ private class CalloutTest {
         }
     }
 
-    public class GetXmlProfileEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/profile.xml').header('Accept', 'application/xml');
+    public class GetXmlProfileEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/profile.xml').header('Accept', 'application/xml');
         }
 
         public Callout.Api api() {
@@ -1406,9 +815,91 @@ private class CalloutTest {
         }
     }
 
-    public class GetAuditEntriesEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/audit-entries');
+    public class RatesApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('TestApi').query('version', 2).query('format', 'json');
+        }
+    }
+
+    public class GetRatesEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/rates');
+        }
+
+        public Callout.Api api() {
+            return new RatesApi();
+        }
+    }
+
+    public class ExportRatesEndpoint implements Endpoint.Definition, Endpoint.Parameterized {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/rates/export');
+        }
+
+        public Callout.Api api() {
+            return new RatesApi();
+        }
+
+        public Endpoint.Params params(Object format) {
+            return Endpoint.Params().query('format', format);
+        }
+    }
+
+    public class PaymentsApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('TestApi').clientCertificateName('PaymentsCertificate');
+        }
+    }
+
+    public class GetPaymentsEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/payments');
+        }
+
+        public Callout.Api api() {
+            return new PaymentsApi();
+        }
+    }
+
+    public class GetPayoutsEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/payouts').clientCertificateName('PayoutsCertificate');
+        }
+
+        public Callout.Api api() {
+            return new PaymentsApi();
+        }
+    }
+
+    public class GatewayApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('TestApi').errorResponseType(ApiError.class).responseTypeForCode(202, Job.class).responseTypeForCode(429, RateLimit.class);
+        }
+    }
+
+    public class CreateImportEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.PostOn('/imports').successResponseType(Post.class).errorResponseType(ValidationError.class);
+        }
+
+        public Callout.Api api() {
+            return new GatewayApi();
+        }
+    }
+
+    public class CreateExportEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.PostOn('/exports').responseTypeForCode(429, ExportLimit.class);
+        }
+
+        public Callout.Api api() {
+            return new GatewayApi();
+        }
+    }
+
+    public class GetAuditEntriesEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/audit-entries');
         }
 
         public Callout.Api api() {
@@ -1416,9 +907,9 @@ private class CalloutTest {
         }
     }
 
-    public class GetAuditSummaryEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/audit-summary').logErrors();
+    public class GetAuditSummaryEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/audit-summary').logErrors();
         }
 
         public Callout.Api api() {
@@ -1426,9 +917,9 @@ private class CalloutTest {
         }
     }
 
-    public class GetStatsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/stats');
+    public class GetStatsEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/stats');
         }
 
         public Callout.Api api() {
@@ -1436,9 +927,9 @@ private class CalloutTest {
         }
     }
 
-    public class GetReportEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/report');
+    public class GetReportEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/report');
         }
 
         public Callout.Api api() {
@@ -1446,9 +937,9 @@ private class CalloutTest {
         }
     }
 
-    public class GetHealthEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/health');
+    public class GetHealthEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/health');
         }
 
         public Callout.Api api() {
@@ -1456,9 +947,9 @@ private class CalloutTest {
         }
     }
 
-    public class GetCommentsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/comments').logAll();
+    public class GetCommentsEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/comments').logAll();
         }
 
         public Callout.Api api() {
@@ -1466,19 +957,9 @@ private class CalloutTest {
         }
     }
 
-    public class LoginEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.PostOn('/auth/login').logNothing();
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-    }
-
-    public class TrackEventEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.PostOn('/events').successResponseType(Job.class).muteExceptions();
+    public class TrackEventEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.PostOn('/events').successResponseType(Job.class).muteExceptions();
         }
 
         public Callout.Api api() {
@@ -1494,37 +975,27 @@ private class CalloutTest {
         }
     }
 
-    public class GetPostEndpoint implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/posts/{postId}').description('Get Post').timeout(20000).header('Content-Type', 'application/json').successResponseType(Post.class);
+    public class GetPostEndpoint implements Endpoint.Definition, Endpoint.Parameterized, Endpoint.OrgMockable {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/posts/{postId}').description('Get Post').timeout(20000).header('Content-Type', 'application/json').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object postId) {
-            return Callout.Params().path('postId', postId);
+        public Endpoint.Params params(Object postId) {
+            return Endpoint.Params().path('postId', postId);
         }
 
-        public List<Callout.OrgMock> orgMocks() {
-            return new List<Callout.OrgMock>{ Callout.OrgMock('Found').statusCodeOk().body('{"id":1,"title":"Org mock"}').asDefault() };
-        }
-    }
-
-    public class GetPostCommentsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/posts/{postId}/comments');
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
+        public List<Endpoint.OrgMock> orgMocks() {
+            return new List<Endpoint.OrgMock>{ Endpoint.OrgMock('Found').statusCodeOk().body('{"id":1,"title":"Org mock"}').asDefault() };
         }
     }
 
-    public class GetPostsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/posts').successResponseType(List<Post>.class);
+    public class GetPostsEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/posts').successResponseType(List<Post>.class);
         }
 
         public Callout.Api api() {
@@ -1532,29 +1003,9 @@ private class CalloutTest {
         }
     }
 
-    public class SearchPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/posts').header('Accept', 'application/json').successResponseType(List<Post>.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object input) {
-            SearchRequest request = (SearchRequest) input;
-            return Callout.Params()
-                .query('search', request.keyword)
-                .query('author', request.author)
-                .query('page', request.page)
-                .header('X-Request-Id', request.requestId)
-                .header('Accept', request.accept);
-        }
-    }
-
-    public class CreatePostEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.PostOn('/posts')
+    public class CreatePostEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.PostOn('/posts')
                 .header('Content-Type', 'application/json')
                 .requestType(Post.class)
                 .successResponseType(Post.class)
@@ -1568,244 +1019,28 @@ private class CalloutTest {
         }
     }
 
-    public class UpdatePostEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.PutOn('/posts/{postId}').requestType(Post.class).successResponseType(Post.class);
+    public class DeletePostEndpoint implements Endpoint.Definition, Endpoint.Parameterized {
+        public Endpoint.Config config() {
+            return Endpoint.DeleteOn('/posts/{postId}').successResponseType(Post.class);
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
 
-        public Callout.Params params(Object input) {
-            Post post = (Post) input;
-            return Callout.Params().path('postId', post.id).body(post);
+        public Endpoint.Params params(Object postId) {
+            return Endpoint.Params().path('postId', postId);
         }
     }
 
-    public class PatchPostEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.PatchOn('/posts/{postId}').requestType(Post.class).successResponseType(Post.class);
+    public class DownloadFileEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/files/report.pdf');
         }
 
         public Callout.Api api() {
             return new TestApi();
         }
-
-        public Callout.Params params(Object input) {
-            Post post = (Post) input;
-            return Callout.Params().path('postId', post.id).body(post);
-        }
-    }
-
-    public class DeletePostEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.DeleteOn('/posts/{postId}').successResponseType(Post.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object postId) {
-            return Callout.Params().path('postId', postId);
-        }
-    }
-
-    public class SecuredEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/secured').clientCertificateName('TestCertificate').successResponseType(Post.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-    }
-
-    public class UploadFileEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.PostOn('/files').compressed();
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object file) {
-            return Callout.Params().bodyAsBlob((Blob) file);
-        }
-    }
-
-    public class RequestTokenEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.PostOn('/oauth/token').header('Content-Type', 'application/x-www-form-urlencoded');
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object form) {
-            return Callout.Params().bodyAsForm((Map<String, Object>) form);
-        }
-    }
-
-    public class DownloadFileEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/files/report.pdf');
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-    }
-
-    public class CreateXmlPostEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.PostOn('/xml/posts').header('Content-Type', 'application/xml').successResponseType(Post.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object document) {
-            return Callout.Params().bodyDocument((Dom.Document) document);
-        }
-    }
-
-    public class TrackPostViewEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.PostOn('/posts/{postId}/views').muteExceptions();
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object postId) {
-            return Callout.Params().path('postId', postId);
-        }
-    }
-
-    public class GetAuthorEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/authors/{authorId}');
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object input) {
-            AuthorRequest request = (AuthorRequest) input;
-            return Callout.Params().path('authorId', request.authorId).path('postId', request.postId);
-        }
-    }
-
-    public class GetCategoriesEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('categories');
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-    }
-
-    public class GetDraftsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return null;
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-    }
-
-    public class GetPublishedPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/posts?status=published').successResponseType(List<Post>.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object keyword) {
-            return Callout.Params().query('search', keyword);
-        }
-    }
-
-    public class GetTopPostsEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/posts/top').successResponseType(List<Post>.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object minScore) {
-            return Callout.Params().query('minScore', minScore);
-        }
-    }
-
-    public class GetFeedEndpoint implements Callout.Endpoint, Callout.Parameterized {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/feed');
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-
-        public Callout.Params params(Object input) {
-            return null;
-        }
-    }
-
-    public class GetSettingsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/settings').successResponseType(Map<String, Object>.class).errorResponseType(Map<String, Object>.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-    }
-
-    public class GetTagsEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/tags').successResponseType(List<Object>.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-    }
-
-    public class PingEndpoint implements Callout.Endpoint {
-        public Callout.EndpointConfig config() {
-            return Callout.GetOn('/ping').successResponseType(Object.class);
-        }
-
-        public Callout.Api api() {
-            return new TestApi();
-        }
-    }
-
-    public class AuthorRequest {
-        public String authorId;
-        public String postId;
-    }
-
-    public class SearchRequest {
-        public String keyword;
-        public String author;
-        public Integer page;
-        public String requestId;
-        public String accept;
     }
 
     public class Post {
@@ -1827,5 +1062,13 @@ private class CalloutTest {
 
     public class Job {
         public String jobId;
+    }
+
+    public class RateLimit {
+        public Integer retryAfter;
+    }
+
+    public class ExportLimit {
+        public Integer maxExports;
     }
 }

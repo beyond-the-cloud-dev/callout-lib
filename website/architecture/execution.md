@@ -17,7 +17,10 @@ The more specific setting wins. For each setting, the first one that is set is u
 | Setting                                                                    | Order                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------ |
 | [Headers](/configuration/headers), by name                                 | Request params, endpoint, API                    |
+| [Query parameters](/configuration/query-parameters), by name               | Request params, API                              |
 | [Timeout](/configuration/timeout)                                          | Endpoint, API, Salesforce default                |
+| [Client certificate](/configuration/client-certificate)                    | Endpoint, API                                    |
+| [Type per status code](/configuration/response-types#responsetypeforcode)  | Endpoint, API                                    |
 | [Success response type](/configuration/response-types#successresponsetype) | `responseTypeForCode()`, `successResponseType()` |
 | [Error response type](/configuration/response-types#errorresponsetype)     | `responseTypeForCode()`, endpoint, API           |
 | [Logging](/advanced/logger#what-is-logged)                                 | Endpoint, API, `logErrors()`                     |

@@ -1,9 +1,9 @@
 # Installation
 
-Callout Lib is one Apex class, `Callout`, with API version 68.0. It needs [HTTP Mock Lib](https://httpmock.beyondthecloud.dev), which its [test mocks](/mocking/unit-tests) use. Each external system also needs a [Named Credential](/configuration/named-credential).
+Callout Lib is two Apex classes, `Callout` and `Endpoint`, with API version 68.0. It needs [HTTP Mock Lib](https://httpmock.beyondthecloud.dev), which its [test mocks](/mocking/unit-tests) use. Each external system also needs a [Named Credential](/configuration/named-credential).
 
 ::: info
-The unlocked package has the `btcdev` namespace: `btcdev.Callout`. The copied classes have none: `Callout`. The code in this documentation has no namespace, except under [Use the Package](#use-the-package).
+The unlocked package has the `btcdev` namespace: `btcdev.Callout` and `btcdev.Endpoint`. The copied classes have none: `Callout` and `Endpoint`. The code in this documentation has no namespace, except under [Use the Package](#use-the-package).
 :::
 
 ## Install via Unlocked Package
@@ -14,7 +14,7 @@ sf package version create --package "Callout Lib" --target-dev-hub beyondtheclou
 sf package version promote --package "Callout Lib@0.1.0"  --target-dev-hub beyondthecloud-prod
 --->
 
-**1.** Install HTTP Mock Lib 1.3.0 first, because Callout Lib depends on it: [Sandbox](https://test.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003dnS9IAI) or [Production](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003dnS9IAI).
+**1.** Install HTTP Mock Lib 1.4.0 first, because Callout Lib depends on it: [Sandbox](https://test.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xk57IAA) or [Production](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xk57IAA).
 
 **2.** Install Callout Lib:
 
@@ -34,25 +34,25 @@ The package has its own namespace, so your code needs a few more things:
 
 | Do this                                                                                                                                                                                                       | Without it                                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Write `btcdev.Callout` instead of `Callout`.                                                                                                                                                                  | The code does not compile.                                                         |
+| Write `btcdev.Callout` and `btcdev.Endpoint` instead of `Callout` and `Endpoint`.                                                                                                                             | The code does not compile.                                                         |
 | Add `btcdev` to **Allowed Namespaces for Callouts** on the Named Credential.                                                                                                                                  | The callout fails with `The callout couldn't access the endpoint`.                 |
 | Add `@JsonAccess(deserializable='always')` to the response and error classes, and `@JsonAccess(serializable='always')` to a request class that you send as a JSON body. The classes they contain need it too. | `Type cannot be deserialized`, `Type cannot be serialized`, or a `null` `error()`. |
 | Declare your [logger](/advanced/logger) `global`.                                                                                                                                                             | Nothing is logged.                                                                 |
 | Mock with `btcdev.Callout.mock()` in [tests](/mocking/unit-tests), and check requests with `btcdev.HttpMock`. Your own `Test.setMock()` has no effect.                                                        | The test fails, because it makes a real callout.                                   |
 
 ```apex
-public with sharing class FakeApiGetPost implements btcdev.Callout.Endpoint, btcdev.Callout.Parameterized {
+public with sharing class FakeApiGetPost implements btcdev.Endpoint.Definition, btcdev.Endpoint.Parameterized {
     public btcdev.Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public btcdev.Callout.EndpointConfig config() {
-        return btcdev.Callout.GetOn('/posts/{postId}')
+    public btcdev.Endpoint.Config config() {
+        return btcdev.Endpoint.GetOn('/posts/{postId}')
             .successResponseType(FakeApiGetPost.Response.class);
     }
 
-    public btcdev.Callout.Params params(Object postId) {
-        return btcdev.Callout.Params().path('postId', postId);
+    public btcdev.Endpoint.Params params(Object postId) {
+        return btcdev.Endpoint.Params().path('postId', postId);
     }
 
     @JsonAccess(deserializable='always')
@@ -70,7 +70,9 @@ When you give a mock an object instead of JSON text, its class needs `serializab
 **Apex**
 
 - [`Callout.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/Callout.cls)
+- [`Endpoint.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/Endpoint.cls)
 - [`CalloutTest.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/CalloutTest.cls)
+- [`EndpointTest.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/EndpointTest.cls)
 - [`HttpMock.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/dependencies/HttpMock.cls) from HTTP Mock Lib
 
 Or deploy them from the repository:
@@ -81,3 +83,5 @@ cd callout-lib
 
 sf project deploy start --source-dir force-app --target-org <your-org>
 ```
+
+If your org already has its own class with one of these names, such as `Endpoint`, use the [unlocked package](#install-via-unlocked-package) instead, because a deployment would replace your class.

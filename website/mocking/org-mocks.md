@@ -14,7 +14,7 @@ Org mocks are for people who click through the app. They never answer in Apex te
 
 In sandboxes and production, and when an endpoint has no default org mock, the real callout is made.
 
-## Callout.OrgMockable
+## Endpoint.OrgMockable
 
 Implement it on the [endpoint](/callout/endpoint).
 
@@ -29,18 +29,18 @@ public interface OrgMockable {
 **Example**
 
 ```apex
-public with sharing class FakeApiGetPost implements Callout.Endpoint, Callout.Parameterized, Callout.OrgMockable {
+public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoint.Parameterized, Endpoint.OrgMockable {
     // api(), config() and params()
 
-    public List<Callout.OrgMock> orgMocks() {
-        return new List<Callout.OrgMock>{
-            Callout.OrgMock('Found')
+    public List<Endpoint.OrgMock> orgMocks() {
+        return new List<Endpoint.OrgMock>{
+            Endpoint.OrgMock('Found')
                 .body('{"id":1,"title":"Mocked post"}')
                 .asDefault(),
-            Callout.OrgMock('Not found')
+            Endpoint.OrgMock('Not found')
                 .statusCodeNotFound()
                 .body('{"error":"Not Found"}'),
-            Callout.OrgMock('Timeout')
+            Endpoint.OrgMock('Timeout')
                 .throwsException(new CalloutException('Read timed out'))
         };
     }
@@ -57,7 +57,7 @@ Salesforce allows no callout after DML, but an org mock does not check this. See
 
 ```apex
 // Scenario name, for people who read the code. Starts with status 200 and no body
-static Callout.OrgMock OrgMock(String name);
+static Endpoint.OrgMock OrgMock(String name);
 
 // Status Code
 OrgMock statusCode(Integer statusCode);
@@ -84,8 +84,8 @@ OrgMock asDefault();
 To try another scenario, move `asDefault()` to its org mock and deploy:
 
 ```apex
-Callout.OrgMock('Found').body('{"id":1,"title":"Mocked post"}'),
-Callout.OrgMock('Not found').statusCodeNotFound().asDefault()
+Endpoint.OrgMock('Found').body('{"id":1,"title":"Mocked post"}'),
+Endpoint.OrgMock('Not found').statusCodeNotFound().asDefault()
 ```
 
 To call the real system from a scratch org, remove `asDefault()` from every org mock of the endpoint.

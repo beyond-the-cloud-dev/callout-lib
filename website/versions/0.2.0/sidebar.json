@@ -1,0 +1,141 @@
+[
+  {
+    "text": "Docs",
+    "items": [
+      {
+        "text": "Introduction",
+        "link": "/0.2.0/introduction"
+      },
+      {
+        "text": "Installation",
+        "link": "/0.2.0/installation"
+      },
+      {
+        "text": "AI Skills",
+        "link": "/0.2.0/ai-skills"
+      },
+      {
+        "text": "Examples",
+        "link": "/0.2.0/examples"
+      },
+      {
+        "text": "Changelog",
+        "link": "/0.2.0/release"
+      }
+    ]
+  },
+  {
+    "text": "Callouts",
+    "collapsed": false,
+    "items": [
+      {
+        "text": "API",
+        "link": "/0.2.0/callout/api"
+      },
+      {
+        "text": "Endpoint",
+        "link": "/0.2.0/callout/endpoint"
+      },
+      {
+        "text": "Get",
+        "link": "/0.2.0/callout/get"
+      },
+      {
+        "text": "Post",
+        "link": "/0.2.0/callout/post"
+      },
+      {
+        "text": "Put",
+        "link": "/0.2.0/callout/put"
+      },
+      {
+        "text": "Patch",
+        "link": "/0.2.0/callout/patch"
+      },
+      {
+        "text": "Delete",
+        "link": "/0.2.0/callout/delete"
+      },
+      {
+        "text": "Request Params",
+        "link": "/0.2.0/callout/params"
+      },
+      {
+        "text": "Response",
+        "link": "/0.2.0/callout/response"
+      }
+    ]
+  },
+  {
+    "text": "Mocking",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Unit Tests",
+        "link": "/0.2.0/mocking/unit-tests"
+      },
+      {
+        "text": "Org Mocks",
+        "link": "/0.2.0/mocking/org-mocks"
+      }
+    ]
+  },
+  {
+    "text": "Configuration",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Named Credential",
+        "link": "/0.2.0/configuration/named-credential"
+      },
+      {
+        "text": "Headers",
+        "link": "/0.2.0/configuration/headers"
+      },
+      {
+        "text": "Timeout",
+        "link": "/0.2.0/configuration/timeout"
+      },
+      {
+        "text": "Response Types",
+        "link": "/0.2.0/configuration/response-types"
+      },
+      {
+        "text": "Compression",
+        "link": "/0.2.0/configuration/compression"
+      },
+      {
+        "text": "Client Certificate",
+        "link": "/0.2.0/configuration/client-certificate"
+      }
+    ]
+  },
+  {
+    "text": "Advanced",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Logger",
+        "link": "/0.2.0/advanced/logger"
+      },
+      {
+        "text": "Mute Exceptions",
+        "link": "/0.2.0/advanced/mute-exceptions"
+      }
+    ]
+  },
+  {
+    "text": "Architecture",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Execution",
+        "link": "/0.2.0/architecture/execution"
+      },
+      {
+        "text": "Transactions",
+        "link": "/0.2.0/architecture/transactions"
+      }
+    ]
+  }
+]

@@ -9,7 +9,7 @@ Start the config of a `PATCH` endpoint.
 **Signature**
 
 ```apex
-static Callout.EndpointConfig PatchOn(String path);
+static Endpoint.Config PatchOn(String path);
 ```
 
 ### Changed Fields Only
@@ -31,20 +31,20 @@ HttpResponse response = new Http().send(request);
 `JSON.serialize(request, true)` leaves out the fields that are `null`:
 
 ```apex
-public with sharing class FakeApiPatchPost implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class FakeApiPatchPost implements Endpoint.Definition, Endpoint.Parameterized {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.PatchOn('/posts/{postId}')
+    public Endpoint.Config config() {
+        return Endpoint.PatchOn('/posts/{postId}')
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiPatchPost.Response.class);
     }
 
-    public Callout.Params params(Object input) {
+    public Endpoint.Params params(Object input) {
         Request request = (Request) input;
-        return Callout.Params()
+        return Endpoint.Params()
             .path('postId', request.postId)
             .body(JSON.serialize(request, true));
     }

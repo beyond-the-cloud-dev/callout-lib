@@ -46,6 +46,7 @@ export const sidebar = [
     items: [
       { text: "Named Credential", link: "/configuration/named-credential" },
       { text: "Headers", link: "/configuration/headers" },
+      { text: "Query Parameters", link: "/configuration/query-parameters" },
       { text: "Timeout", link: "/configuration/timeout" },
       { text: "Response Types", link: "/configuration/response-types" },
       { text: "Compression", link: "/configuration/compression" },

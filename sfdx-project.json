@@ -9,7 +9,7 @@
       "versionDescription": "",
       "dependencies": [
         {
-          "package": "HTTP Mock Lib@1.3.0-1"
+          "package": "HTTP Mock Lib@1.4.0-1"
         }
       ]
     },
@@ -28,7 +28,7 @@
   "sourceApiVersion": "68.0",
   "packageAliases": {
     "Callout Lib": "0HoP600000003XNKAY",
-    "HTTP Mock Lib@1.3.0-1": "04tP6000003dnS9IAI",
+    "HTTP Mock Lib@1.4.0-1": "04tP6000003xk57IAA",
     "Callout Lib@0.1.0-2": "04tP6000003xdLNIAY",
     "Callout Lib@0.2.0-1": "04tP6000003xdzhIAA"
   }

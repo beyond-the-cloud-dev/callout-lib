@@ -21,58 +21,22 @@ global abstract without sharing class Callout implements Callable {
     private interface Callable {
         // Api Config
         ApiConfig NamedCredential(String name);
-        // Endpoint Config
-        EndpointConfig GetOn(String path);
-        EndpointConfig PostOn(String path);
-        EndpointConfig PutOn(String path);
-        EndpointConfig PatchOn(String path);
-        EndpointConfig DeleteOn(String path);
-        // Parameterized Callouts
-        Params Params();
         // Execute Callouts
-        Response send(Callout.Endpoint endpoint);
-        Response send(Callout.Endpoint endpoint, Object input);
+        Response send(Endpoint.Definition endpoint);
+        Response send(Endpoint.Definition endpoint, Object input);
         // Unit Tests
-        HttpMock.HttpStubbing mock(System.Type endpointType);
+        Mock mock(System.Type endpointType);
     }
 
     global static ApiConfig NamedCredential(String name) {
         return new CalloutApiConfig().namedCredential(name);
     }
 
-    global static EndpointConfig GetOn(String path) {
-        return new CalloutEndpointConfig().getOn(path);
-    }
-
-    global static EndpointConfig PostOn(String path) {
-        return new CalloutEndpointConfig().postOn(path);
-    }
-
-    global static EndpointConfig PutOn(String path) {
-        return new CalloutEndpointConfig().putOn(path);
-    }
-
-    global static EndpointConfig PatchOn(String path) {
-        return new CalloutEndpointConfig().patchOn(path);
-    }
-
-    global static EndpointConfig DeleteOn(String path) {
-        return new CalloutEndpointConfig().deleteOn(path);
-    }
-
-    global static Params Params() {
-        return new RequestParams();
-    }
-
-    global static OrgMock OrgMock(String name) {
-        return new OrgMockResponse(name);
-    }
-
-    global static Response send(Callout.Endpoint endpoint) {
+    global static Response send(Endpoint.Definition endpoint) {
         return send(endpoint, null);
     }
 
-    global static Response send(Callout.Endpoint endpoint, Object input) {
+    global static Response send(Endpoint.Definition endpoint, Object input) {
         return new Dispatcher().dispatch(endpoint, input);
     }
 
@@ -82,21 +46,6 @@ global abstract without sharing class Callout implements Callable {
         ApiConfig config();
     }
 
-    global interface Endpoint {
-        Api api();
-        EndpointConfig config();
-    }
-
-    // secondary
-
-    global interface Parameterized {
-        Params params(Object input);
-    }
-
-    global interface OrgMockable {
-        List<OrgMock> orgMocks();
-    }
-
     // additional
 
     global interface ApiConfig {
@@ -104,37 +53,14 @@ global abstract without sharing class Callout implements Callable {
         ApiConfig description(String text);
         ApiConfig timeout(Integer timeout);
         ApiConfig header(String name, String value);
+        ApiConfig query(String name, Object value);
+        ApiConfig clientCertificateName(String certificateName);
         ApiConfig errorResponseType(System.Type type);
+        ApiConfig responseTypeForCode(Integer statusCode, System.Type type);
         ApiConfig logAll();
         ApiConfig logErrors();
         ApiConfig logNothing();
         ApiConfig muteExceptions();
-    }
-
-    global interface EndpointConfig {
-        EndpointConfig description(String description);
-        EndpointConfig timeout(Integer timeout);
-        EndpointConfig header(String name, String value);
-        EndpointConfig compressed();
-        EndpointConfig clientCertificateName(String certificateName);
-        EndpointConfig requestType(System.Type type);
-        EndpointConfig successResponseType(System.Type type);
-        EndpointConfig errorResponseType(System.Type type);
-        EndpointConfig responseTypeForCode(Integer statusCode, System.Type type);
-        EndpointConfig logAll();
-        EndpointConfig logErrors();
-        EndpointConfig logNothing();
-        EndpointConfig muteExceptions();
-    }
-
-    global interface Params {
-        Params path(String name, Object value);
-        Params query(String name, Object value);
-        Params header(String name, String value);
-        Params body(Object body);
-        Params bodyAsBlob(Blob body);
-        Params bodyDocument(Dom.Document body);
-        Params bodyAsForm(Map<String, Object> fields);
     }
 
     global interface Response {
@@ -149,51 +75,52 @@ global abstract without sharing class Callout implements Callable {
     }
 
     global interface Result {
-        Endpoint endpoint();
+        Endpoint.Definition endpoint();
         HttpRequest request();
         HttpResponse response();
         Exception exception();
     }
 
-    global interface OrgMock {
-        OrgMock statusCode(Integer statusCode);
-        OrgMock statusCodeOk();
-        OrgMock statusCodeCreated();
-        OrgMock statusCodeNotFound();
-        OrgMock statusCodeInternalServerError();
-        OrgMock body(Object body);
-        OrgMock header(String name, String value);
-        OrgMock throwsException(Exception error);
-        OrgMock asDefault();
+    global interface Mock {
+        Mock body(Object body);
+        Mock body(String body);
+        Mock body(Blob body);
+        Mock staticResource(String staticResourceName);
+        Mock contentTypePlainText();
+        Mock contentTypeHtml();
+        Mock contentTypeCsv();
+        Mock contentTypeJson();
+        Mock contentTypeXml();
+        Mock contentTypePdf();
+        Mock contentTypeFormUrlencoded();
+        Mock contentType(String contentType);
+        Mock statusCodeOk();
+        Mock statusCodeCreated();
+        Mock statusCodeAccepted();
+        Mock statusCodeNoContent();
+        Mock statusCodeBadRequest();
+        Mock statusCodeUnauthorized();
+        Mock statusCodeForbidden();
+        Mock statusCodeNotFound();
+        Mock statusCodeMethodNotAllowed();
+        Mock statusCodeInternalServerError();
+        Mock statusCodeNotImplemented();
+        Mock statusCodeBadGateway();
+        Mock statusCodeServiceUnavailable();
+        Mock statusCodeGatewayTimeout();
+        Mock statusCode(Integer statusCode);
+        Mock status(String status);
+        Mock header(String name, String value);
+        Mock throwsException();
+        Mock throwsException(Exception error);
     }
 
-    global static HttpMock.HttpStubbing mock(System.Type endpointType) {
-        CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) ((Endpoint) endpointType.newInstance()).config();
-        String path = endpointConfig.builder.endpoint.path.substringBefore('{');
-        HttpMock httpMock = new HttpMock();
-        HttpMock.HttpStubbing stubbing;
-
-        switch on endpointConfig.builder.method.name {
-            when 'GET' {
-                stubbing = httpMock.whenGetOn(path);
-            }
-            when 'POST' {
-                stubbing = httpMock.whenPostOn(path);
-            }
-            when 'PUT' {
-                stubbing = httpMock.whenPutOn(path);
-            }
-            when 'PATCH' {
-                stubbing = httpMock.whenPatchOn(path);
-            }
-            when 'DELETE' {
-                stubbing = httpMock.whenDeleteOn(path);
-            }
-        }
-
+    global static Mock mock(System.Type endpointType) {
+        Endpoint.CalloutEndpointConfig endpointConfig = (Endpoint.CalloutEndpointConfig) ((Endpoint.Definition) endpointType.newInstance()).config();
+        HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(endpointConfig.builder.method.name, endpointConfig.builder.endpoint.path.substringBefore('{'));
         stubbing.mock();
 
-        return stubbing;
+        return new EndpointMock(stubbing);
     }
 
     // Implementation
@@ -202,7 +129,7 @@ global abstract without sharing class Callout implements Callable {
     private static LoggerLoader loggerLoader = new LoggerLoader();
     private static CurrentOrg currentOrg = new CurrentOrg();
 
-    private enum LogScope {
+    public enum LogScope {
         ALL,
         ERRORS,
         NOTHING
@@ -218,10 +145,10 @@ global abstract without sharing class Callout implements Callable {
         private HttpRequest request = new HttpRequest();
         private ErrorHandler errorHandler = new ErrorHandler();
 
-        public Response dispatch(Callout.Endpoint endpoint, Object input) {
+        public Response dispatch(Endpoint.Definition endpoint, Object input) {
             CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
-            CalloutEndpointConfig endpointConfig = (CalloutEndpointConfig) endpoint.config();
-            RequestParams params = (RequestParams) params(endpoint, input);
+            Endpoint.CalloutEndpointConfig endpointConfig = (Endpoint.CalloutEndpointConfig) endpoint.config();
+            Endpoint.RequestParams params = (Endpoint.RequestParams) params(endpoint, input);
 
             new RequestBuilder().mergeWith(apiConfig?.builder).mergeWith(endpointConfig?.builder).mergeWith(params?.builder).applyTo(this.request);
 
@@ -238,21 +165,21 @@ global abstract without sharing class Callout implements Callable {
             }
         }
 
-        private Params params(Callout.Endpoint endpoint, Object input) {
-            if (endpoint instanceof Parameterized) {
-                return ((Parameterized) endpoint).params(input);
+        private Endpoint.Params params(Endpoint.Definition endpoint, Object input) {
+            if (endpoint instanceof Endpoint.Parameterized) {
+                return ((Endpoint.Parameterized) endpoint).params(input);
             }
 
-            return Callout.Params().body(input);
+            return new Endpoint.RequestParams().body(input);
         }
 
-        private OrgMockResponse activeOrgMock(Callout.Endpoint endpoint) {
-            if (currentOrg.orgType != OrgType.SCRATCH || Test.isRunningTest() || !(endpoint instanceof OrgMockable)) {
+        private Endpoint.OrgMockResponse activeOrgMock(Endpoint.Definition endpoint) {
+            if (currentOrg.orgType != OrgType.SCRATCH || Test.isRunningTest() || !(endpoint instanceof Endpoint.OrgMockable)) {
                 return null;
             }
 
-            for (OrgMock orgMock : ((OrgMockable) endpoint).orgMocks() ?? new List<OrgMock>()) {
-                OrgMockResponse orgMockResponse = (OrgMockResponse) orgMock;
+            for (Endpoint.OrgMock orgMock : ((Endpoint.OrgMockable) endpoint).orgMocks() ?? new List<Endpoint.OrgMock>()) {
+                Endpoint.OrgMockResponse orgMockResponse = (Endpoint.OrgMockResponse) orgMock;
                 if (orgMockResponse?.isDefault == true) {
                     return orgMockResponse;
                 }
@@ -261,7 +188,7 @@ global abstract without sharing class Callout implements Callable {
             return null;
         }
 
-        private HttpResponse sendRequest(Callout.Endpoint endpoint) {
+        private HttpResponse sendRequest(Endpoint.Definition endpoint) {
             HttpResponse response;
 
             try {
@@ -276,9 +203,13 @@ global abstract without sharing class Callout implements Callable {
             return response;
         }
 
-        private System.Type responseType(CalloutApiConfig apiConfig, CalloutEndpointConfig endpointConfig, Integer statusCode) {
+        private System.Type responseType(CalloutApiConfig apiConfig, Endpoint.CalloutEndpointConfig endpointConfig, Integer statusCode) {
             if (endpointConfig.responseTypeByStatusCode.containsKey(statusCode)) {
                 return endpointConfig.responseTypeByStatusCode.get(statusCode);
+            }
+
+            if (apiConfig.responseTypeByStatusCode.containsKey(statusCode)) {
+                return apiConfig.responseTypeByStatusCode.get(statusCode);
             }
 
             if (isError(statusCode)) {
@@ -303,11 +234,11 @@ global abstract without sharing class Callout implements Callable {
         private LogScope logScope;
         private Boolean areExceptionsMuted;
 
-        public void setLogScope(CalloutEndpointConfig endpointConfig, CalloutApiConfig apiConfig) {
+        public void setLogScope(Endpoint.CalloutEndpointConfig endpointConfig, CalloutApiConfig apiConfig) {
             this.logScope = endpointConfig.logScope ?? apiConfig.logScope ?? Callout.LogScope.ERRORS;
         }
 
-        public void setAreExceptionsMuted(CalloutEndpointConfig endpointConfig, CalloutApiConfig apiConfig) {
+        public void setAreExceptionsMuted(Endpoint.CalloutEndpointConfig endpointConfig, CalloutApiConfig apiConfig) {
             this.areExceptionsMuted = endpointConfig.areExceptionsMuted || apiConfig.areExceptionsMuted;
         }
 
@@ -420,10 +351,174 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
+    private class EndpointMock implements Mock {
+        private HttpMock.HttpStubbing stubbing;
+
+        public EndpointMock(HttpMock.HttpStubbing stubbing) {
+            this.stubbing = stubbing;
+        }
+
+        public Mock body(Object body) {
+            this.stubbing.body(body);
+            return this;
+        }
+
+        public Mock body(String body) {
+            this.stubbing.body(body);
+            return this;
+        }
+
+        public Mock body(Blob body) {
+            this.stubbing.body(body);
+            return this;
+        }
+
+        public Mock staticResource(String staticResourceName) {
+            this.stubbing.staticResource(staticResourceName);
+            return this;
+        }
+
+        public Mock contentTypePlainText() {
+            this.stubbing.contentTypePlainText();
+            return this;
+        }
+
+        public Mock contentTypeHtml() {
+            this.stubbing.contentTypeHtml();
+            return this;
+        }
+
+        public Mock contentTypeCsv() {
+            this.stubbing.contentTypeCsv();
+            return this;
+        }
+
+        public Mock contentTypeJson() {
+            this.stubbing.contentTypeJson();
+            return this;
+        }
+
+        public Mock contentTypeXml() {
+            this.stubbing.contentTypeXml();
+            return this;
+        }
+
+        public Mock contentTypePdf() {
+            this.stubbing.contentTypePdf();
+            return this;
+        }
+
+        public Mock contentTypeFormUrlencoded() {
+            this.stubbing.contentTypeFormUrlencoded();
+            return this;
+        }
+
+        public Mock contentType(String contentType) {
+            this.stubbing.contentType(contentType);
+            return this;
+        }
+
+        public Mock statusCodeOk() {
+            this.stubbing.statusCodeOk();
+            return this;
+        }
+
+        public Mock statusCodeCreated() {
+            this.stubbing.statusCodeCreated();
+            return this;
+        }
+
+        public Mock statusCodeAccepted() {
+            this.stubbing.statusCodeAccepted();
+            return this;
+        }
+
+        public Mock statusCodeNoContent() {
+            this.stubbing.statusCodeNoContent();
+            return this;
+        }
+
+        public Mock statusCodeBadRequest() {
+            this.stubbing.statusCodeBadRequest();
+            return this;
+        }
+
+        public Mock statusCodeUnauthorized() {
+            this.stubbing.statusCodeUnauthorized();
+            return this;
+        }
+
+        public Mock statusCodeForbidden() {
+            this.stubbing.statusCodeForbidden();
+            return this;
+        }
+
+        public Mock statusCodeNotFound() {
+            this.stubbing.statusCodeNotFound();
+            return this;
+        }
+
+        public Mock statusCodeMethodNotAllowed() {
+            this.stubbing.statusCodeMethodNotAllowed();
+            return this;
+        }
+
+        public Mock statusCodeInternalServerError() {
+            this.stubbing.statusCodeInternalServerError();
+            return this;
+        }
+
+        public Mock statusCodeNotImplemented() {
+            this.stubbing.statusCodeNotImplemented();
+            return this;
+        }
+
+        public Mock statusCodeBadGateway() {
+            this.stubbing.statusCodeBadGateway();
+            return this;
+        }
+
+        public Mock statusCodeServiceUnavailable() {
+            this.stubbing.statusCodeServiceUnavailable();
+            return this;
+        }
+
+        public Mock statusCodeGatewayTimeout() {
+            this.stubbing.statusCodeGatewayTimeout();
+            return this;
+        }
+
+        public Mock statusCode(Integer statusCode) {
+            this.stubbing.statusCode(statusCode);
+            return this;
+        }
+
+        public Mock status(String status) {
+            this.stubbing.status(status);
+            return this;
+        }
+
+        public Mock header(String name, String value) {
+            this.stubbing.header(name, value);
+            return this;
+        }
+
+        public Mock throwsException() {
+            this.stubbing.throwsException();
+            return this;
+        }
+
+        public Mock throwsException(Exception error) {
+            this.stubbing.throwsException(error);
+            return this;
+        }
+    }
+
     private class CalloutApiConfig implements ApiConfig {
         private RequestBuilder builder = new RequestBuilder();
         private String description;
         private System.Type errorResponseType;
+        private Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
         private LogScope logScope;
         private Boolean areExceptionsMuted = false;
 
@@ -447,8 +542,23 @@ global abstract without sharing class Callout implements Callable {
             return this;
         }
 
+        public ApiConfig query(String name, Object value) {
+            this.builder.endpoint.queryParam(name, value);
+            return this;
+        }
+
+        public ApiConfig clientCertificateName(String certificateName) {
+            this.builder.clientCertificate.set(certificateName);
+            return this;
+        }
+
         public ApiConfig errorResponseType(System.Type type) {
             this.errorResponseType = type;
+            return this;
+        }
+
+        public ApiConfig responseTypeForCode(Integer statusCode, System.Type type) {
+            this.responseTypeByStatusCode.put(statusCode, type);
             return this;
         }
 
@@ -475,179 +585,12 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class CalloutEndpointConfig implements EndpointConfig {
-        private RequestBuilder builder = new RequestBuilder();
-
-        private String description;
-        private System.Type successResponseType;
-        private System.Type errorResponseType;
-        private Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
-        private System.Type requestType;
-        private LogScope logScope;
-        private Boolean areExceptionsMuted = false;
-
-        public EndpointConfig description(String description) {
-            this.description = description;
-            return this;
-        }
-
-        public EndpointConfig timeout(Integer timeout) {
-            this.builder.timeout.set(timeout);
-            return this;
-        }
-
-        public EndpointConfig getOn(String path) {
-            return methodOn('GET', path);
-        }
-
-        public EndpointConfig postOn(String path) {
-            return methodOn('POST', path);
-        }
-
-        public EndpointConfig putOn(String path) {
-            return methodOn('PUT', path);
-        }
-
-        public EndpointConfig patchOn(String path) {
-            return methodOn('PATCH', path);
-        }
-
-        public EndpointConfig deleteOn(String path) {
-            return methodOn('DELETE', path);
-        }
-
-        private EndpointConfig methodOn(String method, String path) {
-            this.builder.method.set(method);
-            this.builder.endpoint.path(path);
-            return this;
-        }
-
-        public EndpointConfig header(String name, String value) {
-            this.builder.headers.set(name, value);
-            return this;
-        }
-
-        public EndpointConfig compressed() {
-            this.builder.compression.set(true);
-            return this;
-        }
-
-        public EndpointConfig clientCertificateName(String certificateName) {
-            this.builder.clientCertificate.set(certificateName);
-            return this;
-        }
-
-        public EndpointConfig successResponseType(System.Type type) {
-            this.successResponseType = type;
-            return this;
-        }
-
-        public EndpointConfig errorResponseType(System.Type type) {
-            this.errorResponseType = type;
-            return this;
-        }
-
-        public EndpointConfig responseTypeForCode(Integer statusCode, System.Type type) {
-            this.responseTypeByStatusCode.put(statusCode, type);
-            return this;
-        }
-
-        public EndpointConfig requestType(System.Type type) {
-            this.requestType = type;
-            return this;
-        }
-
-        public EndpointConfig logAll() {
-            return logScope(Callout.LogScope.ALL);
-        }
-
-        public EndpointConfig logErrors() {
-            return logScope(Callout.LogScope.ERRORS);
-        }
-
-        public EndpointConfig logNothing() {
-            return logScope(Callout.LogScope.NOTHING);
-        }
-
-        private EndpointConfig logScope(LogScope scope) {
-            this.logScope = scope;
-            return this;
-        }
-
-        public EndpointConfig muteExceptions() {
-            this.areExceptionsMuted = true;
-            return this;
-        }
-    }
-
-    private class RequestParams implements Params {
-        private RequestBuilder builder = new RequestBuilder();
-
-        public Params path(String name, Object value) {
-            this.builder.endpoint.pathParam(name, value);
-            return this;
-        }
-
-        public Params query(String name, Object value) {
-            this.builder.endpoint.queryParam(name, value);
-            return this;
-        }
-
-        public Params header(String name, String value) {
-            this.builder.headers.set(name, value);
-            return this;
-        }
-
-        public Params body(Object body) {
-            this.builder.body.set(body == null || body instanceof String ? body : JSON.serialize(body));
-            return this;
-        }
-
-        public Params bodyAsBlob(Blob body) {
-            this.builder.body.set(body);
-            return this;
-        }
-
-        public Params bodyDocument(Dom.Document body) {
-            this.builder.body.set(body);
-            return this;
-        }
-
-        public Params bodyAsForm(Map<String, Object> fields) {
-            List<String> formFields = new List<String>();
-
-            for (String name : (fields ?? new Map<String, Object>()).keySet()) {
-                Object value = fields.get(name);
-
-                if (value != null) {
-                    formFields.add(urlEncode(name) + '=' + urlEncode(value));
-                }
-            }
-
-            return body(String.join(formFields, '&'));
-        }
-
-        private String urlEncode(Object value) {
-            String text = String.valueOf(value);
-
-            if (value instanceof Date) {
-                text = String.valueOf((Date) value);
-            } else if (value instanceof Datetime) {
-                text = ((Datetime) value).formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'');
-            } else if (value instanceof Decimal) {
-                text = ((Decimal) value).toPlainString();
-            }
-
-            return EncodingUtil.urlEncode(text, 'UTF-8');
-        }
-    }
-
     private interface RequestPart {
         void mergeWith(RequestPart part);
         void applyTo(HttpRequest request);
     }
 
-    private class RequestBuilder {
+    public class RequestBuilder {
         private List<System.Type> partTypes = new List<System.Type>{
             RequestEndpoint.class,
             RequestMethod.class,
@@ -734,7 +677,7 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class RequestEndpoint implements RequestPart {
+    public class RequestEndpoint implements RequestPart {
         private String namedCredential;
         private String path;
         private Map<String, String> pathParams = new Map<String, String>();
@@ -829,7 +772,7 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class RequestMethod implements RequestPart {
+    public class RequestMethod implements RequestPart {
         private String name;
 
         public void set(String name) {
@@ -845,7 +788,7 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class RequestHeaders implements RequestPart {
+    public class RequestHeaders implements RequestPart {
         private Map<String, String> headers = new Map<String, String>();
 
         public void set(String name, String value) {
@@ -877,7 +820,7 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class RequestBody implements RequestPart {
+    public class RequestBody implements RequestPart {
         private Object body;
 
         public void set(Object body) {
@@ -899,7 +842,7 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class RequestTimeout implements RequestPart {
+    public class RequestTimeout implements RequestPart {
         private Integer timeout;
 
         public void set(Integer timeout) {
@@ -917,7 +860,7 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class RequestCompression implements RequestPart {
+    public class RequestCompression implements RequestPart {
         private Boolean isCompressed = false;
 
         public void set(Boolean isCompressed) {
@@ -933,7 +876,7 @@ global abstract without sharing class Callout implements Callable {
         }
     }
 
-    private class RequestClientCertificate implements RequestPart {
+    public class RequestClientCertificate implements RequestPart {
         private String name;
 
         public void set(String name) {
@@ -948,67 +891,6 @@ global abstract without sharing class Callout implements Callable {
             if (this.name != null) {
                 request.setClientCertificateName(this.name);
             }
-        }
-    }
-
-    private class OrgMockResponse implements OrgMock {
-        private String name;
-        private Boolean isDefault = false;
-        private Exception exceptionToThrow;
-        private HttpResponse mockedResponse = new HttpResponse();
-
-        public OrgMockResponse(String name) {
-            this.name = name;
-            this.statusCodeOk();
-        }
-
-        public OrgMock statusCode(Integer statusCode) {
-            this.mockedResponse.setStatusCode(statusCode);
-            return this;
-        }
-
-        public OrgMock statusCodeOk() {
-            return this.statusCode(200);
-        }
-
-        public OrgMock statusCodeCreated() {
-            return this.statusCode(201);
-        }
-
-        public OrgMock statusCodeNotFound() {
-            return this.statusCode(404);
-        }
-
-        public OrgMock statusCodeInternalServerError() {
-            return this.statusCode(500);
-        }
-
-        public OrgMock body(Object body) {
-            this.mockedResponse.setBody(body instanceof String ? (String) body : JSON.serialize(body));
-            return this;
-        }
-
-        public OrgMock header(String name, String value) {
-            this.mockedResponse.setHeader(name, value);
-            return this;
-        }
-
-        public OrgMock throwsException(Exception error) {
-            this.exceptionToThrow = error;
-            return this;
-        }
-
-        public OrgMock asDefault() {
-            this.isDefault = true;
-            return this;
-        }
-
-        public HttpResponse respond() {
-            if (this.exceptionToThrow != null) {
-                throw this.exceptionToThrow;
-            }
-
-            return this.mockedResponse;
         }
     }
 
@@ -1059,11 +941,11 @@ global abstract without sharing class Callout implements Callable {
 
     private class CalloutResult implements Result {
         private Exception error;
-        private Endpoint endpoint;
+        private Endpoint.Definition endpoint;
         private HttpRequest request;
         private HttpResponse response;
 
-        public CalloutResult(Endpoint endpoint) {
+        public CalloutResult(Endpoint.Definition endpoint) {
             this.endpoint = endpoint;
         }
 
@@ -1082,7 +964,7 @@ global abstract without sharing class Callout implements Callable {
             return this;
         }
 
-        public Endpoint endpoint() {
+        public Endpoint.Definition endpoint() {
             return this.endpoint;
         }
 

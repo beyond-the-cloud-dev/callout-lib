@@ -5,8 +5,8 @@ Continue after a failed callout. Use it when the failure must not stop the calle
 **Example**
 
 ```apex
-public Callout.EndpointConfig config() {
-    return Callout.PostOn('/events').muteExceptions();
+public Endpoint.Config config() {
+    return Endpoint.PostOn('/events').muteExceptions();
 }
 ```
 
@@ -17,8 +17,8 @@ public Callout.EndpointConfig config() {
 **Signature**
 
 ```apex
-ApiConfig muteExceptions();      // All endpoints
-EndpointConfig muteExceptions(); // One endpoint
+Callout.ApiConfig muteExceptions(); // All endpoints
+Endpoint.Config muteExceptions();   // One endpoint
 ```
 
 **Standard Apex**
@@ -34,7 +34,7 @@ try {
 **Callout Lib**
 
 ```apex
-Callout.PostOn('/events').muteExceptions();
+Endpoint.PostOn('/events').muteExceptions();
 ```
 
 - An endpoint cannot turn it off when the API turns it on.

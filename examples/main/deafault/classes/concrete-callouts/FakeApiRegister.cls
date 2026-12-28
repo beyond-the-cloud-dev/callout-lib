@@ -1,15 +1,15 @@
-public with sharing class FakeApiRegister implements Callout.Endpoint {
-    public Callout.EndpointConfig config() {
-        return Callout.PostOn('/auth/register')
+public with sharing class FakeApiRegister implements Endpoint.Definition {
+    public Callout.Api api() {
+        return new FakeApiCallout();
+    }
+
+    public Endpoint.Config config() {
+        return Endpoint.PostOn('/auth/register')
             .description('Fake API Register')
             .timeout(20000)
             .header('Content-Type', 'application/json')
             .successResponseType(FakeApiRegister.Response.class)
             .requestType(FakeApiRegister.Request.class);
-    }
-
-    public Callout.Api api() {
-        return new FakeApiCallout();
     }
 
     public class Request {

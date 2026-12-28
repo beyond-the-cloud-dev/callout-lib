@@ -9,7 +9,7 @@ Start the config of a `DELETE` endpoint.
 **Signature**
 
 ```apex
-static Callout.EndpointConfig DeleteOn(String path);
+static Endpoint.Config DeleteOn(String path);
 ```
 
 ### Path Parameter
@@ -27,17 +27,17 @@ HttpResponse response = new Http().send(request);
 **Callout Lib**
 
 ```apex
-public with sharing class FakeApiDeletePost implements Callout.Endpoint, Callout.Parameterized {
+public with sharing class FakeApiDeletePost implements Endpoint.Definition, Endpoint.Parameterized {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.DeleteOn('/posts/{postId}');
+    public Endpoint.Config config() {
+        return Endpoint.DeleteOn('/posts/{postId}');
     }
 
-    public Callout.Params params(Object postId) {
-        return Callout.Params().path('postId', postId);
+    public Endpoint.Params params(Object postId) {
+        return Endpoint.Params().path('postId', postId);
     }
 }
 ```

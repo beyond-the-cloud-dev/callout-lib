@@ -5,13 +5,13 @@ An endpoint is one HTTP method and path of an external system, such as `GET /pos
 **Example**
 
 ```apex
-public with sharing class FakeApiGetPosts implements Callout.Endpoint {
+public with sharing class FakeApiGetPosts implements Endpoint.Definition {
     public Callout.Api api() {
         return new FakeApiCallout();
     }
 
-    public Callout.EndpointConfig config() {
-        return Callout.GetOn('/posts')
+    public Endpoint.Config config() {
+        return Endpoint.GetOn('/posts')
             .timeout(20000)
             .successResponseType(FakeApiGetPosts.Response.class);
     }
@@ -27,16 +27,16 @@ public with sharing class FakeApiGetPosts implements Callout.Endpoint {
 }
 ```
 
-## Callout.Endpoint
+## Endpoint.Definition
 
 `api()` returns the [facade](/callout/api) the endpoint belongs to, and `config()` the settings of the endpoint.
 
 **Signature**
 
 ```apex
-public interface Endpoint {
-    Api api();
-    EndpointConfig config();
+public interface Definition {
+    Callout.Api api();
+    Config config();
 }
 ```
 
@@ -44,33 +44,33 @@ public interface Endpoint {
 
 ```apex
 // Headers
-EndpointConfig header(String name, String value);
+Config header(String name, String value);
 
 // Timeout
-EndpointConfig timeout(Integer timeout);
+Config timeout(Integer timeout);
 
 // Response Types
-EndpointConfig successResponseType(System.Type type);
-EndpointConfig errorResponseType(System.Type type);
-EndpointConfig responseTypeForCode(Integer statusCode, System.Type type);
+Config successResponseType(System.Type type);
+Config errorResponseType(System.Type type);
+Config responseTypeForCode(Integer statusCode, System.Type type);
 
 // Compression
-EndpointConfig compressed();
+Config compressed();
 
 // Client Certificate
-EndpointConfig clientCertificateName(String certificateName);
+Config clientCertificateName(String certificateName);
 
 // Logger
-EndpointConfig logAll();
-EndpointConfig logErrors();
-EndpointConfig logNothing();
+Config logAll();
+Config logErrors();
+Config logNothing();
 
 // Mute Exceptions
-EndpointConfig muteExceptions();
+Config muteExceptions();
 
 // Stored, not used yet
-EndpointConfig description(String description);
-EndpointConfig requestType(System.Type type);
+Config description(String description);
+Config requestType(System.Type type);
 ```
 
 Every setting is optional. Except for `description()` and `requestType()`, each has its own page under Configuration or Advanced.
@@ -84,7 +84,7 @@ The endpoint and its facade name each other, so deploy them together.
 **Example**
 
 ```apex
-Callout.GetOn('/posts/{postId}');
+Endpoint.GetOn('/posts/{postId}');
 ```
 
 - The path is relative to the URL of the [Named Credential](/configuration/named-credential).
@@ -95,11 +95,14 @@ Callout.GetOn('/posts/{postId}');
 
 An endpoint can also implement:
 
-- [`Callout.Parameterized`](/callout/params) - Maps the caller's input to the path, query, headers and body
-- [`Callout.OrgMockable`](/mocking/org-mocks) - Declares the org mocks that answer in scratch orgs
+- [`Endpoint.Parameterized`](/callout/params) - Maps the caller's input to the path, query, headers and body
+- [`Endpoint.OrgMockable`](/mocking/org-mocks) - Declares the org mocks that answer in scratch orgs
+
+Implement them on the endpoint, not on the [API](/callout/api). On an API they are ignored.
 
 ## Conventions
 
 - **Name** the class after the system and the action: `FakeApiGetPost`, `SapCreateUser`.
 - **Keep the types** inside the endpoint: `Request` for the input, `Response` for the response body.
 - **One class per endpoint**, even when two endpoints share a path. `FakeApiGetPosts` and `FakeApiSearchPosts` both call `GET /posts`, with different query parameters and response types.
+- **No variable named `endpoint`**. Apex ignores upper and lower case, so the variable hides the class `Endpoint`, and `Endpoint.GetOn()` does not compile.

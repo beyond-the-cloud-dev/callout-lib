@@ -90,7 +90,7 @@ private class BillingCalloutTest {
 | Header | `.header('Location', '/invoices/7')` |
 | No answer | `.throwsException(new CalloutException('Read timed out'))` |
 
-Without any of these the mock answers with status code 200 and the body `{}`.
+Without any of these the mock answers with status code 200 and the body `{}`. `Callout.mock(...)` returns a `Callout.Mock`, which only describes the response: it has no `whenGetOn()` and no `mock()`.
 
 **Several answers.** Mock the endpoint once per answer. Each callout gets the next one, and the last one repeats:
 
