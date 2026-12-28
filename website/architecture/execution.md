@@ -6,7 +6,7 @@ What happens when a facade method calls `Callout.send()`.
 
 1. **Settings** - `config()` of the [API](/callout/api) and of the [endpoint](/callout/endpoint) return their settings, and `params()` maps the input to the [request params](/callout/params)
 2. **Request** - The three are merged into one request to `callout:<Named Credential><path>?<query>`
-3. **Callout** - The request is sent. In a scratch org, the default [org mock](/mocking/org-mocks) answers instead
+3. **Callout** - The request is sent. In a scratch org, and in a sandbox with [`mockInSandboxes()`](/mocking/org-mocks#mockinsandboxes), the default [org mock](/mocking/org-mocks) answers instead
 4. **Logger** - Your [logger](/advanced/logger) receives the result, by default only after a failure
 5. **Response** - A status code below `400` returns a [`Callout.Response`](/callout/response). Any other status code throws a [`Callout.ErrorResponseException`](/callout/response#callout-errorresponseexception), unless it is [muted](/advanced/mute-exceptions)
 

@@ -1,6 +1,6 @@
 # Org Mocks
 
-Answer callouts in scratch orgs, which are usually not connected to external systems.
+Answer callouts in scratch orgs, and in sandboxes if you turn it on. These orgs are often not connected to external systems.
 
 ::: tip
 Org mocks are for people who click through the app. They never answer in Apex tests. For those, see [Unit Tests](/mocking/unit-tests).
@@ -12,7 +12,7 @@ Org mocks are for people who click through the app. They never answer in Apex te
 2. **Mark one** with `asDefault()`
 3. **Use the app** in a scratch org - the default org mock answers, and nothing is sent
 
-In sandboxes and production, and when an endpoint has no default org mock, the real callout is made.
+Sandboxes make the real callout, unless the endpoint turns on [`mockInSandboxes()`](#mockinsandboxes). In production, and when an endpoint has no default org mock, the real callout is always made.
 
 ## Endpoint.OrgMockable
 
@@ -89,3 +89,21 @@ Endpoint.OrgMock('Not found').statusCodeNotFound().asDefault()
 ```
 
 To call the real system from a scratch org, remove `asDefault()` from every org mock of the endpoint.
+
+## mockInSandboxes
+
+The default org mock of the endpoint answers in sandboxes too. Use it when your sandboxes cannot reach the external system, because it applies to every sandbox.
+
+**Signature**
+
+```apex
+Endpoint.Config mockInSandboxes();
+```
+
+**Example**
+
+```apex
+public Endpoint.Config config() {
+    return Endpoint.GetOn('/posts/{postId}').mockInSandboxes();
+}
+```

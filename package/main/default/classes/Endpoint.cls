@@ -70,6 +70,7 @@ global inherited sharing class Endpoint {
         Config logErrors();
         Config logNothing();
         Config muteExceptions();
+        Config mockInSandboxes();
     }
 
     global interface Params {
@@ -106,6 +107,7 @@ global inherited sharing class Endpoint {
         private System.Type requestType;
         public Callout.LogScope logScope;
         public Boolean areExceptionsMuted = false;
+        public Boolean isMockedInSandboxes = false;
 
         public Config description(String description) {
             this.description = description;
@@ -177,6 +179,11 @@ global inherited sharing class Endpoint {
 
         public Config muteExceptions() {
             this.areExceptionsMuted = true;
+            return this;
+        }
+
+        public Config mockInSandboxes() {
+            this.isMockedInSandboxes = true;
             return this;
         }
     }

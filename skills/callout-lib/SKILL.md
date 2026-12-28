@@ -1,6 +1,6 @@
 ---
 name: callout-lib
-description: HTTP callouts in Apex with Callout Lib (Callout.cls and Endpoint.cls), from source or as the btcdev package. Use in a project that has Callout Lib when writing, changing or reviewing code that calls an external system, a REST API or a Named Credential, when replacing HttpRequest and Http.send() code, when handling error status codes, timeouts, callout logging or scratch orgs that can't reach the system, or when writing or fixing @IsTest classes for this code with Callout.mock(). Not for editing Callout Lib's own source.
+description: HTTP callouts in Apex with Callout Lib (Callout.cls and Endpoint.cls), from source or as the btcdev package. Use in a project that has Callout Lib when writing, changing or reviewing code that calls an external system, a REST API or a Named Credential, when replacing HttpRequest and Http.send() code, when handling error status codes, timeouts, callout logging, or scratch orgs and sandboxes that can't reach the system, or when writing or fixing @IsTest classes for this code with Callout.mock(). Not for editing Callout Lib's own source.
 ---
 
 # Callout Lib
@@ -148,6 +148,7 @@ BillingGetInvoice.Response invoice = BillingCallout.getInvoice('INV-1042');
 | Type for one status code, instead of the two above | `.responseTypeForCode(409, X.class)` | Both |
 | What the logger gets | `.logErrors()` (default), `.logAll()`, `.logNothing()` | Both |
 | No exception after a failure | `.muteExceptions()` | Both |
+| The org mock answers in sandboxes too, see [Scratch orgs and sandboxes](#scratch-orgs-and-sandboxes) | `.mockInSandboxes()` | Endpoint |
 | Client certificate | `.clientCertificateName('Name')` | Both |
 | Gzip | `.compressed()` | Endpoint |
 
@@ -211,9 +212,9 @@ public with sharing class CalloutErrorLogger implements Callout.Logger {
 - A transaction can make 100 callouts and wait 120 seconds for them in total.
 - A trigger can't make callouts. Enqueue a Queueable that implements `Database.AllowsCallouts`, and call the facade there.
 
-## Scratch orgs
+## Scratch orgs and sandboxes
 
-When scratch orgs can't reach the system, let the endpoint answer there with an org mock. Add `Endpoint.OrgMockable` to the endpoint:
+When a scratch org or sandbox can't reach the system, let the endpoint answer there with an org mock. Add `Endpoint.OrgMockable` to the endpoint:
 
 ```apex
 public List<Endpoint.OrgMock> orgMocks() {
@@ -225,7 +226,7 @@ public List<Endpoint.OrgMock> orgMocks() {
 }
 ```
 
-The one with `asDefault()` answers. Without it, the real callout is made. Org mocks answer only in scratch orgs, never in sandboxes, production or Apex tests, and the logger doesn't get them.
+The one with `asDefault()` answers in scratch orgs. Without it, the real callout is made. Sandboxes make the real callout too, unless `config()` of the endpoint has `.mockInSandboxes()`. It applies to every sandbox, so add it only when you know that none of them should call the system. Org mocks never answer in production or Apex tests, and the logger doesn't get them.
 
 ## The btcdev package
 

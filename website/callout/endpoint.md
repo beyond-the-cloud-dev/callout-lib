@@ -68,12 +68,15 @@ Config logNothing();
 // Mute Exceptions
 Config muteExceptions();
 
+// Org Mocks
+Config mockInSandboxes();
+
 // Stored, not used yet
 Config description(String description);
 Config requestType(System.Type type);
 ```
 
-Every setting is optional. Except for `description()` and `requestType()`, each has its own page under Configuration or Advanced.
+Every setting is optional. Except for `description()` and `requestType()`, each is explained on a page under Mocking, Configuration or Advanced.
 
 The endpoint and its facade name each other, so deploy them together.
 
@@ -96,7 +99,7 @@ Endpoint.GetOn('/posts/{postId}');
 An endpoint can also implement:
 
 - [`Endpoint.Parameterized`](/callout/params) - Maps the caller's input to the path, query, headers and body
-- [`Endpoint.OrgMockable`](/mocking/org-mocks) - Declares the org mocks that answer in scratch orgs
+- [`Endpoint.OrgMockable`](/mocking/org-mocks) - Declares the org mocks that answer in scratch orgs, and in sandboxes if you turn it on
 
 Implement them on the endpoint, not on the [API](/callout/api). On an API they are ignored.
 

@@ -157,7 +157,7 @@ public abstract without sharing class Callout implements Callable {
             this.errorHandler.setAreExceptionsMuted(endpointConfig, apiConfig);
 
             try {
-                HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
+                HttpResponse response = activeOrgMock(endpoint, endpointConfig)?.respond() ?? sendRequest(endpoint);
                 return toResponse(response, responseType(apiConfig, endpointConfig, response.getStatusCode()));
             } catch (CalloutException e) {
                 return this.errorHandler.muteOrRethrow(e);
@@ -174,13 +174,22 @@ public abstract without sharing class Callout implements Callable {
             return new Endpoint.RequestParams().body(input);
         }
 
-        private Endpoint.OrgMockResponse activeOrgMock(Endpoint.Definition endpoint) {
-            if (currentOrg.orgType != OrgType.SCRATCH || Test.isRunningTest() || !(endpoint instanceof Endpoint.OrgMockable)) {
+        private Endpoint.OrgMockResponse activeOrgMock(Endpoint.Definition endpoint, Endpoint.CalloutEndpointConfig endpointConfig) {
+            if (Test.isRunningTest() || currentOrg.orgType == OrgType.PRODUCTION) {
+                return null;
+            }
+
+            if (currentOrg.orgType == OrgType.SANDBOX && !endpointConfig.isMockedInSandboxes) {
+                return null;
+            }
+
+            if (!(endpoint instanceof Endpoint.OrgMockable)) {
                 return null;
             }
 
             for (Endpoint.OrgMock orgMock : ((Endpoint.OrgMockable) endpoint).orgMocks() ?? new List<Endpoint.OrgMock>()) {
                 Endpoint.OrgMockResponse orgMockResponse = (Endpoint.OrgMockResponse) orgMock;
+                
                 if (orgMockResponse?.isDefault == true) {
                     return orgMockResponse;
                 }

@@ -1029,6 +1029,29 @@ private class EndpointTest {
     }
 
     @IsTest
+    static void endpointMockInSandboxes() {
+        // Test
+        Endpoint.CalloutEndpointConfig config = (Endpoint.CalloutEndpointConfig) Endpoint.GetOn('/stock');
+        Endpoint.CalloutEndpointConfig mockedConfig = (Endpoint.CalloutEndpointConfig) Endpoint.GetOn('/stock').mockInSandboxes();
+
+        // Verify
+        Assert.isFalse(config.isMockedInSandboxes, 'Sandboxes should make the real callout unless the endpoint turns org mocks on.');
+        Assert.isTrue(mockedConfig.isMockedInSandboxes, 'mockInSandboxes() should turn org mocks on in sandboxes.');
+    }
+
+    @IsTest
+    static void endpointMockInSandboxesDoesNotAnswerInTests() {
+        // Setup
+        Callout.mock(GetStockEndpoint.class).body('{"id":1,"title":"HTTP mock"}');
+
+        // Test
+        Post post = (Post) Callout.send(new GetStockEndpoint()).body();
+
+        // Verify
+        Assert.areEqual('HTTP mock', post.title, 'The HTTP mock should answer, because org mocks never answer in Apex tests.');
+    }
+
+    @IsTest
     static void orgMockStatusCodes() {
         // Test
         HttpResponse defaultResponse = ((Endpoint.OrgMockResponse) Endpoint.OrgMock('Default')).respond();
@@ -1180,6 +1203,20 @@ private class EndpointTest {
 
         public Endpoint.Config config() {
             return Endpoint.PostOn('/events').successResponseType(Job.class).muteExceptions();
+        }
+    }
+
+    public class GetStockEndpoint implements Endpoint.Definition, Endpoint.OrgMockable {
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/stock').successResponseType(Post.class).mockInSandboxes();
+        }
+
+        public List<Endpoint.OrgMock> orgMocks() {
+            return new List<Endpoint.OrgMock>{ Endpoint.OrgMock('Found').body('{"id":1,"title":"Org mock"}').asDefault() };
         }
     }
 

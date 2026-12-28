@@ -4,6 +4,12 @@ outline: deep
 
 # Changelog
 
+## v0.4.0
+
+**Features**
+
+- **Org mocks in sandboxes** - `mockInSandboxes()` on an endpoint lets its default org mock answer in sandboxes too. Without it, sandboxes make the real callout, as before. See [Org Mocks](/mocking/org-mocks#mockinsandboxes).
+
 ## v0.3.0
 
 **Features**
