@@ -4,13 +4,11 @@ description: A free skill that teaches AI coding agents how to call external sys
 
 # AI Skills
 
-Skills are short guides for AI coding agents, such as Claude Code, Cursor, Codex and GitHub Copilot. This skill tells your agent how to call external systems, handle failures and test callouts.
+The `callout-lib` skill teaches AI coding agents, such as Claude Code, Cursor, Codex and GitHub Copilot, how to write and test callouts with Callout Lib.
 
-It is free and open source (MIT), like the library.
+## Copy
 
-| Skill         | What it helps with                                    | Source                                                                                     |
-| ------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `callout-lib` | Callouts, failures, logging, org mocks and unit tests | [GitHub](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/skills/callout-lib) |
+Copy the [`skills/callout-lib`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/skills/callout-lib) folder to `.claude/skills` for Claude Code, or to `.agents/skills` for Cursor, Codex and GitHub Copilot.
 
 ## Install
 
@@ -20,36 +18,20 @@ Run this in the root folder of your Salesforce project. You need Node.js.
 npx skills add beyond-the-cloud-dev/callout-lib
 ```
 
-The installer asks which agent you use and puts the files in the right folder.
+## Use
 
-You can also copy the `skills/callout-lib` folder by hand: to `.claude/skills` for Claude Code, or to `.agents/skills` for Cursor, Codex and GitHub Copilot.
+Ask your agent for a callout:
 
-The skill does not install Callout Lib itself. For that, see [Installation](/installation).
+> Use callout-lib to get an exchange rate from `GET /rates/{currency}` in our rates API. It returns `{ "currency": "EUR", "rate": 1.08 }`. Return null when the currency is unknown. Add tests.
 
-## Try it
+The agent usually loads the skill on its own, even if you don't name it. To make sure it always does, add this line to your `CLAUDE.md` or `AGENTS.md`:
 
-Ask your agent for something like this:
-
-> Get the exchange rate of a currency from our rates API. Return nothing when the currency is unknown. Add tests.
-
-The agent loads the skill on its own. You don't need to name it.
+```text
+Use the callout-lib skill for every callout to an external system and its tests.
+```
 
 ## Update
 
 ```bash
 npx skills update
 ```
-
-## If your agent forgets the skill
-
-Add this line to your `CLAUDE.md` or `AGENTS.md`:
-
-```text
-Use the callout-lib skill for every callout to an external system and its tests.
-```
-
-## Something wrong or missing?
-
-Open an [issue](https://github.com/beyond-the-cloud-dev/callout-lib/issues) or a pull request.
-
-Need help with your project? [Talk to us](https://beyondthecloud.dev/contact?utm_source=callout-lib&utm_medium=docs&utm_campaign=ai-skills).

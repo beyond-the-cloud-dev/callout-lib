@@ -1,10 +1,12 @@
 # Examples
 
-Complete classes that combine several features.
+::: info
+Check more examples in the [repository](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/examples/main/deafault/classes).
+:::
 
 ## Reading a Post
 
-The API holds what every endpoint of the system shares. The endpoint reads one post, and answers with an org mock in scratch orgs.
+**API**
 
 ```apex
 public with sharing class FakeApiCallout implements Callout.Api {
@@ -25,6 +27,8 @@ public with sharing class FakeApiCallout implements Callout.Api {
     }
 }
 ```
+
+**Endpoint**
 
 ```apex
 public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoint.Parameterized, Endpoint.OrgMockable {
@@ -60,7 +64,7 @@ public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoin
 }
 ```
 
-The caller gets a typed post, or a typed error:
+**Usage**
 
 ```apex
 try {
@@ -72,7 +76,7 @@ try {
 }
 ```
 
-The tests mock the endpoint by its class:
+**Tests**
 
 ```apex
 @IsTest
@@ -105,13 +109,11 @@ private class FakeApiCalloutTest {
 }
 ```
 
-See [Org Mocks](/mocking/org-mocks), [Response](/callout/response) and [Unit Tests](/mocking/unit-tests).
-
 ## Examples in the Repository
 
-The repository has a full facade for a public test API, the [DevToolbox Fake API](https://www.devtoolbox.co.in/tools/fake-api-generator): 25 endpoints for posts, comments, users, products, todos and authentication. The code is in [`examples/main/deafault`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/examples/main/deafault).
+The [`examples`](https://github.com/beyond-the-cloud-dev/callout-lib/tree/main/examples/main/deafault) folder has 25 endpoints for the [DevToolbox Fake API](https://www.devtoolbox.co.in/tools/fake-api-generator): posts, comments, users, products, todos and authentication.
 
-Deploy it to a scratch org or sandbox, and assign the permission set of its Named Credential:
+Deploy them to a scratch org or sandbox:
 
 ```bash
 sf project deploy start --source-dir force-app --source-dir examples --target-org <your-org>
@@ -123,32 +125,4 @@ FakeApiGetPosts.Response posts = FakeApiCallout.getPosts();
 System.debug(posts.data[0].title);
 ```
 
-The examples use `Callout` and `Endpoint` without a namespace, so they do not compile against the unlocked package.
-
-| Facade method     | Endpoint                       | Input      | Org mocks |
-| ----------------- | ------------------------------ | ---------- | --------- |
-| `getPosts()`      | `GET /posts`                   | none       |           |
-| `getPost()`       | `GET /posts/{postId}`          | path       | Yes       |
-| `searchPosts()`   | `GET /posts`                   | query      |           |
-| `createPost()`    | `POST /posts`                  | body       | Yes       |
-| `updatePost()`    | `PUT /posts/{postId}`          | path, body |           |
-| `deletePost()`    | `DELETE /posts/{postId}`       | path       | Yes       |
-| `getComments()`   | `GET /comments`                | query      |           |
-| `createComment()` | `POST /comments`               | body       |           |
-| `getUsers()`      | `GET /users`                   | query      |           |
-| `getUser()`       | `GET /users/{userId}`          | path       |           |
-| `createUser()`    | `POST /users`                  | body       |           |
-| `updateUser()`    | `PUT /users/{userId}`          | path, body |           |
-| `deleteUser()`    | `DELETE /users/{userId}`       | path       |           |
-| `getProducts()`   | `GET /products`                | query      |           |
-| `getProduct()`    | `GET /products/{productId}`    | path       |           |
-| `createProduct()` | `POST /products`               | body       |           |
-| `updateProduct()` | `PUT /products/{productId}`    | path, body |           |
-| `deleteProduct()` | `DELETE /products/{productId}` | path       |           |
-| `getTodos()`      | `GET /todos`                   | query      |           |
-| `createTodo()`    | `POST /todos`                  | body       |           |
-| `updateTodo()`    | `PUT /todos/{todoId}`          | path, body |           |
-| `deleteTodo()`    | `DELETE /todos/{todoId}`       | path       |           |
-| `login()`         | `POST /auth/login`             | body       |           |
-| `register()`      | `POST /auth/register`          | body       |           |
-| `getProfile()`    | `GET /auth/profile`            | none       |           |
+The examples do not compile with the unlocked package, because they have no `btcdev` namespace.

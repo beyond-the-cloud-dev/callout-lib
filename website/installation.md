@@ -24,6 +24,10 @@ sf package version promote --package "Callout Lib@0.1.0"  --target-dev-hub beyon
 
 ## Copy and Deploy
 
+::: info
+If your org already has its own class with one of these names, such as `Endpoint`, use the [unlocked package](#install-via-unlocked-package) instead, because a deployment would replace your class.
+:::
+
 **Apex**
 
 - [`Callout.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/Callout.cls)
@@ -40,5 +44,3 @@ cd callout-lib
 
 sf project deploy start --source-dir force-app --target-org <your-org>
 ```
-
-If your org already has its own class with one of these names, such as `Endpoint`, use the [unlocked package](#install-via-unlocked-package) instead, because a deployment would replace your class.
