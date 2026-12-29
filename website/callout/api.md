@@ -62,6 +62,12 @@ ApiConfig query(String name, Object value);
 // Timeout
 ApiConfig timeout(Integer timeout);
 
+// Status Codes
+ApiConfig successCode(Integer statusCode);
+ApiConfig successCodes(Set<Integer> statusCodes);
+ApiConfig errorCode(Integer statusCode);
+ApiConfig errorCodes(Set<Integer> statusCodes);
+
 // Response Types
 ApiConfig errorResponseType(System.Type type);
 ApiConfig responseTypeForCode(Integer statusCode, System.Type type);

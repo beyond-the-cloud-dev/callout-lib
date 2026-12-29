@@ -11,11 +11,9 @@
  * - PropertyNamingConventions: It was intentional to make the lib more fluent and readable
  * - FieldDeclarationsShouldBeAtStart: Developer who uses lib should see what's important at start
  * - LocalVariableNamingConventions: Local constants are written in UPPER_CASE, the same as class constants
- * - AvoidBooleanMethodParameters: RequestCompression.set(Boolean) mirrors HttpRequest.setCompressed(Boolean)
- * - EmptyStatementBlock: CalloutResponse needs an empty constructor for a muted response
  **/
 @SuppressWarnings(
-    'PMD.ApexDoc,PMD.ExcessiveClassLength,PMD.CognitiveComplexity,PMD.PropertyNamingConventions,PMD.FieldDeclarationsShouldBeAtStart,PMD.LocalVariableNamingConventions,PMD.AvoidBooleanMethodParameters,PMD.EmptyStatementBlock'
+    'PMD.ApexDoc,PMD.ExcessiveClassLength,PMD.CognitiveComplexity,PMD.PropertyNamingConventions,PMD.FieldDeclarationsShouldBeAtStart,PMD.LocalVariableNamingConventions'
 )
 public abstract without sharing class Callout implements Callable {
     private interface Callable {
@@ -57,6 +55,10 @@ public abstract without sharing class Callout implements Callable {
         ApiConfig clientCertificateName(String certificateName);
         ApiConfig errorResponseType(System.Type type);
         ApiConfig responseTypeForCode(Integer statusCode, System.Type type);
+        ApiConfig successCode(Integer statusCode);
+        ApiConfig successCodes(Set<Integer> statusCodes);
+        ApiConfig errorCode(Integer statusCode);
+        ApiConfig errorCodes(Set<Integer> statusCodes);
         ApiConfig logAll();
         ApiConfig logErrors();
         ApiConfig logNothing();
@@ -68,6 +70,7 @@ public abstract without sharing class Callout implements Callable {
         Map<String, Object> bodyAsMap();
         Blob bodyAsBlob();
         HttpResponse httpResponse();
+        Exception exception();
     }
 
     public interface Logger {
@@ -117,8 +120,12 @@ public abstract without sharing class Callout implements Callable {
 
     @TestVisible
     private static Mock mock(System.Type endpointType) {
-        Endpoint.CalloutEndpointConfig endpointConfig = (Endpoint.CalloutEndpointConfig) ((Endpoint.Definition) endpointType.newInstance()).config();
-        HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(endpointConfig.builder.method.name, endpointConfig.builder.endpoint.path.substringBefore('{'));
+        Endpoint.Definition endpoint = (Endpoint.Definition) endpointType.newInstance();
+        CalloutApiConfig apiConfig = (CalloutApiConfig) endpoint.api().config();
+        Endpoint.CalloutEndpointConfig endpointConfig = (Endpoint.CalloutEndpointConfig) endpoint.config();
+        String url = 'callout:' + apiConfig.builder.endpoint.namedCredential + endpointConfig.builder.endpoint.path.substringBefore('{');
+
+        HttpMock.HttpStubbing stubbing = new HttpMock().whenMethodOn(endpointConfig.builder.method.name, url);
         stubbing.mock();
 
         return new EndpointMock(stubbing);
@@ -155,9 +162,10 @@ public abstract without sharing class Callout implements Callable {
 
             this.errorHandler.setLogScope(endpointConfig, apiConfig);
             this.errorHandler.setAreExceptionsMuted(endpointConfig, apiConfig);
+            this.errorHandler.setIsErrorByStatusCode(endpointConfig, apiConfig);
 
             try {
-                HttpResponse response = activeOrgMock(endpoint)?.respond() ?? sendRequest(endpoint);
+                HttpResponse response = activeOrgMock(endpoint, endpointConfig)?.respond() ?? sendRequest(endpoint);
                 return toResponse(response, responseType(apiConfig, endpointConfig, response.getStatusCode()));
             } catch (CalloutException e) {
                 return this.errorHandler.muteOrRethrow(e);
@@ -174,13 +182,22 @@ public abstract without sharing class Callout implements Callable {
             return new Endpoint.RequestParams().body(input);
         }
 
-        private Endpoint.OrgMockResponse activeOrgMock(Endpoint.Definition endpoint) {
-            if (currentOrg.orgType != OrgType.SCRATCH || Test.isRunningTest() || !(endpoint instanceof Endpoint.OrgMockable)) {
+        private Endpoint.OrgMockResponse activeOrgMock(Endpoint.Definition endpoint, Endpoint.CalloutEndpointConfig endpointConfig) {
+            if (Test.isRunningTest() || currentOrg.orgType == OrgType.PRODUCTION) {
+                return null;
+            }
+
+            if (currentOrg.orgType == OrgType.SANDBOX && !endpointConfig.isMockedInSandboxes) {
+                return null;
+            }
+
+            if (!(endpoint instanceof Endpoint.OrgMockable)) {
                 return null;
             }
 
             for (Endpoint.OrgMock orgMock : ((Endpoint.OrgMockable) endpoint).orgMocks() ?? new List<Endpoint.OrgMock>()) {
                 Endpoint.OrgMockResponse orgMockResponse = (Endpoint.OrgMockResponse) orgMock;
+                
                 if (orgMockResponse?.isDefault == true) {
                     return orgMockResponse;
                 }
@@ -205,19 +222,13 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private System.Type responseType(CalloutApiConfig apiConfig, Endpoint.CalloutEndpointConfig endpointConfig, Integer statusCode) {
-            if (endpointConfig.responseTypeByStatusCode.containsKey(statusCode)) {
-                return endpointConfig.responseTypeByStatusCode.get(statusCode);
-            }
+            String code = String.valueOf(statusCode);
+            String codeGroup = code.left(1) + 'XX';
 
-            if (apiConfig.responseTypeByStatusCode.containsKey(statusCode)) {
-                return apiConfig.responseTypeByStatusCode.get(statusCode);
-            }
+            System.Type typeForCode = endpointConfig.responseTypeByStatusCode.get(code) ?? apiConfig.responseTypeByStatusCode.get(code);
+            System.Type typeForGroup = endpointConfig.responseTypeByStatusCode.get(codeGroup) ?? apiConfig.responseTypeByStatusCode.get(codeGroup);
 
-            if (isError(statusCode)) {
-                return endpointConfig.errorResponseType ?? apiConfig.errorResponseType;
-            }
-
-            return endpointConfig.successResponseType;
+            return typeForCode ?? typeForGroup;
         }
 
         private Response toResponse(HttpResponse response, System.Type responseType) {
@@ -225,15 +236,12 @@ public abstract without sharing class Callout implements Callable {
 
             return new CalloutResponse(response, responseType);
         }
-
-        private Boolean isError(Integer statusCode) {
-            return statusCode >= 400;
-        }
     }
 
     private class ErrorHandler {
         private LogScope logScope;
         private Boolean areExceptionsMuted;
+        private Map<String, Boolean> isErrorByStatusCode;
 
         public void setLogScope(Endpoint.CalloutEndpointConfig endpointConfig, CalloutApiConfig apiConfig) {
             this.logScope = endpointConfig.logScope ?? apiConfig.logScope ?? Callout.LogScope.ERRORS;
@@ -243,9 +251,14 @@ public abstract without sharing class Callout implements Callable {
             this.areExceptionsMuted = endpointConfig.areExceptionsMuted || apiConfig.areExceptionsMuted;
         }
 
+        public void setIsErrorByStatusCode(Endpoint.CalloutEndpointConfig endpointConfig, CalloutApiConfig apiConfig) {
+            this.isErrorByStatusCode = new Map<String, Boolean>(apiConfig.isErrorByStatusCode);
+            this.isErrorByStatusCode.putAll(endpointConfig.isErrorByStatusCode);
+        }
+
         public Response muteOrRethrow(Exception error) {
             if (this.areExceptionsMuted) {
-                return new CalloutResponse();
+                return new CalloutResponse(error);
             }
 
             throw error;
@@ -274,7 +287,9 @@ public abstract without sharing class Callout implements Callable {
         }
 
         private Boolean isError(Integer statusCode) {
-            return statusCode >= 400;
+            String code = String.valueOf(statusCode);
+
+            return this.isErrorByStatusCode.get(code) ?? this.isErrorByStatusCode.get(code.left(1) + 'XX') ?? true;
         }
     }
 
@@ -518,8 +533,8 @@ public abstract without sharing class Callout implements Callable {
     private class CalloutApiConfig implements ApiConfig {
         private RequestBuilder builder = new RequestBuilder();
         private String description;
-        private System.Type errorResponseType;
-        private Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
+        private Map<String, System.Type> responseTypeByStatusCode = new Map<String, System.Type>();
+        private Map<String, Boolean> isErrorByStatusCode = new Map<String, Boolean>();
         private LogScope logScope;
         private Boolean areExceptionsMuted = false;
 
@@ -554,12 +569,40 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public ApiConfig errorResponseType(System.Type type) {
-            this.errorResponseType = type;
+            this.responseTypeByStatusCode.put('3XX', type);
+            this.responseTypeByStatusCode.put('4XX', type);
+            this.responseTypeByStatusCode.put('5XX', type);
             return this;
         }
 
         public ApiConfig responseTypeForCode(Integer statusCode, System.Type type) {
-            this.responseTypeByStatusCode.put(statusCode, type);
+            this.responseTypeByStatusCode.put(String.valueOf(statusCode), type);
+            return this;
+        }
+
+        public ApiConfig successCode(Integer statusCode) {
+            this.isErrorByStatusCode.put(String.valueOf(statusCode), false);
+            return this;
+        }
+
+        public ApiConfig successCodes(Set<Integer> statusCodes) {
+            for (Integer statusCode : statusCodes) {
+                this.successCode(statusCode);
+            }
+
+            return this;
+        }
+
+        public ApiConfig errorCode(Integer statusCode) {
+            this.isErrorByStatusCode.put(String.valueOf(statusCode), true);
+            return this;
+        }
+
+        public ApiConfig errorCodes(Set<Integer> statusCodes) {
+            for (Integer statusCode : statusCodes) {
+                this.errorCode(statusCode);
+            }
+
             return this;
         }
 
@@ -689,7 +732,7 @@ public abstract without sharing class Callout implements Callable {
         }
 
         public void path(String path) {
-            this.path = path == null || path.startsWith('/') ? path : '/' + path;
+            this.path = String.isEmpty(path) || path.startsWith('/') ? path : '/' + path;
         }
 
         public void pathParam(String name, Object value) {
@@ -864,8 +907,8 @@ public abstract without sharing class Callout implements Callable {
     public class RequestCompression implements RequestPart {
         private Boolean isCompressed = false;
 
-        public void set(Boolean isCompressed) {
-            this.isCompressed = isCompressed;
+        public void compressed() {
+            this.isCompressed = true;
         }
 
         public void mergeWith(RequestPart part) {
@@ -898,8 +941,10 @@ public abstract without sharing class Callout implements Callable {
     private class CalloutResponse implements Response {
         private HttpResponse response;
         private System.Type responseType;
+        private Exception error;
 
-        public CalloutResponse() {
+        public CalloutResponse(Exception error) {
+            this.error = error;
         }
 
         public CalloutResponse(HttpResponse response, System.Type responseType) {
@@ -937,6 +982,10 @@ public abstract without sharing class Callout implements Callable {
 
         public HttpResponse httpResponse() {
             return this.response;
+        }
+
+        public Exception exception() {
+            return this.error;
         }
     }
 

@@ -48,6 +48,7 @@ export const sidebar = [
       { text: "Headers", link: "/configuration/headers" },
       { text: "Query Parameters", link: "/configuration/query-parameters" },
       { text: "Timeout", link: "/configuration/timeout" },
+      { text: "Status Codes", link: "/configuration/status-codes" },
       { text: "Response Types", link: "/configuration/response-types" },
       { text: "Compression", link: "/configuration/compression" },
       { text: "Client Certificate", link: "/configuration/client-certificate" },

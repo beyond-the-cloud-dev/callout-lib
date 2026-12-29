@@ -54,6 +54,6 @@ FakeApiCallout.deletePost(1);
 // DELETE callout:FakeApi/posts/1
 ```
 
-This endpoint has no response type, so the facade method returns nothing. A status code of `400` or above still throws [`Callout.ErrorResponseException`](/callout/response#callout-errorresponseexception).
+This endpoint has no response type, so the facade method returns nothing. An [error status code](/configuration/status-codes) still throws [`Callout.ErrorResponseException`](/callout/response#callout-errorresponseexception).
 
 When you need the body of the response, add a [response type](/configuration/response-types), as in [Get](/callout/get#path-parameter).

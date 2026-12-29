@@ -49,6 +49,12 @@ Config header(String name, String value);
 // Timeout
 Config timeout(Integer timeout);
 
+// Status Codes
+Config successCode(Integer statusCode);
+Config successCodes(Set<Integer> statusCodes);
+Config errorCode(Integer statusCode);
+Config errorCodes(Set<Integer> statusCodes);
+
 // Response Types
 Config successResponseType(System.Type type);
 Config errorResponseType(System.Type type);
@@ -68,12 +74,15 @@ Config logNothing();
 // Mute Exceptions
 Config muteExceptions();
 
+// Org Mocks
+Config mockInSandboxes();
+
 // Stored, not used yet
 Config description(String description);
 Config requestType(System.Type type);
 ```
 
-Every setting is optional. Except for `description()` and `requestType()`, each has its own page under Configuration or Advanced.
+Every setting is optional. Except for `description()` and `requestType()`, each is explained on a page under Mocking, Configuration or Advanced.
 
 The endpoint and its facade name each other, so deploy them together.
 
@@ -88,6 +97,7 @@ Endpoint.GetOn('/posts/{postId}');
 ```
 
 - The path is relative to the URL of the [Named Credential](/configuration/named-credential).
+- An empty path, such as `PostOn('')`, adds nothing to that URL. Use it when the Named Credential holds the complete URL, for example of a webhook. If that URL has a query string, do not add parameters with `query()`.
 - Placeholders in braces take their values from the [request params](/callout/params#path).
 - A fixed query string can stay in the path, such as `/posts?status=published`. Parameters from [`query()`](/callout/params#query) are added to it.
 
@@ -96,7 +106,7 @@ Endpoint.GetOn('/posts/{postId}');
 An endpoint can also implement:
 
 - [`Endpoint.Parameterized`](/callout/params) - Maps the caller's input to the path, query, headers and body
-- [`Endpoint.OrgMockable`](/mocking/org-mocks) - Declares the org mocks that answer in scratch orgs
+- [`Endpoint.OrgMockable`](/mocking/org-mocks) - Declares the org mocks that answer in scratch orgs, and in sandboxes if you turn it on
 
 Implement them on the endpoint, not on the [API](/callout/api). On an API they are ignored.
 

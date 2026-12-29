@@ -19,9 +19,9 @@ insert account;
 ```
 
 - DML in a [logger](/advanced/logger#when-the-logger-runs) counts too.
-- An [org mock](/mocking/org-mocks) does not check this, so code that works in a scratch org can fail against the real system. Test the order of DML and callouts in a sandbox.
+- An [org mock](/mocking/org-mocks) does not check this, so code that works in a scratch org or sandbox can fail against the real system. Test the order of DML and callouts without a default org mock.
 
 ## Limits
 
 - A transaction can make 100 callouts and wait 120 seconds for them in total.
-- Callout Lib runs two SOQL queries when a transaction first uses it: one detects scratch orgs, the other finds your [logger](/advanced/logger).
+- Callout Lib runs two SOQL queries when a transaction first uses it: one detects the type of the org, the other finds your [logger](/advanced/logger).

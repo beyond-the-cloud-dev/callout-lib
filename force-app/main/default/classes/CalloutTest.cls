@@ -245,6 +245,50 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void redirectResponseThrows() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).statusCode(302).header('Location', '/posts/2');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.areEqual(302, errorResponse?.statusCode(), 'A redirect should be thrown as an error, because Salesforce does not follow it.');
+        Assert.areEqual('/posts/2', errorResponse.response().getHeader('Location'), 'The target of the redirect should be readable from the response.');
+    }
+
+    @IsTest
+    static void successStatusCodesByDefault() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).statusCode(199);
+        Callout.mock(GetPostEndpoint.class).statusCode(200);
+        Callout.mock(GetPostEndpoint.class).statusCode(299);
+        Callout.mock(GetPostEndpoint.class).statusCode(300);
+
+        List<Integer> successCodes = new List<Integer>();
+        List<Integer> errorCodes = new List<Integer>();
+
+        // Test
+        for (Integer i = 0; i < 4; i++) {
+            try {
+                successCodes.add(Callout.send(new GetPostEndpoint(), 1).httpResponse().getStatusCode());
+            } catch (Callout.ErrorResponseException e) {
+                errorCodes.add(e.statusCode());
+            }
+        }
+
+        // Verify
+        Assert.areEqual(new List<Integer>{ 200, 299 }, successCodes, 'The status codes from 200 to 299 should be successful by default.');
+        Assert.areEqual(new List<Integer>{ 199, 300 }, errorCodes, 'Every other status code should be an error by default.');
+    }
+
+    @IsTest
     static void errorResponseExceptionMessage() {
         // Setup
         Callout.mock(GetPostEndpoint.class).statusCodeNotFound().body('{"message":"Post not found."}');
@@ -302,6 +346,32 @@ private class CalloutTest {
         // Verify
         Assert.isInstanceOfType(errorResponse?.error(), ApiError.class, 'The error body should be deserialized into the error response type of the API.');
         Assert.areEqual('Server Error', ((ApiError) errorResponse.error()).message, 'The error body fields should be deserialized.');
+    }
+
+    @IsTest
+    static void apiErrorResponseTypeForEveryErrorCode() {
+        // Setup
+        List<Integer> statusCodes = new List<Integer>{ 300, 399, 400, 499, 500, 599 };
+
+        for (Integer statusCode : statusCodes) {
+            Callout.mock(GetPostEndpoint.class).statusCode(statusCode).body('{"message":"Failed"}');
+        }
+
+        Map<Integer, Object> errorByStatusCode = new Map<Integer, Object>();
+
+        // Test
+        for (Integer i = 0; i < statusCodes.size(); i++) {
+            try {
+                Callout.send(new GetPostEndpoint(), 1);
+            } catch (Callout.ErrorResponseException e) {
+                errorByStatusCode.put(e.statusCode(), e.error());
+            }
+        }
+
+        // Verify
+        for (Integer statusCode : statusCodes) {
+            Assert.isInstanceOfType(errorByStatusCode.get(statusCode), ApiError.class, 'The status code ' + statusCode + ' should get the error response type of the API.');
+        }
     }
 
     @IsTest
@@ -371,6 +441,116 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void apiSuccessCode() {
+        // Setup
+        Callout.mock(GetFeedEndpoint.class).statusCodeNotFound().body('{"title":"Empty feed"}');
+
+        // Test
+        Callout.Response response = Callout.send(new GetFeedEndpoint());
+
+        // Verify
+        Assert.areEqual(404, response.httpResponse().getStatusCode(), 'The success code of the API should be returned instead of thrown.');
+        Assert.isInstanceOfType(response.body(), ApiError.class, 'The body should keep the response type of its status code.');
+    }
+
+    @IsTest
+    static void apiSuccessCodes() {
+        // Setup
+        Callout.mock(GetFeedEndpoint.class).statusCode(302);
+        Callout.mock(GetFeedEndpoint.class).statusCode(410);
+
+        // Test
+        Integer firstStatusCode = Callout.send(new GetFeedEndpoint()).httpResponse().getStatusCode();
+        Integer secondStatusCode = Callout.send(new GetFeedEndpoint()).httpResponse().getStatusCode();
+
+        // Verify
+        Assert.areEqual(302, firstStatusCode, 'The first success code of the API should be returned instead of thrown.');
+        Assert.areEqual(410, secondStatusCode, 'The second success code of the API should be returned instead of thrown.');
+    }
+
+    @IsTest
+    static void apiErrorCode() {
+        // Setup
+        Callout.mock(GetFeedEndpoint.class).statusCode(206).body('{"message":"Feed is incomplete."}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetFeedEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.areEqual(206, errorResponse?.statusCode(), 'The error code of the API should be thrown.');
+        Assert.isInstanceOfType(errorResponse.error(), Post.class, 'The body should keep the response type of its status code.');
+    }
+
+    @IsTest
+    static void apiErrorCodes() {
+        // Setup
+        Callout.mock(GetFeedEndpoint.class).statusCode(203);
+        Callout.mock(GetFeedEndpoint.class).statusCode(207);
+
+        List<Integer> statusCodes = new List<Integer>();
+
+        // Test
+        for (Integer i = 0; i < 2; i++) {
+            try {
+                Callout.send(new GetFeedEndpoint());
+            } catch (Callout.ErrorResponseException e) {
+                statusCodes.add(e.statusCode());
+            }
+        }
+
+        // Verify
+        Assert.areEqual(new List<Integer>{ 203, 207 }, statusCodes, 'Each error code of the API should be thrown.');
+    }
+
+    @IsTest
+    static void endpointErrorCodeOverridesApi() {
+        // Setup
+        Callout.mock(GetHighlightsEndpoint.class).statusCodeNotFound();
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetHighlightsEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.areEqual(404, errorResponse?.statusCode(), 'The error code of the endpoint should replace the success code of the API.');
+    }
+
+    @IsTest
+    static void endpointSuccessCodeOverridesApi() {
+        // Setup
+        Callout.mock(GetHighlightsEndpoint.class).statusCode(206);
+
+        // Test
+        Callout.Response response = Callout.send(new GetHighlightsEndpoint());
+
+        // Verify
+        Assert.areEqual(206, response.httpResponse().getStatusCode(), 'The success code of the endpoint should replace the error code of the API.');
+    }
+
+    @IsTest
+    static void endpointKeepsOtherStatusCodesOfApi() {
+        // Setup
+        Callout.mock(GetHighlightsEndpoint.class).statusCode(410);
+
+        // Test
+        Callout.Response response = Callout.send(new GetHighlightsEndpoint());
+
+        // Verify
+        Assert.areEqual(410, response.httpResponse().getStatusCode(), 'An endpoint with its own status codes should keep the other ones of the API.');
+    }
+
+    @IsTest
     static void errorResponseWithoutJsonBody() {
         // Setup
         Callout.mock(GetPostEndpoint.class).statusCodeBadGateway().contentTypeHtml().body('<html>Bad Gateway</html>');
@@ -429,6 +609,27 @@ private class CalloutTest {
         Assert.isNotNull(errorResponse, 'The error response should be thrown.');
         Assert.areEqual(1, logger.results.size(), 'The error response should be logged by default.');
         Assert.areEqual(404, logger.results[0].response().getStatusCode(), 'The logged result should hold the error response.');
+    }
+
+    @IsTest
+    static void redirectResponseIsLoggedByDefault() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetPostEndpoint.class).statusCode(302);
+
+        Exception errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isNotNull(errorResponse, 'The redirect should be thrown.');
+        Assert.areEqual(1, logger.results.size(), 'The redirect should be logged by default.');
     }
 
     @IsTest
@@ -568,6 +769,46 @@ private class CalloutTest {
         Assert.isNull(response.bodyAsMap(), 'The body map of a muted failure should be null.');
         Assert.isNull(response.bodyAsBlob(), 'The body blob of a muted failure should be null.');
         Assert.isNull(response.httpResponse(), 'A muted failure should have no raw response.');
+    }
+
+    @IsTest
+    static void mutedErrorResponseReturnsException() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).statusCodeInternalServerError().body('{"message":"Server Error"}');
+
+        // Test
+        Callout.Response response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Callout.ErrorResponseException errorResponse = (Callout.ErrorResponseException) response.exception();
+        Assert.areEqual(500, errorResponse?.statusCode(), 'The muted exception should hold the status code of the error response.');
+        Assert.areEqual('Server Error', ((ApiError) errorResponse?.error())?.message, 'The muted exception should hold the typed error.');
+        Assert.areEqual('Status code 500: {"message":"Server Error"}', errorResponse?.getMessage(), 'The message of the muted exception should match the expected one.');
+    }
+
+    @IsTest
+    static void mutedCalloutExceptionReturnsException() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).throwsException(new CalloutException('Read timed out'));
+
+        // Test
+        Callout.Response response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.isInstanceOfType(response.exception(), CalloutException.class, 'The response should hold the muted callout exception.');
+        Assert.areEqual('Read timed out', response.exception().getMessage(), 'The message of the muted exception should match the expected one.');
+    }
+
+    @IsTest
+    static void mutedEndpointReturnsNoExceptionAfterSuccess() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
+
+        // Test
+        Callout.Response response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.isNull(response.exception(), 'A successful response of a muted endpoint should have no exception.');
     }
 
     @IsTest
@@ -759,6 +1000,36 @@ private class CalloutTest {
         Assert.isNotNull(calloutException, 'throwsException() without an exception should throw a CalloutException.');
     }
 
+    @IsTest
+    static void mockEmptyPathNextToAnotherPath() {
+        // Setup
+        Callout.mock(GetPartnersEndpoint.class).body('["Acme","Globex"]');
+        Callout.mock(GetPartnerEndpoint.class).body('{"name":"Acme"}');
+
+        // Test
+        String partner = Callout.send(new GetPartnerEndpoint(), 7).httpResponse().getBody();
+        String partners = Callout.send(new GetPartnersEndpoint()).httpResponse().getBody();
+
+        // Verify
+        Assert.areEqual('{"name":"Acme"}', partner, 'The endpoint with a path should get its own mock.');
+        Assert.areEqual('["Acme","Globex"]', partners, 'The endpoint with an empty path should get its own mock.');
+    }
+
+    @IsTest
+    static void mockTwoSystemsWithTheSamePath() {
+        // Setup
+        Callout.mock(GetPostsEndpoint.class).body('[{"title":"Own post"}]');
+        Callout.mock(GetPartnerPostsEndpoint.class).body('[{"title":"Partner post"}]');
+
+        // Test
+        String partnerPosts = Callout.send(new GetPartnerPostsEndpoint()).httpResponse().getBody();
+        String posts = Callout.send(new GetPostsEndpoint()).httpResponse().getBody();
+
+        // Verify
+        Assert.areEqual('[{"title":"Partner post"}]', partnerPosts, 'The second system should get its own mock.');
+        Assert.areEqual('[{"title":"Own post"}]', posts, 'The first system should get its own mock.');
+    }
+
     public class TestApi implements Callout.Api {
         public Callout.ApiConfig config() {
             return Callout.NamedCredential('TestApi').description('Test API').errorResponseType(ApiError.class);
@@ -792,6 +1063,46 @@ private class CalloutTest {
     public class ProfileApi implements Callout.Api {
         public Callout.ApiConfig config() {
             return Callout.NamedCredential('TestApi').timeout(5000).header('Accept', 'application/json').header('X-Client-Id', 'client-42');
+        }
+    }
+
+    public class PartnerApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('PartnerApi');
+        }
+    }
+
+    public class GetPartnersEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('');
+        }
+
+        public Callout.Api api() {
+            return new PartnerApi();
+        }
+    }
+
+    public class GetPartnerEndpoint implements Endpoint.Definition, Endpoint.Parameterized {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/{partnerId}');
+        }
+
+        public Callout.Api api() {
+            return new PartnerApi();
+        }
+
+        public Endpoint.Params params(Object partnerId) {
+            return Endpoint.Params().path('partnerId', partnerId);
+        }
+    }
+
+    public class GetPartnerPostsEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/posts');
+        }
+
+        public Callout.Api api() {
+            return new PartnerApi();
         }
     }
 
@@ -894,6 +1205,37 @@ private class CalloutTest {
 
         public Callout.Api api() {
             return new GatewayApi();
+        }
+    }
+
+    public class FeedApi implements Callout.Api {
+        public Callout.ApiConfig config() {
+            return Callout.NamedCredential('TestApi')
+                .errorResponseType(ApiError.class)
+                .successCode(404)
+                .successCodes(new Set<Integer>{ 302, 410 })
+                .errorCode(206)
+                .errorCodes(new Set<Integer>{ 203, 207 });
+        }
+    }
+
+    public class GetFeedEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/feed').successResponseType(Post.class);
+        }
+
+        public Callout.Api api() {
+            return new FeedApi();
+        }
+    }
+
+    public class GetHighlightsEndpoint implements Endpoint.Definition {
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/highlights').errorCode(404).successCode(206);
+        }
+
+        public Callout.Api api() {
+            return new FeedApi();
         }
     }
 

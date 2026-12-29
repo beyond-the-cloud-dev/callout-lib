@@ -31,5 +31,5 @@ features:
   - title: Named Credentials
     details: The facade names the Named Credential once. Every endpoint of the system sends through it.
   - title: Org Mocks
-    details: Scratch orgs rarely reach external systems. Declare org mocks next to the endpoint and the default one answers in scratch orgs.
+    details: Scratch orgs rarely reach external systems. Declare org mocks next to the endpoint and the default one answers in scratch orgs, and in sandboxes if you turn it on.
 ---

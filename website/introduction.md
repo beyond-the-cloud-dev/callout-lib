@@ -11,7 +11,7 @@ It is open source under the MIT License and part of [Apex Fluently](https://apex
 - **Shared Configuration** - Named Credential, headers and timeout are set once for the whole system
 - **Typed Responses** - Success and error bodies are deserialized into your Apex classes
 - **Testability** - Mock an endpoint by its class in unit tests
-- **Org Mocks** - Callouts get an answer in scratch orgs that cannot reach the external system
+- **Org Mocks** - Callouts get an answer in scratch orgs and sandboxes that cannot reach the external system
 
 ## Quick Example
 

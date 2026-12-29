@@ -66,10 +66,15 @@ global inherited sharing class Endpoint {
         Config successResponseType(System.Type type);
         Config errorResponseType(System.Type type);
         Config responseTypeForCode(Integer statusCode, System.Type type);
+        Config successCode(Integer statusCode);
+        Config successCodes(Set<Integer> statusCodes);
+        Config errorCode(Integer statusCode);
+        Config errorCodes(Set<Integer> statusCodes);
         Config logAll();
         Config logErrors();
         Config logNothing();
         Config muteExceptions();
+        Config mockInSandboxes();
     }
 
     global interface Params {
@@ -100,12 +105,12 @@ global inherited sharing class Endpoint {
         public Callout.RequestBuilder builder = new Callout.RequestBuilder();
 
         private String description;
-        public System.Type successResponseType;
-        public System.Type errorResponseType;
-        public Map<Integer, System.Type> responseTypeByStatusCode = new Map<Integer, System.Type>();
+        public Map<String, System.Type> responseTypeByStatusCode = new Map<String, System.Type>();
+        public Map<String, Boolean> isErrorByStatusCode = new Map<String, Boolean>{ '2XX' => false, '3XX' => true, '4XX' => true, '5XX' => true };
         private System.Type requestType;
         public Callout.LogScope logScope;
         public Boolean areExceptionsMuted = false;
+        public Boolean isMockedInSandboxes = false;
 
         public Config description(String description) {
             this.description = description;
@@ -129,7 +134,7 @@ global inherited sharing class Endpoint {
         }
 
         public Config compressed() {
-            this.builder.compression.set(true);
+            this.builder.compression.compressed();
             return this;
         }
 
@@ -139,17 +144,45 @@ global inherited sharing class Endpoint {
         }
 
         public Config successResponseType(System.Type type) {
-            this.successResponseType = type;
+            this.responseTypeByStatusCode.put('2XX', type);
             return this;
         }
 
         public Config errorResponseType(System.Type type) {
-            this.errorResponseType = type;
+            this.responseTypeByStatusCode.put('3XX', type);
+            this.responseTypeByStatusCode.put('4XX', type);
+            this.responseTypeByStatusCode.put('5XX', type);
             return this;
         }
 
         public Config responseTypeForCode(Integer statusCode, System.Type type) {
-            this.responseTypeByStatusCode.put(statusCode, type);
+            this.responseTypeByStatusCode.put(String.valueOf(statusCode), type);
+            return this;
+        }
+
+        public Config successCode(Integer statusCode) {
+            this.isErrorByStatusCode.put(String.valueOf(statusCode), false);
+            return this;
+        }
+
+        public Config successCodes(Set<Integer> statusCodes) {
+            for (Integer statusCode : statusCodes) {
+                this.successCode(statusCode);
+            }
+
+            return this;
+        }
+
+        public Config errorCode(Integer statusCode) {
+            this.isErrorByStatusCode.put(String.valueOf(statusCode), true);
+            return this;
+        }
+
+        public Config errorCodes(Set<Integer> statusCodes) {
+            for (Integer statusCode : statusCodes) {
+                this.errorCode(statusCode);
+            }
+
             return this;
         }
 
@@ -177,6 +210,11 @@ global inherited sharing class Endpoint {
 
         public Config muteExceptions() {
             this.areExceptionsMuted = true;
+            return this;
+        }
+
+        public Config mockInSandboxes() {
+            this.isMockedInSandboxes = true;
             return this;
         }
     }

@@ -99,12 +99,12 @@ Callout.mock(BillingGetInvoice.class).statusCodeServiceUnavailable();
 Callout.mock(BillingGetInvoice.class).body('{"invoiceNumber":"INV-1"}');
 ```
 
-**Answers that depend on the path.** A mock answers every request with its HTTP method and with its path, up to the first placeholder, in the URL. Here that is `GET` and `/invoices/`. So all invoices share one list of answers, and an endpoint such as `GET /invoices/{invoiceNumber}/lines` shares it too. When the order of the callouts is not enough, name the paths with `HttpMock`. The longest path that matches wins, and this chain ends with `.mock()`:
+**Answers that depend on the path.** A mock answers every request with its HTTP method and with its Named Credential and path, up to the first placeholder, in the URL. Here that is `GET` and `callout:Billing/invoices/`. So all invoices share one list of answers, and an endpoint such as `GET /invoices/{invoiceNumber}/lines` shares it too. When the order of the callouts is not enough, name the complete URLs with `HttpMock`. The longest one that matches wins, also over `Callout.mock(...)`, and this chain ends with `.mock()`:
 
 ```apex
 new HttpMock()
-    .whenGetOn('/invoices/INV-1').body('{"invoiceNumber":"INV-1"}')
-    .whenGetOn('/invoices/INV-2').statusCodeInternalServerError()
+    .whenGetOn('callout:Billing/invoices/INV-1').body('{"invoiceNumber":"INV-1"}')
+    .whenGetOn('callout:Billing/invoices/INV-2').statusCodeInternalServerError()
     .mock();
 ```
 
@@ -134,5 +134,5 @@ new HttpMock()
 | `requestsTo(...)` counts 0, or `lastGet()` is `null` | The URL is not exact | Add `callout:<Named Credential>`, the encoding and the query string |
 | `HTTP Endpoint ... hasn't been mocked.` or `HTTP Method ... hasn't been mocked.` | The code calls an endpoint without a mock | Add `Callout.mock(...)` for that endpoint |
 | `Methods defined as TestMethod do not support Web service callouts` | No mock at all, or with the package a mock from `Test.setMock()` or your own `HttpMock` | Use `Callout.mock(...)`, with the package `btcdev.Callout.mock(...)` |
-| An endpoint gets the answer of another one | Both share the HTTP method and the start of the path | Mock them in the order of the callouts, or name the paths with `HttpMock` |
+| An endpoint gets the answer of another one | Both belong to one system and share the HTTP method and the start of the path | Mock them in the order of the callouts, or name the complete URLs with `HttpMock` |
 | `You have uncommitted work pending` | The test inserts a record right before the callout | Insert before `Test.startTest()` |

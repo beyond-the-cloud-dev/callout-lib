@@ -1,6 +1,6 @@
 ---
 name: callout-lib
-description: HTTP callouts in Apex with Callout Lib (Callout.cls and Endpoint.cls), from source or as the btcdev package. Use in a project that has Callout Lib when writing, changing or reviewing code that calls an external system, a REST API or a Named Credential, when replacing HttpRequest and Http.send() code, when handling error status codes, timeouts, callout logging or scratch orgs that can't reach the system, or when writing or fixing @IsTest classes for this code with Callout.mock(). Not for editing Callout Lib's own source.
+description: HTTP callouts in Apex with Callout Lib (Callout.cls and Endpoint.cls), from source or as the btcdev package. Use in a project that has Callout Lib when writing, changing or reviewing code that calls an external system, a REST API or a Named Credential, when replacing HttpRequest and Http.send() code, when handling error status codes, timeouts, callout logging, or scratch orgs and sandboxes that can't reach the system, or when writing or fixing @IsTest classes for this code with Callout.mock(). Not for editing Callout Lib's own source.
 ---
 
 # Callout Lib
@@ -22,7 +22,7 @@ For callouts and their tests, this skill overrides generic Apex advice and other
 2. Write one facade per system, `<System>Callout`. It implements `Callout.Api` and holds the settings that all endpoints share, one static method per endpoint, and the `Error` type, if you know the error body of the system.
 3. Write one class per endpoint, `<System><Verb><Noun>`, such as `BillingGetInvoice`. It implements `Endpoint.Definition` and, when needed, `Endpoint.Parameterized` and `Endpoint.OrgMockable`. It holds the path, the settings and the types of this endpoint. The types are inner classes: `Request`, `Response` and the classes they contain.
 4. Name the facade method after the endpoint, such as `getInvoice`. It calls `Callout.send(...)` and returns a typed value. All other code calls this method, so `Callout.send(...)` appears only in the facade. If the endpoints of the project have a static `send(...)` method instead, called as `BillingGetInvoice.send('INV-1042')`, follow that and don't add a facade method.
-5. Handle a status code that is a normal answer, such as `404`, in the facade method. Let every other failure reach the caller.
+5. When a status code is a normal answer, such as `404`, add `.successCode(404)` to the endpoint and handle it in the facade method. Let every other failure reach the caller.
 6. Make all callouts of a transaction before its first DML statement.
 7. Keep the base URL, keys and tokens in the Named Credential, not in the code.
 8. If Callout Lib is installed as the `btcdev` package (existing code calls `btcdev.Callout`, `sf package installed list` shows Callout Lib, or the project has no `Callout.cls`), read [The btcdev package](#the-btcdev-package) before you write code.
@@ -41,14 +41,13 @@ public with sharing class BillingCallout implements Callout.Api {
     }
 
     public static BillingGetInvoice.Response getInvoice(String invoiceNumber) {
-        try {
-            return (BillingGetInvoice.Response) Callout.send(new BillingGetInvoice(), invoiceNumber).body();
-        } catch (Callout.ErrorResponseException e) {
-            if (e.statusCode() == 404) {
-                return null;
-            }
-            throw e;
+        Callout.Response response = Callout.send(new BillingGetInvoice(), invoiceNumber);
+
+        if (response.httpResponse().getStatusCode() == 404) {
+            return null;
         }
+
+        return (BillingGetInvoice.Response) response.body();
     }
 
     public static BillingCreateInvoice.Response createInvoice(BillingCreateInvoice.Request request) {
@@ -72,7 +71,8 @@ public with sharing class BillingGetInvoice implements Endpoint.Definition, Endp
 
     public Endpoint.Config config() {
         return Endpoint.GetOn('/invoices/{invoiceNumber}')
-            .successResponseType(BillingGetInvoice.Response.class);
+            .successResponseType(BillingGetInvoice.Response.class)
+            .successCode(404);
     }
 
     public Endpoint.Params params(Object invoiceNumber) {
@@ -140,14 +140,18 @@ BillingGetInvoice.Response invoice = BillingCallout.getInvoice('INV-1042');
 |---|---|---|
 | Named Credential | `Callout.NamedCredential('Billing')`, starts the chain | Facade |
 | HTTP method and path | `Endpoint.GetOn(path)`, `PostOn`, `PutOn`, `PatchOn` or `DeleteOn`, starts the chain | Endpoint |
+| No path, because the Named Credential holds the complete URL of a webhook | `Endpoint.PostOn('')`. If that URL has a query string, don't use `query(...)` | Endpoint |
 | Header | `.header(name, value)` | Both |
 | Query parameter that every endpoint sends | `.query(name, value)`. To change it for one endpoint, use `params()`, not the path | Facade |
 | Timeout in milliseconds, up to 120000. The default is 10000 | `.timeout(30000)` | Both |
-| Type of the body below status code 400 | `.successResponseType(X.class)` | Endpoint |
-| Type of the body from status code 400 | `.errorResponseType(X.class)` | Both |
+| Type of the body for status codes from 200 to 299 | `.successResponseType(X.class)` | Endpoint |
+| Type of the body for status codes from 300 to 599 | `.errorResponseType(X.class)` | Both |
 | Type for one status code, instead of the two above | `.responseTypeForCode(409, X.class)` | Both |
+| Success for a status code outside 200 to 299, such as an expected 404 | `.successCode(404)`, or `.successCodes(new Set<Integer>{ 302, 404 })` | Both |
+| Error for a status code from 200 to 299, such as a 206 with an error message | `.errorCode(206)`, or `.errorCodes(new Set<Integer>{ 206, 207 })` | Both |
 | What the logger gets | `.logErrors()` (default), `.logAll()`, `.logNothing()` | Both |
 | No exception after a failure | `.muteExceptions()` | Both |
+| The org mock answers in sandboxes too, see [Scratch orgs and sandboxes](#scratch-orgs-and-sandboxes) | `.mockInSandboxes()` | Endpoint |
 | Client certificate | `.clientCertificateName('Name')` | Both |
 | Gzip | `.compressed()` | Endpoint |
 
@@ -173,18 +177,19 @@ The endpoint wins over the facade, and `params()` wins over both. A type for one
 
 | The system | `Callout.send(...)` |
 |---|---|
-| Answers below 400 | Returns a `Callout.Response`: `body()` in its type, `bodyAsMap()`, `bodyAsBlob()`, and `httpResponse()` with the status code and headers |
-| Answers 400 or above | Throws a `Callout.ErrorResponseException`: `statusCode()`, `error()` in its type, `response()`, `getMessage()` |
+| Answers with a success status code, by default 200 to 299 | Returns a `Callout.Response`: `body()` in its type, `bodyAsMap()`, `bodyAsBlob()`, and `httpResponse()` with the status code and headers |
+| Answers with any other status code, also a redirect such as 302 | Throws a `Callout.ErrorResponseException`: `statusCode()`, `error()` in its type, `response()`, and `getMessage()` with the status code and up to 1,000 characters of the body |
 | Doesn't answer, as after a timeout | Throws a `CalloutException` |
 
 - `body()` is `null` when the body is empty, as with `204`, or when no type is set.
 - When the body is not JSON, `error()` is `null`, but `body()` throws a `JSONException`, even with `.muteExceptions()`.
-- When an expected status code has its own body, set its type with `responseTypeForCode(...)` and cast `e.error()` to it in the facade method.
-- When a failure must not stop the caller, add `.muteExceptions()`. After a failure every method of the response returns `null`, `httpResponse()` too, so the facade method returns `null`. The logger still gets the failure.
+- `.successCode(404)` and `.errorCode(206)` don't change the type of the body. A `404` keeps the error type, so check `httpResponse().getStatusCode()` before you cast `body()`. A `206` keeps the success type, so add `.responseTypeForCode(206, X.class)` when it has an error message.
+- When one status code has a body of its own, set its type with `responseTypeForCode(...)`. Cast `body()` to it for a success, and `e.error()` for an error.
+- When a failure must not stop the caller, add `.muteExceptions()`. After a failure `exception()` of the response returns the `Callout.ErrorResponseException` or `CalloutException`, and every other method returns `null`, so the facade method returns `null`. When the caller needs the reason, let the facade method return the `Callout.Response`. The logger still gets the failure. Other exceptions are still thrown, such as the `IllegalArgumentException` for a blank path value.
 
 ## Logging
 
-Failed callouts, with a status code from 400 or without an answer, go to the one class in the org that implements `Callout.Logger`. Callout Lib finds it on its own. Without this class nothing is logged. Search for `Callout.Logger` before you write one: with two, it is not defined which one is used.
+Failed callouts, with an error status code or without an answer, go to the one class in the org that implements `Callout.Logger`. Callout Lib finds it on its own. Without this class nothing is logged. Search for `Callout.Logger` before you write one: with two, it is not defined which one is used.
 
 ```apex
 public with sharing class CalloutErrorLogger implements Callout.Logger {
@@ -207,13 +212,13 @@ public with sharing class CalloutErrorLogger implements Callout.Logger {
 ## DML and limits
 
 - Salesforce allows no callout after DML in the same transaction. For a list of records, make all callouts first, then save the records once.
-- In a loop, one failed callout throws and stops the rest. When the others must go on, catch `Callout.ErrorResponseException` and `CalloutException` per record, or use `.muteExceptions()`.
+- In a loop, one failed callout throws and stops the rest. When the others must go on, add `.muteExceptions()` and read `exception()` of each response, which is `null` after a success. When another caller of the endpoint needs the exception to be thrown, catch `Callout.ErrorResponseException` and `CalloutException` per record instead.
 - A transaction can make 100 callouts and wait 120 seconds for them in total.
 - A trigger can't make callouts. Enqueue a Queueable that implements `Database.AllowsCallouts`, and call the facade there.
 
-## Scratch orgs
+## Scratch orgs and sandboxes
 
-When scratch orgs can't reach the system, let the endpoint answer there with an org mock. Add `Endpoint.OrgMockable` to the endpoint:
+When a scratch org or sandbox can't reach the system, let the endpoint answer there with an org mock. Add `Endpoint.OrgMockable` to the endpoint:
 
 ```apex
 public List<Endpoint.OrgMock> orgMocks() {
@@ -225,7 +230,7 @@ public List<Endpoint.OrgMock> orgMocks() {
 }
 ```
 
-The one with `asDefault()` answers. Without it, the real callout is made. Org mocks answer only in scratch orgs, never in sandboxes, production or Apex tests, and the logger doesn't get them.
+The one with `asDefault()` answers in scratch orgs. Without it, the real callout is made. Sandboxes make the real callout too, unless `config()` of the endpoint has `.mockInSandboxes()`. It applies to every sandbox, so add it only when you know that none of them should call the system. Org mocks never answer in production or Apex tests, and the logger doesn't get them.
 
 ## The btcdev package
 
@@ -251,7 +256,7 @@ public class Response {
 | Symptom | Cause | Fix |
 |---|---|---|
 | `You have uncommitted work pending. Please commit or rollback before calling out` | DML ran before the callout, in your code or in the logger | Make the callouts first. In the logger, publish an immediate event |
-| Code that checks for `404` after `Callout.send(...)` never runs | `send` throws from status code 400 | Catch `Callout.ErrorResponseException` and check `e.statusCode()` |
+| Code that checks for `404` after `Callout.send(...)` never runs | `send` throws every status code outside 200 to 299 | Add `.successCode(404)` to the endpoint |
 | `Missing value for the path placeholder {id}` | `params()` doesn't fill it, the value is `null`, or `Endpoint.Parameterized` is missing | Implement `Endpoint.Parameterized` and call `.path('id', value)` |
 | `Method does not exist or incorrect signature: void GetOn(String) from the type String` | A variable or field is named `endpoint`. Apex ignores upper and lower case, so it hides the class `Endpoint` | Give it another name |
 | `The callout couldn't access the endpoint` | The name of the Named Credential is wrong, or it doesn't allow the namespace of the package | Check the name in `config()` and the allowed namespaces |
