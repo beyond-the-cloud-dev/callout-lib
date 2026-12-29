@@ -42,7 +42,7 @@ Endpoint.GetOn('/posts');           // Endpoint
 2. Create a **Named Credential** with the External Credential and the base URL of the system, without a query string. For a webhook, use the complete URL and an [empty path](/callout/endpoint#method-and-path).
 3. Grant access to the External Credential's principal in a **Permission Set**, and assign it to the users who run the callouts.
 
-With the unlocked package, the Named Credential must also allow the `btcdev` namespace. See [Use the Package](/installation#use-the-package).
+With the unlocked package, the Named Credential must also allow the `btcdev` namespace: add it to **Allowed Namespaces for Callouts**.
 
 ## Secrets
 

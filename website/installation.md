@@ -1,11 +1,5 @@
 # Installation
 
-Callout Lib is two Apex classes, `Callout` and `Endpoint`, with API version 68.0. It needs [HTTP Mock Lib](https://httpmock.beyondthecloud.dev), which its [test mocks](/mocking/unit-tests) use. Each external system also needs a [Named Credential](/configuration/named-credential).
-
-::: info
-The unlocked package has the `btcdev` namespace: `btcdev.Callout` and `btcdev.Endpoint`. The copied classes have none: `Callout` and `Endpoint`. The code in this documentation has no namespace, except under [Use the Package](#use-the-package).
-:::
-
 ## Install via Unlocked Package
 
 <!---
@@ -14,9 +8,9 @@ sf package version create --package "Callout Lib" --target-dev-hub beyondtheclou
 sf package version promote --package "Callout Lib@0.1.0"  --target-dev-hub beyondthecloud-prod
 --->
 
-**1.** Install HTTP Mock Lib 1.4.0 first, because Callout Lib depends on it: [Sandbox](https://test.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xk57IAA) or [Production](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xk57IAA).
+**1.** Install [HTTP Mock Lib](https://httpmock.beyondthecloud.dev/) 1.4.0 first, because Callout Lib depends on it: [Sandbox](https://test.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xk57IAA) or [Production](https://login.salesforce.com/packaging/installPackage.apexp?p0=04tP6000003xk57IAA).
 
-**2.** Install Callout Lib:
+**2.** Install the Callout Lib unlocked package with `btcdev` namespace to your Salesforce environment:
 
 `/packaging/installPackage.apexp?p0=04tP6000003xt8PIAQ`
 
@@ -28,43 +22,6 @@ sf package version promote --package "Callout Lib@0.1.0"  --target-dev-hub beyon
     <p style="margin: 0px;">Install on Production</p>
 </a>
 
-### Use the Package
-
-The package has its own namespace, so your code needs a few more things:
-
-| Do this                                                                                                                                                                                                       | Without it                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Write `btcdev.Callout` and `btcdev.Endpoint` instead of `Callout` and `Endpoint`.                                                                                                                             | The code does not compile.                                                         |
-| Add `btcdev` to **Allowed Namespaces for Callouts** on the Named Credential.                                                                                                                                  | The callout fails with `The callout couldn't access the endpoint`.                 |
-| Add `@JsonAccess(deserializable='always')` to the response and error classes, and `@JsonAccess(serializable='always')` to a request class that you send as a JSON body. The classes they contain need it too. | `Type cannot be deserialized`, `Type cannot be serialized`, or a `null` `error()`. |
-| Declare your [logger](/advanced/logger) `global`.                                                                                                                                                             | Nothing is logged.                                                                 |
-| Mock with `btcdev.Callout.mock()` in [tests](/mocking/unit-tests), and check requests with `btcdev.HttpMock`. Your own `Test.setMock()` has no effect.                                                        | The test fails, because it makes a real callout.                                   |
-
-```apex
-public with sharing class FakeApiGetPost implements btcdev.Endpoint.Definition, btcdev.Endpoint.Parameterized {
-    public btcdev.Callout.Api api() {
-        return new FakeApiCallout();
-    }
-
-    public btcdev.Endpoint.Config config() {
-        return btcdev.Endpoint.GetOn('/posts/{postId}')
-            .successResponseType(FakeApiGetPost.Response.class);
-    }
-
-    public btcdev.Endpoint.Params params(Object postId) {
-        return btcdev.Endpoint.Params().path('postId', postId);
-    }
-
-    @JsonAccess(deserializable='always')
-    public class Response {
-        public Integer id;
-        public String title;
-    }
-}
-```
-
-When you give a mock an object instead of JSON text, its class needs `serializable='always'` too.
-
 ## Copy and Deploy
 
 **Apex**
@@ -73,7 +30,7 @@ When you give a mock an object instead of JSON text, its class needs `serializab
 - [`Endpoint.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/Endpoint.cls)
 - [`CalloutTest.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/CalloutTest.cls)
 - [`EndpointTest.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/EndpointTest.cls)
-- [`HttpMock.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/dependencies/HttpMock.cls) from HTTP Mock Lib
+- [`HttpMock.cls`](https://github.com/beyond-the-cloud-dev/callout-lib/blob/main/force-app/main/default/classes/dependencies/HttpMock.cls) from [HTTP Mock Lib](https://httpmock.beyondthecloud.dev/)
 
 Or deploy them from the repository:
 

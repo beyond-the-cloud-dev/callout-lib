@@ -38,7 +38,7 @@ GET callout:FakeApi/posts/1 failed: Read timed out
 
 - The class needs a constructor without parameters.
 - Keep one logger in the org. With several, it is not defined which one is used.
-- With the [unlocked package](/installation#use-the-package), declare it `global`. A `public` logger is ignored.
+- With the [unlocked package](/installation#install-via-unlocked-package), declare it `global`. A `public` logger is ignored.
 
 ## Callout.Result
 
