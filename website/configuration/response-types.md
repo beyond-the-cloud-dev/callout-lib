@@ -18,7 +18,7 @@ public Endpoint.Config config() {
 
 ## successResponseType
 
-The type for status codes below `400`. The body comes from [`body()`](/callout/response#callout-response).
+The type for the status codes from `200` to `299`. The body comes from [`body()`](/callout/response#callout-response).
 
 **Signature**
 
@@ -44,7 +44,7 @@ Endpoint.GetOn('/posts/{postId}')
 
 ## errorResponseType
 
-The type for status codes of `400` and above. The body comes from [`error()`](/callout/response#callout-errorresponseexception).
+The type for the status codes from `300` to `599`. The body comes from [`error()`](/callout/response#callout-errorresponseexception).
 
 **Signature**
 

@@ -1,6 +1,6 @@
 # Response
 
-`Callout.send()` returns a `Callout.Response` for a status code below `400`. Any other status code throws a `Callout.ErrorResponseException`.
+`Callout.send()` returns a `Callout.Response` for a status code from `200` to `299`. Any other status code throws a `Callout.ErrorResponseException`. To change this for a status code, see [Status Codes](/configuration/status-codes).
 
 **Example**
 
@@ -23,9 +23,8 @@ HttpResponse httpResponse();     // Status code and headers
 ```
 
 - `body()` is an `Object`. Cast it to the [response type](/configuration/response-types) of the endpoint.
-- `body()` returns `null` when the body is empty, as with `204 No Content`, or when the endpoint has no response type.
+- `body()` returns `null` when the body is empty, as with `204 No Content`, or when the status code has no response type.
 - A body that is not valid JSON, such as an HTML page, throws a `JSONException` from `body()` and `bodyAsMap()`. `bodyAsBlob()` and `httpResponse()` still return it.
-- Salesforce does not follow redirects. A `301` or `302` is returned like any other response.
 - `HttpResponse.getHeader()` is case-sensitive, and many servers send header names in lower case. `getHeader('Location')` returns `null` when the server sent `location`.
 
 ## Callout.ErrorResponseException
@@ -34,7 +33,7 @@ HttpResponse httpResponse();     // Status code and headers
 
 ```apex
 Integer statusCode();    // Status code
-Object error();          // Body in its error response type
+Object error();          // Body in its response type
 HttpResponse response(); // Raw body and headers
 String getMessage();     // Status code, and up to 1,000 characters of the body
 ```
@@ -52,9 +51,11 @@ try {
 
 `error()` is an `Object`. Cast it to the [error response type](/configuration/response-types#errorresponsetype). It is `null` when no type is set, or when the body does not fit the type, such as HTML.
 
+Salesforce does not follow redirects, so a `301` or `302` is thrown too. The target is in the `Location` header of `response()`.
+
 ### Expected Status Codes
 
-A facade method can turn a status code that you expect into a return value:
+When a status code is a normal answer of the endpoint, make it a success with [`successCode()`](/configuration/status-codes#successcode). When only one facade method expects it, catch it there:
 
 ```apex
 public static FakeApiGetPost.Response findPost(Integer postId) {
@@ -68,6 +69,8 @@ public static FakeApiGetPost.Response findPost(Integer postId) {
     }
 }
 ```
+
+The [logger](/advanced/logger) still gets this response, because it runs before the exception is thrown.
 
 ## No Response
 

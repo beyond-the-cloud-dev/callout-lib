@@ -47,7 +47,7 @@ public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoin
 }
 ```
 
-The answer is handled like a real response: the body must fit the [response type](/configuration/response-types), and a status code of `400` or above throws [`Callout.ErrorResponseException`](/callout/response#callout-errorresponseexception).
+The answer is handled like a real response: the body must fit the [response type](/configuration/response-types), and an [error status code](/configuration/status-codes) throws [`Callout.ErrorResponseException`](/callout/response#callout-errorresponseexception).
 
 ::: warning
 Salesforce allows no callout after DML, but an org mock does not check this. See [DML Before a Callout](/architecture/transactions#dml-before-a-callout).

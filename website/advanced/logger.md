@@ -58,7 +58,7 @@ The endpoint of the request is the `callout:` URL, without the URL and the authe
 **Signatures**
 
 ```apex
-// Status codes of 400 and above, and callouts without a response. The default
+// Error status codes, and callouts without a response. The default
 Callout.ApiConfig logErrors();
 Endpoint.Config logErrors();
 
@@ -82,6 +82,7 @@ Endpoint.PostOn('/oauth/token').logNothing();
 ```
 
 - The endpoint wins over the API.
+- Every status code outside `200` to `299` is an error, unless you [change it](/configuration/status-codes).
 - [Muted](/advanced/mute-exceptions) errors are logged like any other.
 - [Org mocks](/mocking/org-mocks) are not logged, because nothing is sent.
 - In Apex tests, [mocked](/mocking/unit-tests) callouts are logged like real ones.

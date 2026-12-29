@@ -870,6 +870,21 @@ private class EndpointTest {
     }
 
     @IsTest
+    static void successResponseTypeForEverySuccessCode() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).statusCode(200).body('{"id":1}');
+        Callout.mock(GetPostEndpoint.class).statusCode(299).body('{"id":2}');
+
+        // Test
+        Object firstBody = Callout.send(new GetPostEndpoint(), 1).body();
+        Object secondBody = Callout.send(new GetPostEndpoint(), 2).body();
+
+        // Verify
+        Assert.isInstanceOfType(firstBody, Post.class, 'The status code 200 should get the success response type.');
+        Assert.isInstanceOfType(secondBody, Post.class, 'The status code 299 should get the success response type.');
+    }
+
+    @IsTest
     static void successResponseTypeList() {
         // Setup
         Callout.mock(GetPostsEndpoint.class).body('[{"id":1,"title":"First"},{"id":2,"title":"Second"}]');
@@ -950,6 +965,32 @@ private class EndpointTest {
     }
 
     @IsTest
+    static void errorResponseTypeForEveryErrorCode() {
+        // Setup
+        List<Integer> statusCodes = new List<Integer>{ 300, 399, 400, 499, 500, 599 };
+
+        for (Integer statusCode : statusCodes) {
+            Callout.mock(GetSettingsEndpoint.class).statusCode(statusCode).body('{"code":"E42"}');
+        }
+
+        Map<Integer, Object> errorByStatusCode = new Map<Integer, Object>();
+
+        // Test
+        for (Integer i = 0; i < statusCodes.size(); i++) {
+            try {
+                Callout.send(new GetSettingsEndpoint());
+            } catch (Callout.ErrorResponseException e) {
+                errorByStatusCode.put(e.statusCode(), e.error());
+            }
+        }
+
+        // Verify
+        for (Integer statusCode : statusCodes) {
+            Assert.isInstanceOfType(errorByStatusCode.get(statusCode), Map<String, Object>.class, 'The status code ' + statusCode + ' should get the error response type.');
+        }
+    }
+
+    @IsTest
     static void responseTypeForErrorCode() {
         // Setup
         Callout.mock(CreatePostEndpoint.class).statusCode(409).body('{"existingPostId":7}');
@@ -977,6 +1018,145 @@ private class EndpointTest {
 
         // Verify
         Assert.isInstanceOfType(body, Job.class, 'The response type for the status code should replace the success response type.');
+    }
+
+    @IsTest
+    static void successCode() {
+        // Setup
+        Callout.mock(FindPostEndpoint.class).statusCodeNotFound().body('{"title":"Untitled"}');
+
+        // Test
+        Callout.Response response = Callout.send(new FindPostEndpoint());
+
+        // Verify
+        Assert.areEqual(404, response.httpResponse().getStatusCode(), 'The success code should be returned instead of thrown.');
+        Assert.isInstanceOfType(response.body(), ApiError.class, 'The body should keep the response type of its status code.');
+    }
+
+    @IsTest
+    static void successCodes() {
+        // Setup
+        Callout.mock(FindPostEndpoint.class).statusCode(302);
+        Callout.mock(FindPostEndpoint.class).statusCode(410);
+
+        // Test
+        Integer firstStatusCode = Callout.send(new FindPostEndpoint()).httpResponse().getStatusCode();
+        Integer secondStatusCode = Callout.send(new FindPostEndpoint()).httpResponse().getStatusCode();
+
+        // Verify
+        Assert.areEqual(302, firstStatusCode, 'The first success code should be returned instead of thrown.');
+        Assert.areEqual(410, secondStatusCode, 'The second success code should be returned instead of thrown.');
+    }
+
+    @IsTest
+    static void responseTypeForCodeOfSuccessCode() {
+        // Setup
+        Callout.mock(FindPostEndpoint.class).statusCode(410).body('{"errors":["Deleted by the author."]}');
+
+        // Test
+        Object body = Callout.send(new FindPostEndpoint()).body();
+
+        // Verify
+        Assert.isInstanceOfType(body, ValidationError.class, 'The response type for the status code should replace the error response type.');
+    }
+
+    @IsTest
+    static void responseTypeForCodeWinsInAnyOrder() {
+        // Setup
+        Callout.mock(MergePostsEndpoint.class).statusCode(409).body('{"existingPostId":7}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new MergePostsEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isInstanceOfType(errorResponse?.error(), DuplicatePost.class, 'The response type for the status code should win, also when errorResponseType() is called after it.');
+    }
+
+    @IsTest
+    static void statusCodeAbove599HasNoResponseType() {
+        // Setup
+        Callout.mock(GetPostEndpoint.class).statusCode(999).body('{"message":"Failed"}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetPostEndpoint(), 1);
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.areEqual(999, errorResponse?.statusCode(), 'A status code above 599 should be thrown.');
+        Assert.isNull(errorResponse.error(), 'A status code above 599 should have no response type.');
+    }
+
+    @IsTest
+    static void errorCode() {
+        // Setup
+        Callout.mock(GetSubscriptionEndpoint.class).statusCode(206).body('{"errors":["Subscription is incomplete."]}');
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetSubscriptionEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.areEqual(206, errorResponse?.statusCode(), 'The error code should be thrown.');
+        Assert.isInstanceOfType(errorResponse.error(), ValidationError.class, 'The body should be deserialized into the response type for the status code.');
+    }
+
+    @IsTest
+    static void errorCodes() {
+        // Setup
+        Callout.mock(GetSubscriptionEndpoint.class).statusCode(203);
+        Callout.mock(GetSubscriptionEndpoint.class).statusCode(207);
+
+        List<Integer> statusCodes = new List<Integer>();
+
+        // Test
+        for (Integer i = 0; i < 2; i++) {
+            try {
+                Callout.send(new GetSubscriptionEndpoint());
+            } catch (Callout.ErrorResponseException e) {
+                statusCodes.add(e.statusCode());
+            }
+        }
+
+        // Verify
+        Assert.areEqual(new List<Integer>{ 203, 207 }, statusCodes, 'Each error code should be thrown.');
+    }
+
+    @IsTest
+    static void lastCallForStatusCodeWins() {
+        // Setup
+        Callout.mock(GetRevisionEndpoint.class).statusCode(206);
+        Callout.mock(GetRevisionEndpoint.class).statusCodeNotFound();
+
+        Callout.ErrorResponseException errorResponse = null;
+
+        // Test
+        Callout.Response response = Callout.send(new GetRevisionEndpoint());
+
+        try {
+            Callout.send(new GetRevisionEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.areEqual(206, response.httpResponse().getStatusCode(), 'successCode() after errorCode() should make the status code a success.');
+        Assert.areEqual(404, errorResponse?.statusCode(), 'errorCode() after successCode() should make the status code an error.');
     }
 
     @IsTest
@@ -1038,6 +1218,41 @@ private class EndpointTest {
         // Verify
         Assert.isNotNull(errorResponse, 'The error response should be thrown.');
         Assert.areEqual(0, logger.results.size(), 'Nothing should be logged, not even an error response.');
+    }
+
+    @IsTest
+    static void successCodeIsNotLoggedByDefault() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(FindPostEndpoint.class).statusCodeNotFound();
+
+        // Test
+        Callout.send(new FindPostEndpoint());
+
+        // Verify
+        Assert.areEqual(0, logger.results.size(), 'A success code should not be logged by default.');
+    }
+
+    @IsTest
+    static void errorCodeIsLoggedByDefault() {
+        // Setup
+        TestLogger logger = new TestLogger();
+        Callout.loggerLoader.logger = logger;
+        Callout.mock(GetSubscriptionEndpoint.class).statusCode(206);
+
+        Exception errorResponse = null;
+
+        // Test
+        try {
+            Callout.send(new GetSubscriptionEndpoint());
+        } catch (Callout.ErrorResponseException e) {
+            errorResponse = e;
+        }
+
+        // Verify
+        Assert.isNotNull(errorResponse, 'The error code should be thrown.');
+        Assert.areEqual(1, logger.results.size(), 'An error code should be logged by default.');
     }
 
     @IsTest
@@ -1373,6 +1588,54 @@ private class EndpointTest {
                 .errorResponseType(ValidationError.class)
                 .responseTypeForCode(202, Job.class)
                 .responseTypeForCode(409, DuplicatePost.class);
+        }
+    }
+
+    public class FindPostEndpoint implements Endpoint.Definition {
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/posts/latest')
+                .successResponseType(Post.class)
+                .responseTypeForCode(410, ValidationError.class)
+                .successCode(404)
+                .successCodes(new Set<Integer>{ 302, 410 });
+        }
+    }
+
+    public class MergePostsEndpoint implements Endpoint.Definition {
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Endpoint.Config config() {
+            return Endpoint.PostOn('/posts/merge').responseTypeForCode(409, DuplicatePost.class).errorResponseType(ValidationError.class);
+        }
+    }
+
+    public class GetSubscriptionEndpoint implements Endpoint.Definition {
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/subscription')
+                .successResponseType(Post.class)
+                .responseTypeForCode(206, ValidationError.class)
+                .errorCode(206)
+                .errorCodes(new Set<Integer>{ 203, 207 });
+        }
+    }
+
+    public class GetRevisionEndpoint implements Endpoint.Definition {
+        public Callout.Api api() {
+            return new TestApi();
+        }
+
+        public Endpoint.Config config() {
+            return Endpoint.GetOn('/revision').errorCode(206).successCode(206).successCode(404).errorCode(404);
         }
     }
 

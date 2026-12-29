@@ -10,9 +10,11 @@ outline: deep
 
 - **Org mocks in sandboxes** - `mockInSandboxes()` on an endpoint lets its default org mock answer in sandboxes too. Without it, sandboxes make the real callout, as before. See [Org Mocks](/mocking/org-mocks#mockinsandboxes).
 - **Named Credential without a path** - `PostOn('')` sends the request to the URL of the Named Credential as it is, for example to a webhook. See [Method and Path](/callout/endpoint#method-and-path).
+- **Success and error codes** - `successCode()` and `errorCode()`, or `successCodes()` and `errorCodes()` for several, change whether a status code is a success or an error. They work on the API and on an endpoint. See [Status Codes](/configuration/status-codes).
 
 **Breaking Changes**
 
+- **Redirects** - A status code from `300` to `399` is now an error: `Callout.send()` throws it, and the logger gets it. To get the response back instead, add `successCode(302)`. See [Status Codes](/configuration/status-codes).
 - **Empty path** - `PostOn('')` and the other HTTP methods no longer add a `/`. If the system needs it, write `PostOn('/')`.
 - **Test mocks** - `Callout.mock()` now also matches the Named Credential, so two systems with the same path no longer share their responses. If a test mocks the same endpoint with `new HttpMock()` too, give it the complete URL there, such as `callout:FakeApi/posts/1`, because the longest match wins. See [Unit Tests](/mocking/unit-tests#several-responses).
 

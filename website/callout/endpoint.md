@@ -49,6 +49,12 @@ Config header(String name, String value);
 // Timeout
 Config timeout(Integer timeout);
 
+// Status Codes
+Config successCode(Integer statusCode);
+Config successCodes(Set<Integer> statusCodes);
+Config errorCode(Integer statusCode);
+Config errorCodes(Set<Integer> statusCodes);
+
 // Response Types
 Config successResponseType(System.Type type);
 Config errorResponseType(System.Type type);
