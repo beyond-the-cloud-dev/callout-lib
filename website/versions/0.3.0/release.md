@@ -1,0 +1,59 @@
+---
+outline: deep
+---
+
+# Changelog
+
+## v0.3.0
+
+**Features**
+
+- **Query parameters for a whole system** - `query()` on the API adds a parameter to every request of its endpoints. See [Query Parameters](/0.3.0/configuration/query-parameters).
+- **Client certificate for a whole system** - `clientCertificateName()` works on the API too. See [Client Certificate](/0.3.0/configuration/client-certificate).
+- **Type per status code for a whole system** - `responseTypeForCode()` works on the API too. See [Response Types](/0.3.0/configuration/response-types#responsetypeforcode).
+
+**Breaking Changes**
+
+The interfaces and methods of an [endpoint](/0.3.0/callout/endpoint) moved from `Callout` to a new class, `Endpoint`. Facades and `Callout.send()` stay the same. Replace the old names in your code, from top to bottom:
+
+| Before                                                              | After                                                                |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `Callout.EndpointConfig`                                            | `Endpoint.Config`                                                    |
+| `Callout.Endpoint`                                                  | `Endpoint.Definition`                                                |
+| `Callout.Parameterized`                                             | `Endpoint.Parameterized`                                             |
+| `Callout.Params`                                                    | `Endpoint.Params`                                                    |
+| `Callout.OrgMockable`                                               | `Endpoint.OrgMockable`                                               |
+| `Callout.OrgMock`                                                   | `Endpoint.OrgMock`                                                   |
+| `Callout.GetOn()`, `PostOn()`, `PutOn()`, `PatchOn()`, `DeleteOn()` | `Endpoint.GetOn()`, `PostOn()`, `PutOn()`, `PatchOn()`, `DeleteOn()` |
+
+- **Unlocked package** - Install [HTTP Mock Lib 1.4.0](/0.3.0/installation#install-via-unlocked-package) before the upgrade. The upgrade fails while classes in the org use the old names. Delete these classes, install the new version, and deploy them with the new names.
+- **Test mocks** - `Callout.mock()` returns `Callout.Mock` instead of `HttpMock.HttpStubbing`. It has the same methods for the response, but no `whenGetOn()` and the like, and no `mock()`. To mock several paths in one chain, start with `new HttpMock()`. See [Unit Tests](/0.3.0/mocking/unit-tests#callout-mock).
+- **Variables named `endpoint`** - Rename them in endpoint classes. See [Conventions](/0.3.0/callout/endpoint#conventions).
+
+## v0.2.0 - 27-December-2026
+
+**Breaking Changes**
+
+- **Org mocks** - The name of an org mock moved into its first call: `Callout.OrgMock('Found')` instead of `Callout.OrgMock().name('Found')`.
+
+## v0.1.0 - 27-December-2026
+
+The first version.
+
+**Features**
+
+- **Facades** — `Callout.Api`: one facade per external system, with the Named Credential, timeout, headers and error type that its endpoints share. See [API](/0.3.0/callout/api).
+- **One class per endpoint** — `Callout.Endpoint`: method, path, headers, timeout, compression, client certificate and response types. See [Endpoint](/0.3.0/callout/endpoint).
+- **Request params** — `Callout.Parameterized`: maps the caller's input to the path, query, headers and body. The body can be JSON, text, a form, binary or XML. See [Request Params](/0.3.0/callout/params).
+- **Typed responses** — success and error bodies are deserialized into your types, or read as a map, a `Blob` or the raw `HttpResponse`. See [Response](/0.3.0/callout/response).
+- **Error handling** — a status code of `400` or above throws `Callout.ErrorResponseException`. `muteExceptions()` returns an empty response instead. See [Response](/0.3.0/callout/response#callout-errorresponseexception) and [Mute Exceptions](/0.3.0/advanced/mute-exceptions).
+- **Logging** — `Callout.Logger`: one class of your own receives failed callouts, or all of them. See [Logger](/0.3.0/advanced/logger).
+- **Org mocks** — `Callout.OrgMockable`: mocked responses that answer in scratch orgs. See [Org Mocks](/0.3.0/mocking/org-mocks).
+- **Test mocks** — `Callout.mock()`: mocks an endpoint in Apex tests, through [HTTP Mock Lib](https://httpmock.beyondthecloud.dev). See [Unit Tests](/0.3.0/mocking/unit-tests).
+- **Unlocked package** — with the `btcdev` namespace. See [Installation](/0.3.0/installation#install-via-unlocked-package).
+
+**Known Limitations**
+
+- Only one `Callout.Logger` is used per org. See [Logger](/0.3.0/advanced/logger).
+- Endpoints with the same HTTP method and start of the path share their test mocks. See [Unit Tests](/0.3.0/mocking/unit-tests#several-responses).
+- `description()` and `requestType()` are stored, but not used yet.
