@@ -1,20 +1,8 @@
 # Named Credential
 
-Every request goes through a Named Credential, so each external system needs one. No Remote Site Setting is needed.
-
-**Example**
-
-```apex
-public with sharing class FakeApiCallout implements Callout.Api {
-    public Callout.ApiConfig config() {
-        return Callout.NamedCredential('FakeApi');
-    }
-}
-```
+Each external system needs a Named Credential.
 
 ## NamedCredential
-
-Start the settings of the [API](/callout/api) with the name of the Named Credential.
 
 **Signature**
 
@@ -39,17 +27,17 @@ Endpoint.GetOn('/posts');           // Endpoint
 ## Setup
 
 1. Create an **External Credential** with the authentication the system needs.
-2. Create a **Named Credential** with the External Credential and the base URL of the system, without a query string. For a webhook, use the complete URL and an [empty path](/callout/endpoint#method-and-path).
+2. Create a **Named Credential** with the External Credential and the base URL of the system, without a query string. For a webhook, use the complete URL and an [empty path](/configuration/method-and-path).
 3. Grant access to the External Credential's principal in a **Permission Set**, and assign it to the users who run the callouts.
 
 With the unlocked package, the Named Credential must also allow the `btcdev` namespace: add it to **Allowed Namespaces for Callouts**.
 
 ## Secrets
 
-Keep API keys and tokens out of the code. Add them to the Named Credential as a custom header with a formula, such as `{!'Bearer ' & $Credential.FakeApi.apiKey}`, and turn on **Allow Formulas in HTTP Header**. Salesforce fills in the value when it sends the request, so neither the source nor your [logger](/advanced/logger) contains it.
+Keep API keys and tokens out of the code. Add them to the Named Credential as a custom header with a formula, such as `{!'Bearer ' & $Credential.FakeApi.apiKey}`, and turn on **Allow Formulas in HTTP Header**. Your [logger](/advanced/logger) does not see the value.
 
 ::: warning
-With **Allow Formulas in HTTP Header** on, Salesforce evaluates `{!...}` in every header of the request. With **Allow Formulas in HTTP Body**, it does so in the body too. A user who types `{!$Credential.FakeApi.apiKey}` could then send your key, so keep text from users out of the parts that allow formulas.
+Salesforce then evaluates `{!...}` in every header, and with **Allow Formulas in HTTP Body** in the body too. A user who types `{!$Credential.FakeApi.apiKey}` could send your key, so keep text from users out of these parts.
 
-Formulas do not work in the path, the query and a [form](/callout/params#bodyasform), because Callout Lib URL-encodes their values.
+Formulas do not work in the path, the query and a [form](/callout/params#bodyasform), because their values are URL-encoded.
 :::

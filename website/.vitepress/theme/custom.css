@@ -13,3 +13,17 @@
 .VPHome {
     margin-bottom: 0 !important;
 }
+
+.vp-doc h2 {
+    margin: 44px 0 16px;
+    border-top: none;
+    padding-top: 0;
+}
+
+.vp-doc h2 .header-anchor {
+    top: 0;
+}
+
+.vp-doc h3 {
+    margin-top: 32px;
+}

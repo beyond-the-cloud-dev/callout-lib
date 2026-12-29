@@ -9,7 +9,7 @@ outline: deep
 **Features**
 
 - **Org mocks in sandboxes** - `mockInSandboxes()` on an endpoint lets its default org mock answer in sandboxes too. Without it, sandboxes make the real callout, as before. See [Org Mocks](/mocking/org-mocks#mockinsandboxes).
-- **Named Credential without a path** - `PostOn('')` sends the request to the URL of the Named Credential as it is, for example to a webhook. See [Method and Path](/callout/endpoint#method-and-path).
+- **Named Credential without a path** - `PostOn('')` sends the request to the URL of the Named Credential as it is, for example to a webhook. See [Method and Path](/configuration/method-and-path).
 - **Success and error codes** - `successCode()` and `errorCode()`, or `successCodes()` and `errorCodes()` for several, change whether a status code is a success or an error. They work on the API and on an endpoint. See [Status Codes](/configuration/status-codes).
 - **Exception of a muted callout** - `exception()` on the response returns the exception that `muteExceptions()` held back, for example to save its message on a record. See [Mute Exceptions](/advanced/mute-exceptions#exception).
 
@@ -43,7 +43,7 @@ The interfaces and methods of an [endpoint](/callout/endpoint) moved from `Callo
 
 - **Unlocked package** - Install [HTTP Mock Lib 1.4.0](/installation#install-via-unlocked-package) before the upgrade. The upgrade fails while classes in the org use the old names. Delete these classes, install the new version, and deploy them with the new names.
 - **Test mocks** - `Callout.mock()` returns `Callout.Mock` instead of `HttpMock.HttpStubbing`. It has the same methods for the response, but no `whenGetOn()` and the like, and no `mock()`. To mock several paths in one chain, start with `new HttpMock()`. See [Unit Tests](/mocking/unit-tests#callout-mock).
-- **Variables named `endpoint`** - Rename them in endpoint classes. See [Conventions](/callout/endpoint#conventions).
+- **Variables named `endpoint`** - Rename them in endpoint classes. They hide the class `Endpoint`, so `Endpoint.GetOn()` does not compile.
 
 ## v0.2.0 - 27-December-2026
 

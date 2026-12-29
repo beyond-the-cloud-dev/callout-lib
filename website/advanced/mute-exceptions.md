@@ -1,14 +1,6 @@
 # Mute Exceptions
 
-Continue after a failed callout. Use it when the failure must not stop the caller, such as for an analytics event.
-
-**Example**
-
-```apex
-public Endpoint.Config config() {
-    return Endpoint.PostOn('/events').muteExceptions();
-}
-```
+Use it when a failed callout must not stop the caller, such as for an analytics event.
 
 ## muteExceptions
 
@@ -39,7 +31,7 @@ Endpoint.PostOn('/events').muteExceptions();
 
 - An endpoint cannot turn it off when the API turns it on.
 - Muted errors still reach your [logger](/advanced/logger).
-- To detect a muted error, check [`exception()`](#exception). `body()` can be `null` after a success too.
+- To detect a muted error, check [`exception()`](#exception), not `body()`. The body can be `null` after a success too.
 
 ::: warning
 Setup errors are muted too, such as a Named Credential that does not exist. Other exceptions are still thrown, such as the one for a missing [path value](/callout/params#path).
@@ -47,7 +39,7 @@ Setup errors are muted too, such as a Named Credential that does not exist. Othe
 
 ## exception
 
-The muted exception, or `null` after a success. Use it when the caller goes on, but needs to know why the callout failed.
+The muted exception, or `null` after a success.
 
 **Signature**
 
@@ -56,8 +48,6 @@ Exception exception();
 ```
 
 **Example**
-
-Sync a list of accounts with a muted endpoint. The facade method returns the whole response:
 
 ```apex
 // FakeApiCallout
@@ -75,7 +65,7 @@ for (Account account : accounts) {
 update accounts;
 ```
 
-`Sync_Error__c` is empty after a success. After a failure it holds a message such as:
+After a failure, `Sync_Error__c` holds a message such as:
 
 ```text
 Status code 400: {"message":"Unknown product"}

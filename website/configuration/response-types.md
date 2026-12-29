@@ -1,7 +1,5 @@
 # Response Types
 
-Choose the Apex class that a response body is deserialized into.
-
 **Example**
 
 ```apex
@@ -13,12 +11,12 @@ public Endpoint.Config config() {
 }
 ```
 
-- Every type is optional. Without one, the body comes back as `null`.
+- Without a type, the body comes back as `null`.
 - For a body without a fixed shape, use `Map<String, Object>.class`, `List<Object>.class` or `Object.class`.
 
 ## successResponseType
 
-The type for the status codes from `200` to `299`. The body comes from [`body()`](/callout/response#callout-response).
+The type of [`body()`](/callout/response#callout-response) for the status codes from `200` to `299`.
 
 **Signature**
 
@@ -44,7 +42,7 @@ Endpoint.GetOn('/posts/{postId}')
 
 ## errorResponseType
 
-The type for the status codes from `300` to `599`. The body comes from [`error()`](/callout/response#callout-errorresponseexception).
+The type of [`error()`](/callout/response#callout-errorresponseexception) for the status codes from `300` to `599`.
 
 **Signature**
 
@@ -55,7 +53,7 @@ Endpoint.Config errorResponseType(System.Type type);   // One endpoint
 
 **Example**
 
-A system usually returns its errors in one format. Declare it once, in the API. An endpoint with its own error type wins over it.
+Declare the error format of the system once, in the API. An endpoint with its own error type wins over it.
 
 ```apex
 public with sharing class FakeApiCallout implements Callout.Api {

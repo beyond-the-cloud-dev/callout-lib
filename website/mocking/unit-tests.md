@@ -1,12 +1,6 @@
 # Unit Tests
 
-Mock an endpoint in Apex tests by its class. The mock answers the callout, and nothing is sent.
-
-## How It Works
-
-1. **Mock the endpoint** with `Callout.mock()`
-2. **Execute the code** - the mock answers in place of the external system
-3. **Verify** the result, or the request with `HttpMock.requestsTo()`
+Mock an endpoint in Apex tests by its class.
 
 ## Quick Example
 
@@ -50,7 +44,7 @@ private class FakeApiCalloutTest {
 static Callout.Mock mock(System.Type endpointType);
 ```
 
-The endpoint class gives the HTTP method, the Named Credential and the path, and the mock works at once, so you only describe the response. With nothing chained, the mock answers `200` with `{}`.
+With nothing chained, the mock answers `200` with `{}`.
 
 **Available Methods**
 
@@ -60,7 +54,6 @@ Mock body(Object body);
 Mock body(String body);
 Mock body(Blob body);
 Mock staticResource(String staticResourceName);
-
 // Content Type
 Mock contentTypePlainText();
 Mock contentTypeHtml();
@@ -70,7 +63,6 @@ Mock contentTypeXml();
 Mock contentTypePdf();
 Mock contentTypeFormUrlencoded();
 Mock contentType(String contentType);
-
 // Status Code
 Mock statusCodeOk();
 Mock statusCodeCreated();
@@ -88,10 +80,8 @@ Mock statusCodeServiceUnavailable();
 Mock statusCodeGatewayTimeout();
 Mock statusCode(Integer statusCode);
 Mock status(String status);
-
 // Header
 Mock header(String name, String value);
-
 // Exception
 Mock throwsException();
 Mock throwsException(Exception error);
@@ -107,15 +97,13 @@ Callout.mock(FakeApiGetPost.class)
 
 ### No Response
 
-Fail without a response, as with a read timeout:
-
 ```apex
 Callout.mock(FakeApiGetPost.class).throwsException();
 ```
 
 ### Several Responses
 
-Mock the endpoint once per response. Each callout gets the next one, and the last one repeats:
+Each callout gets the next response, and the last one repeats:
 
 ```apex
 Callout.mock(FakeApiGetPost.class).statusCodeServiceUnavailable();
@@ -123,12 +111,12 @@ Callout.mock(FakeApiGetPost.class).body('{"title":"Callout Lib"}');
 ```
 
 ::: warning Endpoints that share responses
-A mock is registered for the HTTP method, the Named Credential and the path up to its first placeholder. Endpoints of one system with the same method and start of the path share one list of responses, such as `GET /posts/{postId}` and `GET /posts/{postId}/comments`.
+Endpoints of one system with the same method, and the same path up to the first placeholder, share one list of responses. For example, `GET /posts/{postId}` and `GET /posts/{postId}/comments`.
 :::
 
 ## HttpMock.requestsTo
 
-Check what was sent, with [HTTP Mock Lib](https://httpmock.beyondthecloud.dev). It takes the endpoint of the request, with its query string.
+Check what was sent, with [HTTP Mock Lib](https://httpmock.beyondthecloud.dev/). Pass the endpoint with its query string.
 
 **Signature**
 

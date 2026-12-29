@@ -1,7 +1,5 @@
 # Status Codes
 
-Choose which status codes are a success and which are an error.
-
 **Example**
 
 ```apex
@@ -12,20 +10,19 @@ public Endpoint.Config config() {
 }
 ```
 
-By default, the status codes from `200` to `299` are a success. All others are an error, also a redirect such as `302`.
+By default, the status codes from `200` to `299` are a success. All others are an error, including redirects.
 
 |                                                       | Success                      | Error                                     |
 | ----------------------------------------------------- | ---------------------------- | ----------------------------------------- |
 | [`Callout.send()`](/callout/response)                 | Returns a `Callout.Response` | Throws a `Callout.ErrorResponseException` |
 | [Logger](/advanced/logger#what-is-logged), by default | Not called                   | Called                                    |
 
-- The status codes of the API apply to all its endpoints. An endpoint can add more, and it wins when both name the same code.
-- When one `config()` names a status code twice, the last call wins.
-- The [type of the body](/configuration/response-types) doesn't change: a `404` keeps the error response type, and a `206` the success response type. To change it, add [`responseTypeForCode()`](/configuration/response-types#responsetypeforcode).
+- An endpoint adds to the status codes of the API. For the same code, the endpoint wins.
+- The type of the body does not change: a `404` keeps the error response type. To change it, add [`responseTypeForCode()`](/configuration/response-types#responsetypeforcode).
 
 ## successCode
 
-Make a status code a success. Use it for a normal answer, such as a `404` when nothing was found.
+Use it for a normal answer, such as a `404` when nothing was found.
 
 **Signature**
 
@@ -58,7 +55,7 @@ Check the status code before you cast `body()`, because a `404` has the error re
 
 ## errorCode
 
-Make a status code an error. Use it when the system reports a failure with a status code from `200` to `299`.
+Use it when the system reports a failure with a status code from `200` to `299`.
 
 **Signature**
 

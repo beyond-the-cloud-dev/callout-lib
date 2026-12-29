@@ -1,7 +1,5 @@
 # Query Parameters
 
-Set query parameters for a whole system or for one call.
-
 ## query
 
 **Signature**
@@ -30,6 +28,6 @@ Endpoint.Params().query('search', request.keyword);
 
 - For the same name, the request params win over the API.
 - A `null` value is skipped. In the request params, it keeps the parameter of the API.
-- A query string in the path of an endpoint does not replace a parameter of the API. With the same name in both, the parameter is sent twice.
+- A parameter that is in both the API and the path of an endpoint is sent twice.
 
 For encoding and lists, see [Request Params](/callout/params#query). For API keys and tokens, see [Secrets](/configuration/named-credential#secrets).

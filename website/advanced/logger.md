@@ -1,8 +1,6 @@
 # Logger
 
-Receive every failed callout in one class of your own, to write it to the debug log, save a record or publish an event.
-
-Create a class that implements `Callout.Logger`. No registration is needed, Callout Lib finds the class in the org. Without one, nothing is logged.
+Create a class that implements `Callout.Logger`, and it receives every failed callout. No registration is needed. Without such a class, nothing is logged.
 
 **Signature**
 
@@ -37,18 +35,20 @@ GET callout:FakeApi/posts/1 failed: Read timed out
 ```
 
 - The class needs a constructor without parameters.
-- Keep one logger in the org. With several, it is not defined which one is used.
+- Keep one logger in the org. With several, only one is used, and you cannot choose which.
 - With the [unlocked package](/installation#install-via-unlocked-package), declare it `global`. A `public` logger is ignored.
 
 ## Callout.Result
 
-**Signatures**
+**Signature**
 
 ```apex
-Endpoint.Definition endpoint(); // The endpoint that was sent
-HttpRequest request();          // The request
-HttpResponse response();        // null when the callout threw an exception
-Exception exception();          // null when a response came back
+public interface Result {
+    Endpoint.Definition endpoint(); // The endpoint that was sent
+    HttpRequest request();          // The request
+    HttpResponse response();        // null when the callout threw an exception
+    Exception exception();          // null when a response came back
+}
 ```
 
 The endpoint of the request is the `callout:` URL, without the URL and the authentication of the Named Credential.
@@ -91,6 +91,6 @@ Endpoint.PostOn('/oauth/token').logNothing();
 
 `log()` runs right after the callout, in the same transaction:
 
-- **DML in the logger** makes the next callout fail with `You have uncommitted work pending`. Keep the results in memory, and save them after the last callout.
-- **A rollback** also removes the records that the logger inserted, for example when nothing catches the exception from `Callout.send()`. Platform events that publish immediately stay.
+- **DML in the logger** makes the next callout fail with `You have uncommitted work pending`. Save the results after the last callout.
+- **A rollback** also removes the records that the logger inserted. Platform events that publish immediately stay.
 - **An exception in the logger** reaches the caller of `Callout.send()`.

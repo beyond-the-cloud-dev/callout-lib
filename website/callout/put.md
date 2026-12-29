@@ -1,10 +1,6 @@
 # Put
 
-Update data with a `PUT` request.
-
 ## PutOn
-
-Start the config of a `PUT` endpoint.
 
 **Signature**
 
@@ -32,7 +28,7 @@ UpdatePostResponse updatedPost = (UpdatePostResponse) JSON.deserialize(
 
 **Callout Lib**
 
-One `Request` carries the Id for the path and the fields for the body. `transient` keeps the Id out of the JSON:
+`transient` keeps the Id out of the JSON:
 
 ```apex
 public with sharing class FakeApiUpdatePost implements Endpoint.Definition, Endpoint.Parameterized {
@@ -84,4 +80,4 @@ FakeApiUpdatePost.Response response = FakeApiCallout.updatePost(request);
 // {"title":"Callout Lib","body":"One facade per system."}
 ```
 
-The body also contains the fields that the caller did not set, as `null`. To leave them out, see [Patch](/callout/patch).
+Fields that are not set are sent as `null`. To leave them out, see [Patch](/callout/patch).

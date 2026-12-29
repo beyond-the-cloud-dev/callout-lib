@@ -23,4 +23,4 @@ request.setCompressed(true);
 Endpoint.PostOn('/posts').compressed();
 ```
 
-The external system must accept gzip. Compressed responses need no option.
+The external system must accept gzip.

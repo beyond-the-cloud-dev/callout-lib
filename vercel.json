@@ -4,11 +4,6 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/getting-started",
-      "destination": "/introduction",
-      "statusCode": 301
-    },
-    {
       "source": "/guide/api",
       "destination": "/callout/api",
       "statusCode": 301
@@ -51,6 +46,11 @@
     {
       "source": "/api/reference",
       "destination": "/callout/api",
+      "statusCode": 301
+    },
+    {
+      "source": "/architecture/transactions",
+      "destination": "/architecture/execution",
       "statusCode": 301
     }
   ]

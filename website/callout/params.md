@@ -1,7 +1,5 @@
 # Request Params
 
-Put the caller's input into the request: path placeholders, query parameters, headers and the body.
-
 **Example**
 
 ```apex
@@ -16,7 +14,7 @@ public Endpoint.Params params(Object input) {
 
 ## Endpoint.Parameterized
 
-Implement it on the [endpoint](/callout/endpoint). `params()` receives the input of `Callout.send()` and returns the request params. Cast the input to the type that the facade method passes in.
+`params()` receives the input of `Callout.send()`. Cast it to the type that the facade method passes in.
 
 **Signature**
 
@@ -42,8 +40,6 @@ An endpoint without `Endpoint.Parameterized` sends its input as the [body](#body
 
 ## path
 
-Fill the `{name}` placeholder of the path.
-
 **Signature**
 
 ```apex
@@ -59,12 +55,10 @@ Endpoint.Params().path('name', 'John Smith');
 ```
 
 - The value is URL-encoded.
-- A placeholder without a value throws an `IllegalArgumentException` before anything is sent. A blank value, `.` and `..` throw too, because they would send the request to another path.
+- A missing or blank value, `.` and `..` throw an `IllegalArgumentException` before anything is sent.
 - A path param without a placeholder is ignored.
 
 ## query
-
-Add a query parameter.
 
 **Signature**
 
@@ -84,15 +78,13 @@ Endpoint.Params()
 ```
 
 - The name and the value are URL-encoded.
-- A `null` value is skipped, so optional filters need no `if`.
+- A `null` value is skipped.
 - A second `query()` with the same name replaces the value.
-- Join a list yourself, in the format the external system reads: `String.join(ids, ',')`.
+- Join a list yourself: `String.join(ids, ',')`.
 
-Parameters that are the same on every call to the system belong in the API. See [Query Parameters](/configuration/query-parameters).
+To add a parameter to every call, see [Query Parameters](/configuration/query-parameters).
 
 ## header
-
-Set a header for this call, such as an ETag or an idempotency key.
 
 **Signature**
 
@@ -106,11 +98,11 @@ Params header(String name, String value);
 Endpoint.Params().header('If-Match', request.etag);
 ```
 
-Headers that are the same on every call belong in the endpoint or the API. See [Headers](/configuration/headers).
+To add a header to every call, see [Headers](/configuration/headers).
 
 ## body
 
-Set the request body: a `String` as it is, anything else as JSON.
+A `String` is sent as it is, anything else as JSON.
 
 **Signature**
 
@@ -124,11 +116,11 @@ Params body(Object body);
 Endpoint.Params().body(request);
 ```
 
-A request has one body. When several body methods are called, the last one wins. Set the matching `Content-Type` [header](/configuration/headers) on the endpoint.
+When several body methods are called, the last one wins. Set the matching `Content-Type` [header](/configuration/headers) on the endpoint.
 
 ## bodyAsForm
 
-Send form fields. Names and values are URL-encoded, and `null` values are skipped.
+Names and values are URL-encoded, and `null` values are skipped.
 
 **Signature**
 
@@ -148,7 +140,7 @@ Endpoint.Params().bodyAsForm(new Map<String, Object>{
 
 ## bodyAsBlob
 
-Send binary content, such as a file. `body()` would send a `Blob` as base64 text.
+Use it for files. `body()` would send a `Blob` as base64 text.
 
 **Signature**
 

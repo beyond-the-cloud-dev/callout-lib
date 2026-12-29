@@ -12,6 +12,7 @@ export const sidebar = [
     items: [
       { text: "Introduction", link: "/introduction" },
       { text: "Installation", link: "/installation" },
+      { text: "Getting Started", link: "/getting-started" },
       { text: "AI Skills", link: "/ai-skills" },
       { text: "Examples", link: "/examples" },
       { text: "Changelog", link: "/release" },
@@ -45,6 +46,7 @@ export const sidebar = [
     collapsed: true,
     items: [
       { text: "Named Credential", link: "/configuration/named-credential" },
+      { text: "Method and Path", link: "/configuration/method-and-path" },
       { text: "Headers", link: "/configuration/headers" },
       { text: "Query Parameters", link: "/configuration/query-parameters" },
       { text: "Timeout", link: "/configuration/timeout" },
@@ -67,7 +69,6 @@ export const sidebar = [
     collapsed: true,
     items: [
       { text: "Execution", link: "/architecture/execution" },
-      { text: "Transactions", link: "/architecture/transactions" },
     ],
   },
 ];

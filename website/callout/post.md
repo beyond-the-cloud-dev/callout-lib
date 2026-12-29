@@ -1,10 +1,6 @@
 # Post
 
-Create data with a `POST` request.
-
 ## PostOn
-
-Start the config of a `POST` endpoint.
 
 **Signature**
 
@@ -136,4 +132,4 @@ public Endpoint.Params params(Object invoice) {
 }
 ```
 
-Every kind of body is listed in [Request Params](/callout/params#body).
+For other kinds of body, see [Request Params](/callout/params#body).

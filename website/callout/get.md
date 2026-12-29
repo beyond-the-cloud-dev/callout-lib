@@ -1,10 +1,6 @@
 # Get
 
-Read data with a `GET` request.
-
 ## GetOn
-
-Start the config of a `GET` endpoint.
 
 **Signature**
 

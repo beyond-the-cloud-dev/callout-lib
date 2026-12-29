@@ -1,7 +1,5 @@
 # Headers
 
-Set headers for a whole system, for one endpoint or for one call.
-
 ## header
 
 **Signature**
@@ -36,11 +34,11 @@ Endpoint.Params()
     .header('If-Match', request.etag);
 ```
 
-- For the same name, in any case, the request params win over the endpoint, and the endpoint wins over the API.
+- For the same name, the request params win over the endpoint, and the endpoint wins over the API. Upper and lower case do not matter.
 - A `null` value is skipped.
 
 ::: tip
-Callout Lib adds no headers of its own, and Salesforce sends no `Content-Type`, even with a JSON body. Set `Accept: application/json` on the API, and `Content-Type: application/json` on the endpoints that send a body.
+No `Content-Type` is sent by default, even with a JSON body. Set it on the endpoints that send a body.
 :::
 
 For API keys and tokens, see [Secrets](/configuration/named-credential#secrets).

@@ -1,10 +1,6 @@
 # Patch
 
-Change some fields of existing data with a `PATCH` request.
-
 ## PatchOn
-
-Start the config of a `PATCH` endpoint.
 
 **Signature**
 

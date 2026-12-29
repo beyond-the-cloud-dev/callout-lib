@@ -1,7 +1,5 @@
 # Timeout
 
-Set how long Salesforce waits for the response.
-
 ## timeout
 
 **Signature**
@@ -30,6 +28,5 @@ Endpoint.GetOn('/posts').timeout(60000);
 
 - The timeout is in milliseconds, from 1 to 120,000.
 - The endpoint wins over the API.
-- Without a timeout, the Salesforce default of 10 seconds applies.
-
-After the timeout, `Callout.send()` throws a `CalloutException`. See [No Response](/callout/response#no-response).
+- The default is 10 seconds.
+- After the timeout, `Callout.send()` throws a [`CalloutException`](/callout/response#no-response).
