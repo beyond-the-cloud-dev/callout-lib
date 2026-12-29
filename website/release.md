@@ -11,6 +11,7 @@ outline: deep
 - **Org mocks in sandboxes** - `mockInSandboxes()` on an endpoint lets its default org mock answer in sandboxes too. Without it, sandboxes make the real callout, as before. See [Org Mocks](/mocking/org-mocks#mockinsandboxes).
 - **Named Credential without a path** - `PostOn('')` sends the request to the URL of the Named Credential as it is, for example to a webhook. See [Method and Path](/callout/endpoint#method-and-path).
 - **Success and error codes** - `successCode()` and `errorCode()`, or `successCodes()` and `errorCodes()` for several, change whether a status code is a success or an error. They work on the API and on an endpoint. See [Status Codes](/configuration/status-codes).
+- **Exception of a muted callout** - `exception()` on the response returns the exception that `muteExceptions()` held back, for example to save its message on a record. See [Mute Exceptions](/advanced/mute-exceptions#exception).
 
 **Breaking Changes**
 

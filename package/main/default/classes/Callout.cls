@@ -11,10 +11,9 @@
  * - PropertyNamingConventions: It was intentional to make the lib more fluent and readable
  * - FieldDeclarationsShouldBeAtStart: Developer who uses lib should see what's important at start
  * - LocalVariableNamingConventions: Local constants are written in UPPER_CASE, the same as class constants
- * - EmptyStatementBlock: CalloutResponse needs an empty constructor for a muted response
  **/
 @SuppressWarnings(
-    'PMD.ApexDoc,PMD.ExcessiveClassLength,PMD.CognitiveComplexity,PMD.PropertyNamingConventions,PMD.FieldDeclarationsShouldBeAtStart,PMD.LocalVariableNamingConventions,PMD.EmptyStatementBlock'
+    'PMD.ApexDoc,PMD.ExcessiveClassLength,PMD.CognitiveComplexity,PMD.PropertyNamingConventions,PMD.FieldDeclarationsShouldBeAtStart,PMD.LocalVariableNamingConventions'
 )
 global abstract without sharing class Callout implements Callable {
     private interface Callable {
@@ -71,6 +70,7 @@ global abstract without sharing class Callout implements Callable {
         Map<String, Object> bodyAsMap();
         Blob bodyAsBlob();
         HttpResponse httpResponse();
+        Exception exception();
     }
 
     global interface Logger {
@@ -256,7 +256,7 @@ global abstract without sharing class Callout implements Callable {
 
         public Response muteOrRethrow(Exception error) {
             if (this.areExceptionsMuted) {
-                return new CalloutResponse();
+                return new CalloutResponse(error);
             }
 
             throw error;
@@ -939,8 +939,10 @@ global abstract without sharing class Callout implements Callable {
     private class CalloutResponse implements Response {
         private HttpResponse response;
         private System.Type responseType;
+        private Exception error;
 
-        public CalloutResponse() {
+        public CalloutResponse(Exception error) {
+            this.error = error;
         }
 
         public CalloutResponse(HttpResponse response, System.Type responseType) {
@@ -978,6 +980,10 @@ global abstract without sharing class Callout implements Callable {
 
         public HttpResponse httpResponse() {
             return this.response;
+        }
+
+        public Exception exception() {
+            return this.error;
         }
     }
 

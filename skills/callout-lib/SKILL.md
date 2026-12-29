@@ -178,14 +178,14 @@ The endpoint wins over the facade, and `params()` wins over both. A type for one
 | The system | `Callout.send(...)` |
 |---|---|
 | Answers with a success status code, by default 200 to 299 | Returns a `Callout.Response`: `body()` in its type, `bodyAsMap()`, `bodyAsBlob()`, and `httpResponse()` with the status code and headers |
-| Answers with any other status code, also a redirect such as 302 | Throws a `Callout.ErrorResponseException`: `statusCode()`, `error()` in its type, `response()`, `getMessage()` |
+| Answers with any other status code, also a redirect such as 302 | Throws a `Callout.ErrorResponseException`: `statusCode()`, `error()` in its type, `response()`, and `getMessage()` with the status code and up to 1,000 characters of the body |
 | Doesn't answer, as after a timeout | Throws a `CalloutException` |
 
 - `body()` is `null` when the body is empty, as with `204`, or when no type is set.
 - When the body is not JSON, `error()` is `null`, but `body()` throws a `JSONException`, even with `.muteExceptions()`.
 - `.successCode(404)` and `.errorCode(206)` don't change the type of the body. A `404` keeps the error type, so check `httpResponse().getStatusCode()` before you cast `body()`. A `206` keeps the success type, so add `.responseTypeForCode(206, X.class)` when it has an error message.
 - When one status code has a body of its own, set its type with `responseTypeForCode(...)`. Cast `body()` to it for a success, and `e.error()` for an error.
-- When a failure must not stop the caller, add `.muteExceptions()`. After a failure every method of the response returns `null`, `httpResponse()` too, so the facade method returns `null`. The logger still gets the failure.
+- When a failure must not stop the caller, add `.muteExceptions()`. After a failure `exception()` of the response returns the `Callout.ErrorResponseException` or `CalloutException`, and every other method returns `null`, so the facade method returns `null`. When the caller needs the reason, let the facade method return the `Callout.Response`. The logger still gets the failure. Other exceptions are still thrown, such as the `IllegalArgumentException` for a blank path value.
 
 ## Logging
 
@@ -212,7 +212,7 @@ public with sharing class CalloutErrorLogger implements Callout.Logger {
 ## DML and limits
 
 - Salesforce allows no callout after DML in the same transaction. For a list of records, make all callouts first, then save the records once.
-- In a loop, one failed callout throws and stops the rest. When the others must go on, catch `Callout.ErrorResponseException` and `CalloutException` per record, or use `.muteExceptions()`.
+- In a loop, one failed callout throws and stops the rest. When the others must go on, add `.muteExceptions()` and read `exception()` of each response, which is `null` after a success. When another caller of the endpoint needs the exception to be thrown, catch `Callout.ErrorResponseException` and `CalloutException` per record instead.
 - A transaction can make 100 callouts and wait 120 seconds for them in total.
 - A trigger can't make callouts. Enqueue a Queueable that implements `Database.AllowsCallouts`, and call the facade there.
 

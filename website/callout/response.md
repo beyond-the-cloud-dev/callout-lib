@@ -20,11 +20,13 @@ Object body();                   // Body in its response type
 Map<String, Object> bodyAsMap(); // JSON object, without a response type
 Blob bodyAsBlob();               // Raw body, for a file such as a PDF
 HttpResponse httpResponse();     // Status code and headers
+Exception exception();           // Muted exception, null after a success
 ```
 
 - `body()` is an `Object`. Cast it to the [response type](/configuration/response-types) of the endpoint.
 - `body()` returns `null` when the body is empty, as with `204 No Content`, or when the status code has no response type.
 - A body that is not valid JSON, such as an HTML page, throws a `JSONException` from `body()` and `bodyAsMap()`. `bodyAsBlob()` and `httpResponse()` still return it.
+- [`exception()`](/advanced/mute-exceptions#exception) is for endpoints with `muteExceptions()`. Without it, `Callout.send()` throws the exception.
 - `HttpResponse.getHeader()` is case-sensitive, and many servers send header names in lower case. `getHeader('Location')` returns `null` when the server sent `location`.
 
 ## Callout.ErrorResponseException

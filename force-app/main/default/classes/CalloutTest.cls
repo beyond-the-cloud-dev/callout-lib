@@ -772,6 +772,46 @@ private class CalloutTest {
     }
 
     @IsTest
+    static void mutedErrorResponseReturnsException() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).statusCodeInternalServerError().body('{"message":"Server Error"}');
+
+        // Test
+        Callout.Response response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Callout.ErrorResponseException errorResponse = (Callout.ErrorResponseException) response.exception();
+        Assert.areEqual(500, errorResponse?.statusCode(), 'The muted exception should hold the status code of the error response.');
+        Assert.areEqual('Server Error', ((ApiError) errorResponse?.error())?.message, 'The muted exception should hold the typed error.');
+        Assert.areEqual('Status code 500: {"message":"Server Error"}', errorResponse?.getMessage(), 'The message of the muted exception should match the expected one.');
+    }
+
+    @IsTest
+    static void mutedCalloutExceptionReturnsException() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).throwsException(new CalloutException('Read timed out'));
+
+        // Test
+        Callout.Response response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.isInstanceOfType(response.exception(), CalloutException.class, 'The response should hold the muted callout exception.');
+        Assert.areEqual('Read timed out', response.exception().getMessage(), 'The message of the muted exception should match the expected one.');
+    }
+
+    @IsTest
+    static void mutedEndpointReturnsNoExceptionAfterSuccess() {
+        // Setup
+        Callout.mock(TrackEventEndpoint.class).statusCodeAccepted().body('{"jobId":"J-1"}');
+
+        // Test
+        Callout.Response response = Callout.send(new TrackEventEndpoint());
+
+        // Verify
+        Assert.isNull(response.exception(), 'A successful response of a muted endpoint should have no exception.');
+    }
+
+    @IsTest
     static void mutedErrorResponseIsLogged() {
         // Setup
         TestLogger logger = new TestLogger();
