@@ -1,8 +1,6 @@
 # Introduction
 
-Callout Lib is an Apex library for HTTP callouts with a fluent API. Each external system gets one facade class, and each endpoint of that system gets one small class.
-
-It is open source under the MIT License and part of [Apex Fluently](https://apexfluently.beyondthecloud.dev/), a suite of production-ready Salesforce libraries by [Beyond the Cloud](https://beyondthecloud.dev).
+Callout Lib is an Apex library for HTTP callouts with a fluent API. You write one class for each external system and one for each endpoint you call.
 
 ## Why Callout Lib?
 
@@ -14,6 +12,14 @@ It is open source under the MIT License and part of [Apex Fluently](https://apex
 - **Org Mocks** - Callouts get an answer in scratch orgs and sandboxes that cannot reach the external system
 
 ## Quick Example
+
+**Callout**
+
+```apex
+FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
+
+// GET callout:FakeApi/posts/1
+```
 
 **API**
 
@@ -51,12 +57,4 @@ public with sharing class FakeApiGetPost implements Endpoint.Definition, Endpoin
         public String title;
     }
 }
-```
-
-**Callout**
-
-```apex
-FakeApiGetPost.Response post = FakeApiCallout.getPost(1);
-
-// GET callout:FakeApi/posts/1
 ```
